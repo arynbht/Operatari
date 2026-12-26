@@ -16,3 +16,4 @@ Format: `- YYYY-MM-DD [product|tool|checklist] <what> · seen on T-NNNN · <file
 
 - 2026-12-26 [tool] The one-test-run guard refuses a command that only mentions vitest (a commit message) while another session's command line does too · seen on the installer work · `.claude/hooks/guard-commands.mjs`
 - 2026-12-26 [product] The stranger test takes any error from Supabase (a 500 or 429 too) for a refusal, so a database that is down reads as "held" · seen on the stranger limits work · `packages/cli/src/commands/stranger/checks/database.ts`
+- 2026-12-26 [product] Online shell: the owner signs in from any browser and sees a run that is going in the cloud (today the shell only reads run files on its own PC). Needs sign-in, somewhere private for run records, and a decision on whether it only shows or can also answer questions and stop a run · asked by the owner · `apps/desktop/src/main`

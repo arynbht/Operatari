@@ -85,7 +85,13 @@ export function statusText(
         `waiting for your answer: ${waiting.join(", ")} (.rachetari/questions.md)`,
       ]
     : [];
-  return `${[head, ...needs, ...rows].join("\n")}\n`;
+  const broken =
+    state.fullCheck?.last?.ok === false
+      ? [
+          `the full check fails on the merged code; merged since it last passed: ${state.fullCheck.suspects.join(", ")} (.rachetari/run-report.md)`,
+        ]
+      : [];
+  return `${[head, ...needs, ...broken, ...rows].join("\n")}\n`;
 }
 
 /** `rachetari status [path] [--watch]`. With --watch, redraws on change until the run ends. */

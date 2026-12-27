@@ -42,6 +42,22 @@ function section(c: CardState): string {
   return lines.join("\n");
 }
 
+/** How the full check on the merged code last ended, and what to look at when it failed. */
+function fullCheckLines({ fullCheck: f }: RunState): string[] {
+  if (!f?.last) return [];
+  const on = `${f.last.sha.slice(0, 8)}, ${Math.max(1, Math.round(f.last.minutes))} min`;
+  if (f.last.ok) return [`Full check on the merged code: passed (${on})`];
+  return [
+    `Full check on the merged code: FAILED (${on})`,
+    f.passed
+      ? `It passed at ${f.passed.slice(0, 8)}. Merged since: ${f.suspects.join(", ")}`
+      : `It has not passed in this run, so it may have failed before it. Merged so far: ${f.suspects.join(", ")}`,
+    "```",
+    f.last.tail,
+    "```",
+  ];
+}
+
 /** Held cards per class, every class listed so a zero is visible. */
 export function classCounts(state: RunState): Record<HoldClass, number> {
   const counts = Object.fromEntries(HOLD_CLASSES.map((k) => [k, 0])) as Record<
@@ -66,6 +82,7 @@ export function renderReport(state: RunState, questionsPath?: string): string {
     `Cards delivered: ${state.usage.cards}; lines changed: ${state.usage.reviewableLines}`,
     `Holds by class: ${HOLD_CLASSES.map((k) => `${k} ${counts[k]}`).join(" · ")}`,
     `Infra recoveries: ${recovered}; notes (not blocking): ${notes}`,
+    ...fullCheckLines(state),
     ...(questionsPath ? [`Questions: ${questionsPath}`] : []),
   ].join("\n");
   const body = state.cards

@@ -6,6 +6,7 @@ import {
 } from "./cleanup.js";
 import { cardLines } from "./loop-helpers.js";
 import { repushDevelop } from "./repush.js";
+import type { FullCheck } from "./full-check.js";
 import type { RunContext } from "./run-context.js";
 import type { Recovery } from "./schedule.js";
 import type { CardState } from "./types.js";
@@ -13,7 +14,7 @@ import type { CardState } from "./types.js";
 export type Finish = ReturnType<typeof createFinish>;
 
 /** Ends a card: its report, its cleanup, and what a crashed run left half done. */
-export function createFinish(ctx: RunContext) {
+export function createFinish(ctx: RunContext, fullCheck: FullCheck) {
   const { deps, input, state, base, integration, turns, records } = ctx;
   const { emit, announce, save, writeReport } = ctx;
 
@@ -78,6 +79,7 @@ export function createFinish(ctx: RunContext) {
 
   const countDelivered = (cs: CardState): void => {
     records.delivered(cs);
+    if (cs.outcome?.kind === "merged") fullCheck.merged(cs);
     state.usage.cards += 1;
     state.usage.reviewableLines += cs.lines ?? 0;
   };

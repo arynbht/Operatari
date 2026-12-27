@@ -28,6 +28,7 @@ import { mergeLow } from "./merge-low.js";
 import { markCardDone } from "./mark-done.js";
 import { describeFinding, prBody } from "./pr-body.js";
 import { diffHold } from "./diff-hold.js";
+import { lookAt } from "./look.js";
 import { takeScreenshots } from "./screenshots.js";
 import {
   answersBrief,
@@ -292,12 +293,15 @@ function openSession(
     const earlier: string[] = [];
     for (;;) {
       const sha = await head();
+      const pictures = (await help.read()).look
+        ? await lookAt(deps, input, { cwd, sha, agent })
+        : "";
       const r = await agent(
         "reviewer",
         await brief(
           "reviewer",
           sized ? "safety" : "whole",
-          `\nCommit to review: ${sha}${earlierFindings(earlier)}`,
+          `\nCommit to review: ${sha}${earlierFindings(earlier)}${pictures}`,
           against,
         ),
         sized,

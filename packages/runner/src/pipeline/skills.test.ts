@@ -62,6 +62,7 @@ describe("the skills a card names", () => {
     );
     expect(h).toEqual({
       redesign: false,
+      look: true,
       skills: [
         {
           name: "security/hardening",
@@ -94,6 +95,12 @@ describe("the skills a card names", () => {
       expect(await safety(broken)).toBe(false);
   });
 
+  it("have a look to match when the card names DESIGN.md or is a redesign", async () => {
+    expect((await help(card(["`DESIGN.md`: the look"], []))).look).toBe(true);
+    expect((await help(card([], [REDESIGN]))).look).toBe(true);
+    expect((await help(card([], []))).look).toBe(false);
+  });
+
   it("see a redesign only in a constraint that starts with it", async () => {
     expect((await help(card([], [REDESIGN]))).redesign).toBe(true);
     expect((await help(card([], ["No redesign: keep it"]))).redesign).toBe(
@@ -102,6 +109,7 @@ describe("the skills a card names", () => {
     expect(await readCardHelp({ readText: readText({}) }, "/wt", "x")).toEqual({
       skills: [],
       redesign: false,
+      look: false,
     });
   });
 });

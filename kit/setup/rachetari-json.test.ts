@@ -209,6 +209,28 @@ describe("commands.screenshots", () => {
   });
 });
 
+describe("commands.full", () => {
+  it("is set and turned off with --full-check, beside the pictures", () => {
+    const dir = repo();
+    run(dir, { options: { full: "npm run e2e", screenshots: "npm run shots" } });
+    expect(fileOf(dir)).toMatchObject({
+      commands: { full: ["npm", "run", "e2e"], screenshots: ["npm", "run", "shots"] },
+      userOwned: ["commands.screenshots", "commands.full"],
+    });
+    run(dir, { options: { full: "off" } });
+    expect(fileOf(dir).commands).toMatchObject({ full: [] });
+    expect(run(repo(), { options: { full: " " } }).status).toBe("error");
+  });
+
+  it("names a value the runner couldn't use", () => {
+    const config = { ...currentDefaults(), commands: { full: "npm run e2e" }, fullCheckEvery: 0 };
+    expect(checkConfig(config).sort()).toEqual([
+      "commands.full: a list of strings (empty means off)",
+      "fullCheckEvery: a whole number, 1 to 50",
+    ]);
+  });
+});
+
 describe("budget.cardUsd (refit 4.19)", () => {
   it("is optional, and must be dollars above 0 when set", () => {
     const config = mergeConfig(undefined).config;

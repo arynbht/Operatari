@@ -141,6 +141,8 @@ get a review packet per card and a digest.
    it can start. This replaces the ruling of 2026-12-21 that the judge runs at the end,
    when one card ran at a time; `"review": "end"` in `rachetari.json` keeps that order:
    every runnable card is built and pre-checked, then all are reviewed in one batch.
+   For a screen with a drawing you picked, the reviewer also gets pictures of it and what an
+   agent that saw only the pictures and the drawing found different.
 5. `develop` is merged into the card and the checks run again. Then a `needs-you` card
    waits as a PR for me, and a `low` card does too when `rachetari.json` says
    `"deliver": "pr"`; with `"deliver": "merge"` a `low` card merges into `develop`.

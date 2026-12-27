@@ -59,6 +59,15 @@ const events = [
   .join("\n");
 
 describe("rachetari status (refit 4.20)", () => {
+  it("says when the merged code fails its full check", () => {
+    const last = { ok: false, sha: "abc", minutes: 3, tail: "" };
+    const fullCheck = { unchecked: [], suspects: ["T-1"], last };
+    expect(statusText({ ...state, fullCheck }, events, 0)).toContain(
+      "the full check fails on the merged code; merged since it last passed: T-1",
+    );
+    expect(statusText(state, events, 0)).not.toContain("full check");
+  });
+
   it("prints one line per card: where it is, merge or PR, cost, last event of this run", () => {
     const text = statusText(state, `${events}\nnot json\n`, 5 * 60_000);
     expect(text).toContain(

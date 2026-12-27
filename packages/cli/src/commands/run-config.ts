@@ -39,12 +39,18 @@ function cardBudget(
   return { budget: { cardUsd: usd } };
 }
 
-/** rachetari.json `agentMinutes`: absent, or whole minutes from 1 to 240. */
-function agentMinutes(path: string, v: unknown): { agentMinutes?: number } {
+/** An optional whole number of rachetari.json: absent, or from 1 to `most`. */
+function wholeNumber<K extends string>(
+  path: string,
+  j: Record<string, unknown>,
+  key: K,
+  most: number,
+): Partial<Record<K, number>> {
+  const v = j[key];
   if (v === undefined) return {};
-  if (!Number.isInteger(v) || (v as number) < 1 || (v as number) > 240)
-    throw new Error(`${path}: agentMinutes must be a whole number, 1 to 240`);
-  return { agentMinutes: v as number };
+  if (!Number.isInteger(v) || (v as number) < 1 || (v as number) > most)
+    throw new Error(`${path}: ${key} must be a whole number, 1 to ${most}`);
+  return { [key]: v } as Partial<Record<K, number>>;
 }
 
 /** A plausible git branch name: no spaces, no leading `-`, no `..`. */
@@ -73,12 +79,14 @@ function oneOf<K extends string, V extends string>(
   return { [key]: v } as Partial<Record<K, V>>;
 }
 
-/** rachetari.json `commands`, refused when `screenshots` isn't a list of strings. */
-function checkScreenshots(path: string, commands: object): object {
-  const v = (commands as { screenshots?: unknown }).screenshots;
-  const isArgv = Array.isArray(v) && v.every((a) => typeof a === "string");
-  if (v !== undefined && !isArgv)
-    throw new Error(`${path}: commands.screenshots must be a list of strings`);
+/** rachetari.json `commands`, refused when an optional one isn't a list of strings. */
+function checkOptional(path: string, commands: object): object {
+  for (const name of ["screenshots", "full"] as const) {
+    const v = (commands as Record<typeof name, unknown>)[name];
+    const isArgv = Array.isArray(v) && v.every((a) => typeof a === "string");
+    if (v !== undefined && !isArgv)
+      throw new Error(`${path}: commands.${name} must be a list of strings`);
+  }
   return commands;
 }
 
@@ -120,9 +128,10 @@ export async function loadConfig(
       ? { models: { roles: chosenRoles(models.roles, j.userOwned) as never } }
       : {}),
     ...cardBudget(path, j.budget),
-    ...agentMinutes(path, j.agentMinutes),
+    ...wholeNumber(path, j, "agentMinutes", 240),
+    ...wholeNumber(path, j, "fullCheckEvery", 50),
     ...(j.commands && typeof j.commands === "object"
-      ? { commands: checkScreenshots(path, j.commands) as never }
+      ? { commands: checkOptional(path, j.commands) as never }
       : {}),
     ...(j.agentPermissions && typeof j.agentPermissions === "object"
       ? { agentPermissions: j.agentPermissions as never }

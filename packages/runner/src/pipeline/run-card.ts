@@ -29,6 +29,7 @@ import { markCardDone } from "./mark-done.js";
 import { describeFinding, prBody } from "./pr-body.js";
 import { diffHold } from "./diff-hold.js";
 import { lookAt } from "./look.js";
+import { createNoticer } from "./noticed.js";
 import { takeScreenshots } from "./screenshots.js";
 import {
   answersBrief,
@@ -185,6 +186,7 @@ function openSession(
   const turns = deps.turns ?? ALONE;
 
   const help = cardHelp(deps.fs, cwd, input.cardPath);
+  const noticed = createNoticer(deps, input, cwd);
 
   const allNotes = () => [...olderTests(), ...notes];
   const finish = (outcome: Outcome): CardRunResult => ({
@@ -229,6 +231,7 @@ function openSession(
       "builder",
       await brief("builder", as, `\nFix round (${kind}): ${why}`),
     );
+    await noticed.parked();
     const s = agentStop(fb);
     if (s) return s;
     const uncommitted = await leftovers(
@@ -260,6 +263,7 @@ function openSession(
         carryOnBrief(input) + conflictBrief(wt.conflicts, base),
       ),
     );
+    await noticed.parked();
     const stop = agentStop(b);
     if (stop) return done(stop);
     const uncommitted = await leftovers(
@@ -319,7 +323,10 @@ function openSession(
         cardId: input.cardId,
         approved: verdict.approved,
         blocking: blocking.length,
+        ...(verdict.findings.length > 0 ? { findings: verdict.findings } : {}),
       });
+      const lastReview = verdict.approved || earlier.length >= REVIEW_FIXES;
+      noticed.review(verdict, lastReview);
       if ((await head()) !== sha)
         return {
           outcome: held(
@@ -338,8 +345,7 @@ function openSession(
       );
       if (verdict.approved) return { sha };
       const findings = blocking.map(describeFinding).join("\n");
-      if (earlier.length >= REVIEW_FIXES)
-        return { outcome: held("review-blocked", findings) };
+      if (lastReview) return { outcome: held("review-blocked", findings) };
       const o = await fixRound(
         "review",
         `the reviewer blocked commit ${sha}. Fix these findings, and only these:\n${findings}${

@@ -40,6 +40,10 @@ worktree, the base and the commit to review. You change nothing: no edits, no co
     under `design/directions/` it names. The old composition with new paint is blocking:
     its `evidence` is the old and the new lines that show the same layout.
 
+A bug you see that this card didn't cause is a note, not a reason to block: the owner
+decides on it after the run. Start its `text` with `[crash]` or `[data loss]` when the app
+breaks or loses what someone saved: the owner hears of that at once.
+
 Comments from bots or earlier reviews in the brief: judge each on its merits. A real
 correctness, security, data-loss, migration or race problem is a finding. A noise pattern
 the code already answers is not. When you can't tell, make it a note that says so.

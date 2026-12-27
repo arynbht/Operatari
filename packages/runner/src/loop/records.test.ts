@@ -38,6 +38,12 @@ const card = (id: string, extra: Partial<CardState> = {}): CardState => ({
   ...extra,
 });
 
+const SPENT = {
+  tokens: { input: 10, output: 20, cacheRead: 300, cacheCreation: 40 },
+  turns: 5,
+  durationMs: 60_000,
+};
+
 describe("local run records (refit 4.19)", () => {
   it("appends every event with its time and run id", async () => {
     let t = Date.UTC(2026, 11, 21, 9);
@@ -85,6 +91,7 @@ describe("local run records (refit 4.19)", () => {
       role: "builder",
       kind: "ok",
       costUsd: 0.25,
+      ...SPENT,
     });
     r.event({
       type: "check-finished",
@@ -98,7 +105,16 @@ describe("local run records (refit 4.19)", () => {
       cardId: "a",
       role: "reviewer",
       kind: "ok",
-      costUsd: 0.5,
+      costUsd: 0.25,
+      ...SPENT,
+    });
+    r.event({
+      type: "agent-finished",
+      cardId: "a",
+      role: "reviewer",
+      kind: "ok",
+      costUsd: 0.25,
+      ...SPENT,
     });
     r.event({ type: "verdict", cardId: "a", approved: true, blocking: 0 });
     t += 60_000;
@@ -122,8 +138,19 @@ describe("local run records (refit 4.19)", () => {
       mine: null,
       cost_usd: 0.75,
       agents: {
-        builder: { cost_usd: 0.25, usage: null },
-        reviewer: { cost_usd: 0.5, usage: null },
+        builder: {
+          cost_usd: 0.25,
+          usage: {
+            input_tokens: 10,
+            output_tokens: 20,
+            cache_read_input_tokens: 300,
+            cache_creation_input_tokens: 40,
+          },
+        },
+        reviewer: {
+          cost_usd: 0.5,
+          usage: { input_tokens: 20, cache_read_input_tokens: 600 },
+        },
       },
       lines: 12,
       checks: ["checks failed: tests", "checks: ok"],

@@ -121,6 +121,7 @@ export {
   type SweepInput,
   type SweepItem,
 } from "./loop/sweep.js";
+export { bugsPath, undecidedBugs } from "./loop/bugs.js";
 export { classCounts, renderQuestions, renderReport } from "./loop/report.js";
 export {
   createProcessTable,

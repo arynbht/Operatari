@@ -41,20 +41,51 @@ interface Worktree {
 const lines = (text: string): string[] => text.split(/\r?\n/).filter(Boolean);
 const PUSH_BATCH = 25;
 
-/** Every pull request of the repo, through `gh`; undefined when it can't say. */
+const PER_PAGE = 100;
+/** The newest thousand pull requests. */
+const MAX_PAGES = 10;
+const PULLS = `repos/{owner}/{repo}/pulls?state=all&per_page=${PER_PAGE}`;
+
+/** A pull request as GitHub's plain API gives it. */
+interface RestPull {
+  number: number;
+  state: string;
+  merged_at: string | null;
+  head: { ref: string; sha: string };
+  base: { ref: string };
+}
+
+const pullRef = (p: RestPull): PullRef => ({
+  number: p.number,
+  state: p.merged_at ? "MERGED" : p.state === "open" ? "OPEN" : "CLOSED",
+  headRefName: p.head.ref,
+  headRefOid: p.head.sha,
+  baseRefName: p.base.ref,
+});
+
+/**
+ * Every pull request of the repo, through GitHub's plain API (see `createGhPrOpener`);
+ * undefined when it can't say.
+ */
 export async function listPullRefs(
   proc: ProcessRunner,
   repoPath: string,
 ): Promise<PullRef[] | undefined> {
-  const fields = "number,state,headRefName,headRefOid,baseRefName";
+  const all: PullRef[] = [];
   try {
-    const r = await proc.run({
-      bin: "gh",
-      args: ["pr", "list", "--state=all", "--limit=1000", `--json=${fields}`],
-      cwd: repoPath,
-      timeoutMs: 60_000,
-    });
-    return r.code === 0 ? (JSON.parse(r.stdout) as PullRef[]) : undefined;
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const r = await proc.run({
+        bin: "gh",
+        args: ["api", `${PULLS}&page=${page}`],
+        cwd: repoPath,
+        timeoutMs: 60_000,
+      });
+      if (r.code !== 0) return undefined;
+      const pulls = JSON.parse(r.stdout) as RestPull[];
+      all.push(...pulls.map(pullRef));
+      if (pulls.length < PER_PAGE) break;
+    }
+    return all;
   } catch {
     return undefined;
   }

@@ -15,7 +15,7 @@ const URL1 = "https://github.com/o/r/pull/9";
 describe("createGhPrOpener", () => {
   it("creates a ready (not draft) PR into develop with a 60 s timeout and no prompts", async () => {
     const { proc, specs } = fakeProc(() => ({
-      stdout: `Creating pull request\n${URL1}\n`,
+      stdout: `${URL1}\n`,
     }));
     const r = await createGhPrOpener(proc, { PATH: "p", X: undefined }).open(
       args,
@@ -23,9 +23,14 @@ describe("createGhPrOpener", () => {
     expect(r).toEqual({ ok: true, url: URL1 });
     const s = specs[0]!;
     expect(s.bin).toBe("gh");
-    expect(s.args.slice(0, 2)).toEqual(["pr", "create"]);
-    expect(s.args).not.toContain("--draft");
-    expect(s.args).toContain("develop");
+    expect(s.args.slice(0, 3)).toEqual([
+      "api",
+      "repos/{owner}/{repo}/pulls",
+      "--method=POST",
+    ]);
+    expect(s.args.join(" ")).not.toContain("draft");
+    expect(s.args).toContain("base=develop");
+    expect(s.args).toContain("head=card/c1");
     expect(s.timeoutMs).toBe(GH_TIMEOUT_MS);
     expect(s.timeoutMs).toBe(60_000);
     expect(s.env).toEqual({ PATH: "p", GIT_TERMINAL_PROMPT: "0" });
@@ -34,9 +39,8 @@ describe("createGhPrOpener", () => {
     const { proc, specs } = fakeProc(() => ({ stdout: URL1 }));
     await createGhPrOpener(proc, {}).open(args);
     for (const s of specs) {
-      expect(s.args[1]).toBe("create");
-      expect(s.args).not.toContain("merge");
-      expect(s.args).not.toContain("ready");
+      expect(s.args[1]).toBe("repos/{owner}/{repo}/pulls");
+      expect(s.args.join(" ")).not.toMatch(/merge|ready|graphql/);
     }
   });
   it.each(["main", "staging"])(
@@ -47,13 +51,7 @@ describe("createGhPrOpener", () => {
       }));
       const r = await createGhPrOpener(proc, {}).open({ ...args, base });
       expect(r.ok).toBe(true);
-      expect(specs[0]?.args.slice(0, 4)).toEqual([
-        "pr",
-        "create",
-        "--base",
-        base,
-      ]);
-      expect(specs[0]?.args).not.toContain("merge");
+      expect(specs[0]?.args).toContain(`base=${base}`);
     },
   );
   it("reports a timeout, a failure and a missing url", async () => {

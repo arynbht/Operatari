@@ -109,10 +109,10 @@ const argvOf = (text) => (text.trim() === "off" ? [] : text.trim().split(/\s+/).
 
 /**
  * Parses the option values into edits, or says what is wrong. `budget` is
- * "lines=400,cards=3,minutes=45"; `screenshots` is a command or "off"; the rest are lists,
+ * "lines=400,cards=3,minutes=45"; `screenshots` and `full` are a command or "off"; the rest are lists,
  * `commands` of `<check>=<command>`.
  */
-export function parseOptions({ riskPaths = [], budget, notes = [], screenshots, commands = [] } = {}) {
+export function parseOptions({ riskPaths = [], budget, notes = [], screenshots, full, commands = [] } = {}) {
   const edits = { riskPaths, notes, budget: {}, commands: {}, problems: [] };
   for (const part of commands) {
     const [, name, text] = /^(\w+)=(.*)$/.exec(part.trim()) ?? [];
@@ -129,11 +129,21 @@ export function parseOptions({ riskPaths = [], budget, notes = [], screenshots, 
   }
   for (const g of riskPaths) if (!g.trim()) edits.problems.push("--add-risk-path: an empty glob");
   for (const n of notes) if (!n.trim()) edits.problems.push("--note: empty text");
-  if (screenshots !== undefined) {
-    edits.screenshots = argvOf(screenshots);
-    if (!screenshots.trim()) edits.problems.push('--screenshots: a command, such as "npm run shots", or "off"');
-  }
+  optionalCommands(edits, { screenshots, full });
   return edits;
+}
+
+/** The commands with an option of their own, each a command or "off". */
+function optionalCommands(edits, { screenshots, full }) {
+  edits.optional = {};
+  for (const [name, option, example, text] of [
+    ["screenshots", "--screenshots", "npm run shots", screenshots],
+    ["full", "--full-check", "npm run e2e", full],
+  ]) {
+    if (text === undefined) continue;
+    edits.optional[name] = argvOf(text);
+    if (!text.trim()) edits.problems.push(`${option}: a command, such as "${example}", or "off"`);
+  }
 }
 
 /** Applies parsed edits to a config object (in place); returns the paths it set, for `userOwned`. */
@@ -155,7 +165,7 @@ export function applyEdits(config, edits) {
     config.notes = addAll(Array.isArray(config.notes) ? config.notes : [], edits.notes);
     set.push("notes");
   }
-  const commands = { ...edits.commands, ...(edits.screenshots ? { screenshots: edits.screenshots } : {}) };
+  const commands = { ...edits.commands, ...edits.optional };
   for (const [name, argv] of Object.entries(commands)) {
     if (!isObject(config.commands)) config.commands = {};
     config.commands[name] = argv;
@@ -188,6 +198,7 @@ const isBranchName = (v) =>
  *                    before every check pass, so each must be safe to repeat.
  *   commands.e2e     one argv run after tests, when the other checks passed; absent: not run.
  *   commands.screenshots  one argv that saves pictures of a finished card; absent: not run.
+ *   commands.full    one argv, the whole app's check, run on the merged code; absent: not run.
  */
 function checkFullStack(config, want) {
   const integration = get(config, "integration");
@@ -205,8 +216,10 @@ function checkFullStack(config, want) {
   want(setup === undefined || (Array.isArray(setup) && setup.every((s) => isArgv(s) && s.length > 0)), "commands.setup", "a list of argv lists, run in order");
   const e2e = get(config, "commands.e2e");
   want(e2e === undefined || isArgv(e2e), "commands.e2e", "a list of strings (empty means skipped)");
-  const shots = get(config, "commands.screenshots");
-  want(shots === undefined || isArgv(shots), "commands.screenshots", "a list of strings (empty means off)");
+  for (const name of ["commands.screenshots", "commands.full"]) {
+    const argv = get(config, name);
+    want(argv === undefined || isArgv(argv), name, "a list of strings (empty means off)");
+  }
 }
 
 /** The optional one-of-a-few choices (refit 4.15, 4.18): absent, or a known value. */
@@ -224,6 +237,8 @@ function checkChoices(config, want) {
 /** `budget.cardUsd` (refit 4.19): absent, or dollars above 0. */
 function checkCardBudget(config, want) {
   const usd = get(config, "budget.cardUsd");
+  const every = config?.fullCheckEvery;
+  want(every === undefined || (Number.isInteger(every) && every >= 1 && every <= 50), "fullCheckEvery", "a whole number, 1 to 50");
   const minutes = config?.agentMinutes;
   want(minutes === undefined || (Number.isInteger(minutes) && minutes >= 1 && minutes <= 240), "agentMinutes", "a whole number, 1 to 240");
   want(usd === undefined || (typeof usd === "number" && usd > 0), "budget.cardUsd", "a dollar amount above 0");
@@ -258,11 +273,11 @@ export function checkConfig(config) {
   const cmds = get(config, "commands");
   want(isObject(cmds), "commands", "an object of argv lists");
   for (const [name, argv] of Object.entries(isObject(cmds) ? cmds : {}))
-    if (!["setup", "e2e", "screenshots"].includes(name))
+    if (!["setup", "e2e", "screenshots", "full"].includes(name))
       want(
         COMMAND_NAMES.includes(name) && isArgv(argv),
         `commands.${name}`,
-        `one of ${COMMAND_NAMES.join(", ")}, setup, e2e or screenshots, as a list of strings (empty means skipped)`,
+        `one of ${COMMAND_NAMES.join(", ")}, setup, e2e, screenshots or full, as a list of strings (empty means skipped)`,
       );
   checkChoices(config, want);
   checkFullStack(config, want);
@@ -351,6 +366,7 @@ if (isMain) {
         budget: { type: "string" },
         note: { type: "string", multiple: true },
         screenshots: { type: "string" },
+        "full-check": { type: "string" },
         command: { type: "string", multiple: true },
       },
     });
@@ -361,7 +377,7 @@ if (isMain) {
   const { values, positionals } = parsed;
   const result = run(resolve(positionals[0] ?? "."), {
     dryRun: values["dry-run"],
-    options: { riskPaths: values["add-risk-path"], budget: values.budget, notes: values.note, screenshots: values.screenshots, commands: values.command },
+    options: { riskPaths: values["add-risk-path"], budget: values.budget, notes: values.note, screenshots: values.screenshots, full: values["full-check"], commands: values.command },
   });
   for (const line of result.lines) console.log(line);
   process.exitCode = { ok: 0, problems: 1, error: 2 }[result.status];

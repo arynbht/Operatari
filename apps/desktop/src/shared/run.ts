@@ -71,6 +71,8 @@ export const RunView = z.object({
   costUsd: z.number(),
   /** Nothing can go on until these cards' questions are answered; the run stays open. */
   waitingFor: z.array(z.string()).optional(),
+  /** The full check fails on the merged code: the cards merged since it last passed. */
+  broken: z.array(z.string()).optional(),
   /** Minutes one agent may take, when the repo sets its own limit. */
   agentMinutes: z.number().optional(),
   cards: z.array(RunCard),

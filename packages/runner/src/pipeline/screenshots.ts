@@ -29,26 +29,20 @@ const worthSeeing = (o: Outcome): boolean =>
   o.kind === "pr-opened" ||
   (o.kind === "held" && WORTH_SEEING.has(o.reason));
 
-/**
- * Runs rachetari.json `commands.screenshots`, when a repo has turned it on, once a card
- * has ended. The command saves its pictures in `RACHETARI_SHOTS_DIR`; `taken.json` beside
- * them says when and of which commit, so older pictures can be told apart. A picture is
- * a help and not a check: whatever goes wrong is a note, and the result is unchanged.
- */
-export async function takeScreenshots(
+/** Runs the repo's screenshots command into `dir`; whether it saved them. Never throws. */
+export async function savePictures(
   deps: PipelineDeps,
   input: CardRunInput,
   cwd: string,
-  result: CardRunResult,
-): Promise<CardRunResult> {
+  dir: string,
+  sha: string,
+): Promise<boolean> {
   const [bin, ...args] = input.config.commands?.screenshots ?? [];
-  if (!bin || !deps.fs.writeText || !worthSeeing(result.outcome)) return result;
-  const dir = shotsDir(input.repoPath, input.cardId);
+  if (!bin || !deps.fs.writeText) return false;
   const note = (detail: string) =>
     emitSafely(deps.emit, { type: "note", cardId: input.cardId, detail });
   try {
-    const head = await deps.git.run(["rev-parse", "HEAD"], cwd);
-    const taken = { at: deps.now(), sha: head.stdout.trim() };
+    const taken = { at: deps.now(), sha };
     await deps.fs.writeText(`${dir}/taken.json`, `${JSON.stringify(taken)}\n`);
     const r = await deps.proc.run({
       bin,
@@ -61,11 +55,35 @@ export async function takeScreenshots(
       },
       timeoutMs: LIMIT_MS,
     });
-    if (r.timedOut) note("screenshots stopped after 5 minutes");
-    else if (r.code !== 0)
-      note(`screenshots failed: ${r.stderr.trim().slice(-300)}`);
+    if (r.code === 0 && !r.timedOut) return true;
+    note(
+      r.timedOut
+        ? "screenshots stopped after 5 minutes"
+        : `screenshots failed: ${r.stderr.trim().slice(-300)}`,
+    );
   } catch (e) {
     note(`screenshots failed: ${(e as Error).message}`);
   }
+  return false;
+}
+
+/**
+ * Runs rachetari.json `commands.screenshots`, when a repo has turned it on, once a card
+ * has ended. The command saves its pictures in `RACHETARI_SHOTS_DIR`; `taken.json` beside
+ * them says when and of which commit, so older pictures can be told apart. A picture is
+ * a help and not a check: whatever goes wrong is a note, and the result is unchanged.
+ */
+export async function takeScreenshots(
+  deps: PipelineDeps,
+  input: CardRunInput,
+  cwd: string,
+  result: CardRunResult,
+): Promise<CardRunResult> {
+  if (!input.config.commands?.screenshots?.[0] || !worthSeeing(result.outcome))
+    return result;
+  const head = await deps.git.run(["rev-parse", "HEAD"], cwd);
+  const dir = shotsDir(input.repoPath, input.cardId);
+  if (!deps.fs.writeText) return result;
+  await savePictures(deps, input, cwd, dir, head.stdout.trim());
   return { ...result, endedAt: deps.now() };
 }

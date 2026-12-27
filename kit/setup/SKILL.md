@@ -72,7 +72,9 @@ answer, pick none. On a re-run, refresh the ones whose files are there without a
 Branches and rulesets (develop flow) · CD template · Machine baseline · Fit files (`DESIGN.md`, `CONSTRAINTS.md`) · Floorplan map · Skills
 library (with `quality/deslop`, which `/done --sweep` runs) · Day and night folders ·
 Screenshots of each finished card (only when the repo has UI; say that it adds a minute or
-more to every card).
+more to every card, and that without it no review sees a screen beside its drawing) ·
+Full check of the merged code (only when the repo has a check of the whole app that the
+cards' own checks don't run).
 
 Run the picked ones in the order of the "Opt-ins" section. Then run "The safety floor",
 which every repo gets: don't ask about it. If my notes say to leave it out, do, and say in
@@ -288,6 +290,19 @@ shell shows them. They stay on this machine, in `.rachetari/shots/<card>/`.
   took and show me the pictures before you turn it on.
 - Turn it on with `node ${CLAUDE_SKILL_DIR}/rachetari-json.mjs --screenshots "<command>"`,
   and tell me that `--screenshots off` turns it off.
+
+### Full check
+
+A card is checked for what it changes, so a card that breaks another screen can pass. With
+this on, a run also runs the whole app's check on the merged code, every five merges and at
+the end, and tells me at once when it fails.
+
+- Use the command that runs every end-to-end test or the longest check the repo has. When
+  there is none, leave this off and say so. Never write one here: that is a card.
+- Run it once. It has to pass, start and stop what it needs by itself, and end within 20
+  minutes. Tell me how long it took. If it fails today, show me what fails and leave it off.
+- Turn it on with `node ${CLAUDE_SKILL_DIR}/rachetari-json.mjs --full-check "<command>"`,
+  and tell me that `--full-check off` turns it off.
 
 ### Day and night folders
 

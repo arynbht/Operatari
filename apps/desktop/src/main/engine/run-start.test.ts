@@ -1,6 +1,6 @@
 // The shell starts, carries on and stops real runs: Rachetari's own command, real
 // git, and a stand-in for `claude` (test/real-run-fixture.ts), so nothing is spent.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -80,6 +80,47 @@ describe.skipIf(process.platform === "win32")(
         "merged",
       ]);
       expect(w.git("show", "origin/develop:src/T-0002.ts")).toContain("built");
+    });
+
+    it("says so when cards that pass alone break the merged code", async () => {
+      const { runs } = world(A, B);
+      // Fails once both cards are in, which neither card's own checks can see.
+      writeFileSync(
+        join(w.repo, "full.cjs"),
+        `const { existsSync } = require("node:fs");
+if (["T-0001", "T-0002"].every((id) => existsSync("src/" + id + ".ts"))) {
+  console.log("FAIL the timer stops");
+  process.exit(1);
+}`,
+      );
+      const path = join(w.repo, "rachetari.json");
+      const config = JSON.parse(readFileSync(path, "utf8")) as {
+        commands: object;
+      };
+      writeFileSync(
+        path,
+        JSON.stringify({
+          ...config,
+          commands: { ...config.commands, full: ["node", "full.cjs"] },
+          fullCheckEvery: 1,
+        }),
+      );
+      w.git("add", "-A");
+      w.git("commit", "-q", "-m", "chore: a full check");
+      w.git("push", "-q", "origin", "develop");
+
+      await runs.start(w.repo, await planOf(runs));
+      await finished();
+      const run = await view();
+      expect(run?.cards.map((c) => c.step)).toEqual(["merged", "merged"]);
+      expect(run?.broken).toContain("T-0002");
+      const report = readFileSync(
+        join(w.repo, ".rachetari/run-report.md"),
+        "utf8",
+      );
+      expect(report).toContain("Full check on the merged code: FAILED");
+      expect(report).toContain("FAIL the timer stops");
+      expect(w.git("worktree", "list").split("\n")).toHaveLength(1);
     });
 
     it("carries a held card on with the answer given in the shell", async () => {

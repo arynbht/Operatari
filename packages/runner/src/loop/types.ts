@@ -97,6 +97,8 @@ export interface RunState {
   /** The most cards this run works on at once; a resume keeps it. */
   lanes?: number;
   cards: CardState[];
+  /** What the owner decided for every card (`--decide`); a resume keeps and adds to it. */
+  decisions?: string[];
   /** Stash entries the runner made of a dirty main checkout; listed for the owner. */
   stashes?: string[];
 }
@@ -128,6 +130,8 @@ export interface LoopInput {
   /** Same shape as the per-card input's config (risk paths, models, commands). */
   config: CardRunInput["config"];
   limits?: { maxCards?: number; maxMinutes?: number };
+  /** Decisions for every card of the run, added to the ones a resumed run has. */
+  decisions?: string[];
   /** The most cards at once, 1 to 3. Default: a resumed run's own, else 3. */
   lanes?: number;
   validator?: CardValidator;

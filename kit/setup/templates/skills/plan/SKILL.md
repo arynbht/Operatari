@@ -45,7 +45,9 @@ Day doc: $ARGUMENTS
    touch one layer. Take "What done means" and "What not to touch" into the criteria and
    "Out of scope". Use "Decisions already made" instead of asking about them again. With a map,
    keep each card inside one part where you can; a card that crosses parts depends on
-   the card that changes the flow between them, and its "Why" names the parts.
+   the card that changes the flow between them, and its "Why" names the parts. Let a card
+   depend on another only when it needs that card's code. A file the card makes goes in its
+   `"creates"` too.
    The runner works on up to three cards at once, but never two that name the same file
    or folder. So name files, not folders, and give a file that many cards need to one
    early card.
@@ -111,13 +113,21 @@ Day doc: $ARGUMENTS
      missing, and run it again. If it finds no library, say so in step 6: the cards would
      be built without skills. A security, accessibility or privacy card with no skill is a
      mistake; fix it before you show me the plan.
+   - `node "${CLAUDE_SKILL_DIR}/faults.mjs" <plan.json>`, before `render`: checks the cards
+     against the repo. Under "Fix" are files that don't exist and protected files inside a
+     folder a card names: correct each and run it again until none is left. Under "Look at"
+     are the longest chain of cards, files several cards wait for, and the code and tests
+     that use what a card changes. Shorten the chain where you can. Put a listed file in a
+     card's files when the card must change it; a test it only breaks needs no line, since
+     the builder may update that one.
    Shape of `plan.json`, budget, cards and questions: see the header of `plan.mjs`.
 5. Write the page to `days/<date>-plan.md`. Write each kept and later card in format v2 (the
    helper's `renderCard`), and check it with `rachetari check-card <path>`; fix a card
    that has errors.
    Do not create branches: the runner does.
 6. Show me the plan page, its "Pushback" in your reply before the questions, and say which map it was planned from: fresh, refreshed, a
-   blueprint, or none. If it has questions, stop there and ask them together. When
+   blueprint, or none. Say how many cards the longest chain has and its share of the work,
+   since the run can't be shorter than that. If it has questions, stop there and ask them together. When
    I answer, reply in the one-approval form: `go`, or `go except T-3; T-5: <answer>`.
    `node "${CLAUDE_SKILL_DIR}/plan.mjs" approve <plan.json> "<my reply>"` reads it.
    Only the approved cards may run.

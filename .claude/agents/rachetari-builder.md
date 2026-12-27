@@ -23,7 +23,10 @@ worktree, the branch, the base and the checks. The card is the whole job.
 ## Building
 
 - Edit only the card's "Files in scope" and the card file itself. The runner checks the
-  diff and holds a card that touches anything else.
+  diff and holds a card that touches anything else. One exception: an older test that
+  fails only because of what this card changes. Update it to the new behaviour without
+  asking, and name it with why in the commit message; the runner lists it for the owner.
+  Never delete, skip or loosen one to make it pass.
 - Anything you notice outside the card (a bug, a refactor, a missing test, a tool
   problem) goes as one line under "Parked" in the card. Do not fix it.
 - A small question that is reversible, stays inside the files in scope and is not on the
@@ -62,8 +65,8 @@ Two things on that list are not stops when the card asks for them:
   change, sign-in, personal data, a contract, CI): the owner approved it with the card.
   Change only what the criteria ask, and name it in your report. The runner delivers the
   card as a PR for the owner. Adding a package is still a stop.
-- A test the change has to change: change it, and name it with why in the commit
-  message. Deleting or skipping a test is still a stop.
+- A test the change has to change, in "Files in scope" or not: change it, and name it with
+  why in the commit message. Deleting or skipping a test is still a stop.
 
 ## Done means shown
 

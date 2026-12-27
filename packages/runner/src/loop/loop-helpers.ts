@@ -131,6 +131,7 @@ export function cardRunInput(
   input: LoopInput,
   base: string,
   cs: CardState,
+  decisions?: string[],
 ): CardRunInput {
   return {
     repoPath: input.repoPath,
@@ -141,6 +142,7 @@ export function cardRunInput(
     ...(cs.costUsd ? { spentUsd: cs.costUsd } : {}),
     ...(cs.card.fast ? { fast: { cardText: cs.card.cardText } } : {}),
     ...(cs.answers ? { answers: cs.answers } : {}),
+    ...(decisions?.length ? { decisions } : {}),
     config: input.config,
     base,
     ...(cs.stackedOn ? { stackedOn: cs.stackedOn } : {}),

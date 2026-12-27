@@ -35,6 +35,7 @@ export function createCardChecks(
   isRedesign: () => Promise<boolean> = () => Promise.resolve(false),
 ) {
   const { cwd, base } = at;
+  let older: string[] = [];
   let passed: { tree: string | undefined; report: ChecksReport } | undefined;
 
   const withRedesign = async (report: ChecksReport): Promise<ChecksReport> => {
@@ -66,6 +67,7 @@ export function createCardChecks(
       timeoutMs: input.checkTimeoutMs ?? 20 * MINUTE,
     });
     const report = await withRedesign(own);
+    older = report.olderTests.map((f) => f.path);
     const skipped = skippedChecks(report);
     emitSafely(deps.emit, {
       type: "check-finished",
@@ -97,7 +99,13 @@ export function createCardChecks(
     return passed.report;
   };
 
-  return { checks, checksOnce };
+  /** One line per older test the card updated, for the report and the pull request. */
+  const olderTests = (): string[] =>
+    older.map(
+      (path) => `Updated an older test this card doesn't name: ${path}`,
+    );
+
+  return { checks, checksOnce, olderTests };
 }
 
 /**

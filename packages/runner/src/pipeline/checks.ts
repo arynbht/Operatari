@@ -1,6 +1,7 @@
 import { buildAgentEnv } from "../preflight/agent-env.js";
 import {
   detectDiffFindings,
+  detectRemovedTests,
   detectSecrets,
   detectSkippedTests,
   isTestFile,
@@ -172,9 +173,15 @@ export async function runChecks(
     });
   } else {
     const files = parseNameStatus(d.stdout);
+    const inDiff = detectDiffFindings(
+      files,
+      o.riskPaths,
+      o.filesInScope,
+      o.cardPath,
+    );
     findings = [
-      ...detectDiffFindings(files, o.riskPaths, o.filesInScope, o.cardPath),
-      ...(await skippedTests(deps, { ...o, base }, files)),
+      ...inDiff,
+      ...(await skippedTests(deps, { ...o, base }, files, inDiff)),
       ...(await committedSecrets(deps, { ...o, base })),
     ];
     const outside = findings.filter((f) => f.kind === "out-of-scope");
@@ -185,13 +192,15 @@ export async function runChecks(
     });
   }
   const stopAndAsk = findings.filter(
-    (f) => f.kind !== "out-of-scope" && !f.forOwner,
+    (f) =>
+      f.kind !== "out-of-scope" && f.kind !== "test-updated" && !f.forOwner,
   );
   return {
     ok: runs.every((r) => r.ok) && stopAndAsk.length === 0,
     runs,
     stopAndAsk,
     forOwner: findings.filter((f) => f.forOwner),
+    olderTests: findings.filter((f) => f.kind === "test-updated"),
     outOfScope: findings.filter((f) => f.kind === "out-of-scope"),
   };
 }
@@ -218,21 +227,34 @@ async function committedSecrets(
   ];
 }
 
-/** Skipped tests in the changed test files; a diff that can't be read counts as one. */
+/**
+ * Skipped tests in the changed test files, and cases taken out of an older test the card
+ * doesn't name; a diff that can't be read counts as a skip.
+ */
 async function skippedTests(
   deps: Pick<PipelineDeps, "git">,
   o: RunChecksOptions,
   files: ChangedFile[],
+  inDiff: DiffFinding[],
 ): Promise<DiffFinding[]> {
+  const older = new Set(
+    inDiff.filter((f) => f.kind === "test-updated").map((f) => f.path),
+  );
   const tests = files
-    .filter((f) => f.status !== "D" && isTestFile(f.path))
+    .filter(
+      (f) => f.status !== "D" && (isTestFile(f.path) || older.has(f.path)),
+    )
     .map((f) => f.path);
   if (tests.length === 0) return [];
   const p = await deps.git.run(
     ["diff", "-U0", `${o.base}...HEAD`, "--", ...tests],
     o.cwd,
   );
-  if (p.code === 0 && !p.timedOut) return detectSkippedTests(p.stdout);
+  if (p.code === 0 && !p.timedOut)
+    return [
+      ...detectSkippedTests(p.stdout),
+      ...detectRemovedTests(p.stdout).filter((f) => older.has(f.path)),
+    ];
   return tests.map((path) => ({
     kind: "test-skipped",
     path,

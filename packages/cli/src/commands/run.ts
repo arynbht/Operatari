@@ -54,6 +54,8 @@ export interface RunFlags {
   maxMinutes?: string;
   /** The most cards at once, 1 to 3. Default 3, or what a resumed run had. */
   lanes?: string;
+  /** What the owner decided for every card of the run; may be given more than once. */
+  decide?: string[];
   /** Actually run. Without it, print the plan. */
   go?: boolean;
   /**
@@ -126,6 +128,8 @@ interface Plan {
   limits: { maxCards?: number; maxMinutes?: number };
   /** The most cards at once. */
   lanes: number;
+  /** What every card is told, a resumed run's own first. */
+  decisions: string[];
   /** How cards are judged and delivered (rachetari.json `review`, `deliver`). */
   mode: { review: "end" | "per-card"; deliver: "merge" | "pr" };
 }
@@ -169,6 +173,9 @@ function renderPlan(p: Plan, go: boolean, failed: boolean): string {
     p.lanes === 1
       ? "lanes: one card at a time"
       : `lanes: up to ${p.lanes} cards at once, fewer while this machine is short of CPU or RAM; cards whose files in scope overlap wait for each other`,
+    ...(p.decisions.length
+      ? ["decided for every card:", ...p.decisions.map((d) => `  ${d}`)]
+      : []),
     `cards (${p.cards.length}):`,
     ...p.cards.map(
       (c) =>
@@ -340,6 +347,14 @@ async function selectCards(
   return { cards, skipped };
 }
 
+/** What every card is told: a resumed run's own decisions, then the ones given now. */
+const decisionsOf = (flags: RunFlags, { state }: SavedRun): string[] => [
+  ...new Set([
+    ...((flags.resume && state?.decisions) || []),
+    ...(flags.decide ?? []),
+  ]),
+];
+
 function summaryText(summary: RunSummary, json: boolean | undefined): string {
   const detail = summary.state.stopDetail;
   if (json)
@@ -475,6 +490,7 @@ export async function runRun(
       roleFiles: await roleFileProblems(env.fs, repo),
       limits,
       lanes,
+      decisions: decisionsOf(flags, saved),
       mode: {
         review: config.review ?? "per-card",
         deliver: base === integration ? (config.deliver ?? "merge") : "pr",
@@ -502,6 +518,7 @@ export async function runRun(
         platform: env.platform,
         validator: cardPackageValidator,
         lanes,
+        decisions: plan.decisions,
         ...(Object.keys(limits).length ? { limits } : {}),
       },
     });

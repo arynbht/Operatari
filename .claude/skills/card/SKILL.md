@@ -32,6 +32,9 @@ Request: $ARGUMENTS
    it copies them into the repo's `skills/`. Commit that with the card.
    When the request is a redesign or an overhaul of a screen, stop and say to use `/plan`,
    which shows me three designs to pick from first.
+   Then run `node <plan skill>/faults.mjs CARD.md`. Fix what it lists under "Fix": a file
+   that doesn't exist (write `(new)` after one the card makes), or a protected file inside a
+   folder the card names. Read what it lists under "Look at".
 6. A card may be a vertical slice (a migration, schema, route, component and their
    tests). If the work needs more than about ten files, five criteria or 300 lines,
    propose splitting it and put the remainder in "Next up".

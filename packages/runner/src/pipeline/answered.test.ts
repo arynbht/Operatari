@@ -77,6 +77,7 @@ describe("the brief of an answered card", () => {
   it("reaches the builder, the fix round and the reviewer", async () => {
     let checks = 0;
     const { git } = fakeGit([
+      [(a) => a.includes("--diff-filter=U"), ok("")],
       [(a) => a[0] === "diff", ok("M\tsrc/a.ts")],
       [(a) => a[1] === "--abbrev-ref", ok("card/c1\n")],
       [(a) => a[0] === "rev-parse", ok("sha1\n")],

@@ -29,7 +29,6 @@ import {
   type StateStore,
 } from "@arynbht/rachetari-runner";
 import { repoDir } from "../repo-dir.js";
-import { bugLines } from "./bug-lines.js";
 import { type Notifier, unreachableLine } from "./notify.js";
 import { type CleanEnv, sweepMergedCards } from "./clean.js";
 import { missingRoles, roleFileProblems } from "./role-files.js";
@@ -44,6 +43,7 @@ import {
 import { discover, pickNamed, whyNot } from "./pick-cards.js";
 import { Refusal } from "./refusal.js";
 import { missingChecks } from "./missing-checks.js";
+import { bugLines, summaryText } from "./run-summary.js";
 import { isBranchName, loadConfig } from "./run-config.js";
 
 export interface RunFlags {
@@ -398,19 +398,6 @@ const decisionsOf = (flags: RunFlags, { state }: SavedRun): string[] => [
 
 const liveOf = ({ wait }: RunFlags): Pick<LoopInput, "live"> =>
   wait === undefined ? {} : { live: { stayOpen: wait } };
-
-function summaryText(summary: RunSummary, json: boolean | undefined): string {
-  const detail = summary.state.stopDetail;
-  if (json)
-    return `${JSON.stringify({ stopReason: summary.stopReason, stopDetail: detail, costUsd: summary.costUsd, usage: summary.usage, cards: summary.cards }, null, 2)}\n`;
-  return `${[
-    `run ${summary.stopReason}${detail ? `: ${detail}` : ""}`,
-    `cost $${summary.costUsd.toFixed(2)}; ${summary.usage.cards} card(s), ${summary.usage.reviewableLines} line(s)`,
-    ...summary.cards.map((c) => `  ${c.cardId}: ${c.outcome.kind}`),
-    "report: .rachetari/run-report.md",
-    "questions: .rachetari/questions.md",
-  ].join("\n")}\n`;
-}
 
 /** The loop itself, with the real (or faked) dependency set. */
 async function execute(

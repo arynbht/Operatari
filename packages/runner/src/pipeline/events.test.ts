@@ -16,7 +16,13 @@ const reviewer = (s: ProcessSpec) =>
 
 function run(
   emit?: (e: RunEvent) => void,
-  over: { reviews?: string[]; card?: string } = {},
+  over: {
+    reviews?: string[];
+    card?: string;
+    bugs?: string;
+    /** Filled with what each agent was told. */
+    briefs?: string[];
+  } = {},
 ) {
   const reviews = [...(over.reviews ?? [])];
   const { git } = fakeGit([
@@ -24,22 +30,22 @@ function run(
     [(a) => a[0] === "rev-parse" && a[1] === "--abbrev-ref", ok("develop\n")],
     [(a) => a[0] === "rev-parse", ok("sha1\n")],
   ]);
-  const { proc } = fakeProc((s) =>
-    s.bin === "claude"
-      ? {
-          stdout: claudeJson({
-            result: reviewer(s) ? (reviews.shift() ?? approve) : "built",
-          }),
-        }
-      : {},
-  );
+  const { proc } = fakeProc((s) => {
+    if (s.bin !== "claude") return {};
+    over.briefs?.push(s.input ?? "");
+    const result = reviewer(s) ? (reviews.shift() ?? approve) : "built";
+    return { stdout: claudeJson({ result }) };
+  });
   const deps = fakePipelineDeps(git, proc, emit ? { emit } : {});
-  const { card } = over;
-  if (card !== undefined) {
-    const { readText } = deps.fs;
-    deps.fs.readText = (p) =>
-      p.endsWith("CARD.md") ? Promise.resolve(card) : readText(p);
-  }
+  const { readText } = deps.fs;
+  deps.fs.readText = (p) => {
+    const text = p.endsWith("CARD.md")
+      ? over.card
+      : p.endsWith("bugs.md")
+        ? over.bugs
+        : undefined;
+    return text === undefined ? readText(p) : Promise.resolve(text);
+  };
   return runCard(deps, {
     repoPath: "/r/app",
     cardId: "c1",
@@ -106,6 +112,23 @@ describe("runCard events", () => {
     const verdicts = events.filter((e) => e.type === "verdict");
     expect(verdicts.map((v) => v.findings?.length)).toEqual([3, 2]);
     expect(verdicts[0]?.findings?.[0]).toMatchObject({ text: "wrong total" });
+  });
+
+  it("tells each agent what is on the owner's list, decided or not", async () => {
+    const briefs: string[] = [];
+    const events: RunEvent[] = [];
+    await run((e) => events.push(e), {
+      briefs,
+      card: "# Card\n\n## Parked\n\n- a dead link\n",
+      bugs: "# Bugs\n\n- [T-1, builder, 2026-12-27] an empty list breaks the page\n  Decision: drop\n- [T-2, reviewer, 2026-12-27] a dead link\n  Decision:\n",
+    });
+    expect(briefs).toHaveLength(2);
+    // Said again word for word, it is no news either.
+    expect(events.filter((e) => e.type === "noticed")).toEqual([]);
+    for (const b of briefs)
+      expect(b).toContain(
+        "Don't park or note them again, in other words either:\n- an empty list breaks the page\n- a dead link",
+      );
   });
 
   it("emits agent, check and verdict events in order", async () => {

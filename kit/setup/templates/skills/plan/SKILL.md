@@ -63,8 +63,13 @@ Day doc: $ARGUMENTS
    integration, a feature), name the measured problem it fixes: a finding, a failing
    check, a `BACKLOG.md` line, a number. When there is none, add the question "Keep
    <card>? It fixes no measured problem" with the recommended answer "drop", unless the
-   doc marks it Must. Agreeing is not the default: say when an idea doesn't earn its
-   place.
+   doc marks it Must.
+   Write the plan's `"pushback"` (`CLAUDE.md` 9): each thing I asked for that is wrong,
+   wasteful or bad for the project, with the evidence, what it costs and what to do
+   instead. A Must is not exempt, and neither is anything you proposed earlier. Measure
+   what can be measured before you write a target into a card, and say so when a target
+   is a guess. When there is nothing to object to, write `{ "none": "<what you checked>" }`.
+   The helper refuses to render or approve a plan without it.
    Mark a card that adds or changes a screen `"ui": true`. The helper adds `DESIGN.md` to
    it, and preflight refuses the card while that file has no look in it. When I ask for a
    redesign, an overhaul, a new look, or say that something looks bland or generic, mark
@@ -111,7 +116,7 @@ Day doc: $ARGUMENTS
    helper's `renderCard`), and check it with `rachetari check-card <path>`; fix a card
    that has errors.
    Do not create branches: the runner does.
-6. Show me the plan page, and say which map it was planned from: fresh, refreshed, a
+6. Show me the plan page, its "Pushback" in your reply before the questions, and say which map it was planned from: fresh, refreshed, a
    blueprint, or none. If it has questions, stop there and ask them together. When
    I answer, reply in the one-approval form: `go`, or `go except T-3; T-5: <answer>`.
    `node "${CLAUDE_SKILL_DIR}/plan.mjs" approve <plan.json> "<my reply>"` reads it.

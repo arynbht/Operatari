@@ -22,10 +22,13 @@
 //                 "ui": true,                                    // it adds or changes a screen
 //                 "redesign": true,                              // it replaces a design (implies ui)
 //                 "disciplines": ["security"] }],                // see skills.mjs, which fills "skills"
-//     "questions": [{ "card": "T-0101", "text": "...", "recommended": "..." }] }
+//     "questions": [{ "card": "T-0101", "text": "...", "recommended": "..." }],
+//     "pushback": [{ "about": "...", "problem": "...", "evidence": "...",
+//                    "cost": "...", "instead": "..." }] }     // or { "none": "<what I checked>" }
 // The question that picks a look has "card": "look".
 // Exit: 0 ok; 1 the plan needs attention (a card over its limits, a check only an eye can
-// make, or a redesign not marked as one) or the reply is not understood; 2 bad arguments.
+// make, a redesign not marked as one, or no pushback written) or the reply is not
+// understood; 2 bad arguments.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -33,6 +36,7 @@ import { pathToFileURL } from "node:url";
 
 export const LIMITS = { files: 10, criteria: 5, lines: 300 };
 export const PRIORITIES = ["must", "should", "could"];
+export const PUSHBACK = ["about", "problem", "evidence", "cost", "instead"];
 
 /** A glob as a RegExp: `**` crosses folders, `*` and `?` don't. Dotfiles match. */
 export function globToRegExp(glob) {
@@ -388,6 +392,34 @@ function questionLines(qs) {
   return [...rows, ""];
 }
 
+const filled = (v) => typeof v === "string" && v.trim() !== "";
+
+/**
+ * What is missing from the plan's "pushback" (CLAUDE.md 9), a line each; empty when it is
+ * there. Having nothing to object to is fine, but only with what was checked.
+ */
+export function pushbackMissing({ pushback } = {}) {
+  if (Array.isArray(pushback) && pushback.length > 0)
+    return pushback.flatMap((p, i) => {
+      const gone = PUSHBACK.filter((k) => !filled(p?.[k]));
+      return gone.length > 0 ? [`pushback ${i + 1} has no ${gone.join(", ")}`] : [];
+    });
+  if (filled(pushback?.none)) return [];
+  return [
+    'the plan has no "pushback": list what is wrong, wasteful or bad for the project in what was asked, or { "none": "<what I checked>" }',
+  ];
+}
+
+function pushbackLines(pushback) {
+  if (!Array.isArray(pushback)) return [`Nothing. Checked: ${pushback.none}`, ""];
+  return pushback.flatMap((p) => [
+    `- **${p.about}**: ${p.problem}`,
+    `  - Evidence: ${p.evidence}`,
+    `  - Cost: ${p.cost}`,
+    `  - Instead: ${p.instead}`,
+  ]).concat("");
+}
+
 function reasonLines(list) {
   if (list.length === 0) return ["Nothing.", ""];
   const rows = list.map(
@@ -421,6 +453,8 @@ function cardLines(kept, tiers) {
 
 /** The plan page: summary against the budget, questions first, then each card. */
 export function renderPlan(plan) {
+  const missing = pushbackMissing(plan);
+  if (missing.length > 0) throw new Error(missing.join("\n"));
   const budget = plan.budget ?? {};
   const size = sizeCheck(plan.cards, budget, readByMe(plan));
   const cardById = new Map(plan.cards.map((c) => [c.id, c]));
@@ -455,6 +489,9 @@ export function renderPlan(plan) {
           "",
         ]
       : []),
+    "## Pushback",
+    "",
+    ...pushbackLines(plan.pushback),
     "## Questions before starting",
     "",
     ...questionLines(plan.questions ?? []),
@@ -568,6 +605,11 @@ function main(argv) {
     );
     console.log(JSON.stringify(r, null, 2));
     return 0;
+  }
+  const missing = pushbackMissing(plan);
+  if (missing.length > 0) {
+    console.error(missing.join("\n"));
+    return 1;
   }
   if (cmd === "render") {
     console.log(renderPlan(plan));

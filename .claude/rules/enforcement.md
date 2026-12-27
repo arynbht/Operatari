@@ -16,6 +16,7 @@ once its mistake can't happen. (Taken from pstack's `correct` and
 | Stop and ask list (CLAUDE.md 4) | the runner's diff detectors (dependencies, deleted or skipped tests, lint and CI config, risk paths) hold the card; a risky file the card names is delivered as a PR naming it, except what steers the agents (`pipeline/diff.ts`, `preflight/steers.ts`); nothing in a manual session |
 | Done means shown (CLAUDE.md 5) | `/done` runs each criterion's check; the runner's reviewer needs `file:line` plus evidence for a blocking finding |
 | Leave a resume point (CLAUDE.md 6) | `/handoff`; nothing checks that it ran |
+| Don't agree by default (CLAUDE.md 9) | `plan.mjs` refuses to render or approve a plan with no `pushback`; nothing for `/card` or a session, and nothing can check that an objection is a good one |
 | Agents never install packages | `runner/src/pipeline/permissions.ts` `INSTALL_COMMANDS`, always denied |
 | No recursive `grep`, no huge regex repeats (`search.md`) | `hooks/guard-commands.mjs` |
 | One test run at a time (`test-runs.md`) | `hooks/guard-commands.mjs` refuses a vitest start while one runs |

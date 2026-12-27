@@ -1,0 +1,135 @@
+import { keepLeftBranchOf } from "./cleanup.js";
+import { dependencyProblem, stackOn } from "./dependencies.js";
+import type { Finish } from "./finish.js";
+import { limitStop, preflightInput, waitingForJudge } from "./loop-helpers.js";
+import { mayRepush, syncDevelop } from "./repush.js";
+import type { RunContext } from "./run-context.js";
+import type { CardSteps } from "./schedule.js";
+import type { CardState, StopReason } from "./types.js";
+
+export type Gate = ReturnType<typeof createGate>;
+
+/** Moves a branch an earlier run left under this card's name out of the way, as a tag. */
+function createClearLeftBranch(ctx: RunContext) {
+  const { deps, input, state, base, turns, note } = ctx;
+  return async (cs: CardState): Promise<void> => {
+    const tag = await turns.git(() =>
+      keepLeftBranchOf(deps.pipeline, cs, {
+        repoPath: input.repoPath,
+        base,
+        runId: state.runId,
+      }),
+    );
+    if (tag)
+      note(
+        cs.card.cardId,
+        `kept the earlier card/${cs.card.cardId} as tag ${tag}`,
+      );
+  };
+}
+
+/** Everything between a card's turn and its work: the run's limits, its parents, preflight. */
+export function createGate(ctx: RunContext, { holdWithoutRun }: Finish) {
+  const { deps, input, state, base, integration, turns, care } = ctx;
+  const { now, note, preflight, sessionStart } = ctx;
+
+  const checkBefore = (cs: CardState, going: readonly CardState[]) =>
+    turns.git(() =>
+      preflight(preflightInput(input, base, state, cs, going.length)),
+    );
+
+  const preflightCard: CardSteps["gate"] = async (cs, going) => {
+    for (let attempt = 0; ; attempt++) {
+      const pf = await checkBefore(cs, going);
+      if (pf.ok) return undefined;
+      const failed = pf.results.filter((r) => r.status === "fail");
+      if (failed.some((r) => r.spent)) return "later";
+      // The cards going take the slot: when they end there may be one.
+      if (going.length > 0 && failed.some((r) => r.id === "slots"))
+        return "wait";
+      const detail = failed.map((r) => `${r.id}: ${r.reason}`).join("; ");
+      const card = failed.find((r) => r.id === "card");
+      if (card) {
+        await holdWithoutRun(cs, {
+          kind: "held",
+          reason: "card-refused",
+          detail: `${card.id}: ${card.reason}`,
+        });
+        return "skip";
+      }
+      if (attempt > 0) {
+        await holdWithoutRun(cs, { kind: "held", reason: "preflight", detail });
+        return "skip";
+      }
+      note(cs.card.cardId, `preflight: ${detail}`);
+      await care.recoverMachine(cs, {
+        dirty: failed.some((r) => r.id === "clean-checkout"),
+        noSlot: failed.some((r) => r.id === "slots"),
+      });
+    }
+  };
+
+  let synced = false;
+  const syncBase = async (): Promise<StopReason | undefined> => {
+    if (synced || !mayRepush(base, integration)) return undefined;
+    synced = true;
+    const sync = await turns.git(() =>
+      syncDevelop(deps.pipeline.git, {
+        repoPath: input.repoPath,
+        base,
+        fastForward: true,
+        integration,
+      }),
+    );
+    if (sync.status !== "diverged" && sync.status !== "fetch-failed")
+      return undefined;
+    state.stopDetail = sync.detail;
+    return "develop-hold";
+  };
+
+  const beforeCard: CardSteps["beforeCard"] = async (rec, going) => {
+    if (rec === "hold") return { stop: "develop-hold" };
+    // Each of these may still be delivered, so each counts against the card cap.
+    const undelivered = new Set([...waitingForJudge(state), ...going]).size;
+    const usage = {
+      ...state.usage,
+      cards: state.usage.cards + undelivered,
+    };
+    const stop =
+      limitStop(input.limits, { ...state, usage }, now() - sessionStart) ??
+      (await syncBase());
+    if (stop === "card-cap" && going.length > 0) return "wait";
+    return stop && { stop };
+  };
+
+  const clearLeftBranch = createClearLeftBranch(ctx);
+
+  const gate: CardSteps["gate"] = async (cs, going) => {
+    await care.sweepEarlier();
+    const { git } = deps.pipeline;
+    const at = { repoPath: input.repoPath, base, cards: state.cards };
+    const { on, problem } = await stackOn(git, at, cs);
+    const blocked = (await dependencyProblem(git, at, cs)) ?? problem;
+    if (on) cs.stackedOn = on;
+    if (blocked) {
+      await holdWithoutRun(cs, {
+        kind: "held",
+        reason: "parent-held",
+        detail: blocked,
+      });
+      return "skip";
+    }
+    const pf = await preflightCard(cs, going);
+    if (pf) return pf;
+    if (cs.status === "pending" && !cs.answers) await clearLeftBranch(cs);
+    return undefined;
+  };
+
+  const hasRoom: CardSteps["hasRoom"] = async (cs, going) =>
+    going.length === 0 ||
+    !(await checkBefore(cs, going)).results.some(
+      (r) => r.id === "slots" && r.status === "fail",
+    );
+
+  return { beforeCard, gate, hasRoom, clearLeftBranch };
+}

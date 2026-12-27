@@ -163,6 +163,11 @@ export function buildProgram(): Command {
     .option("--cards <ids>", "run only these card ids, in order (T-1,T-2)")
     .option("--max-cards <n>", "stop after this many cards")
     .option("--max-minutes <n>", "stop after this many minutes")
+    .option(
+      "--decide <text>",
+      "something you decided for every card, so no builder asks about it (repeat for more)",
+      (text: string, all: string[] = []) => [...all, text],
+    )
     .option("--lanes <n>", "cards at once, at most 3 (a resume keeps its own)")
     .option(
       "--base <branch>",

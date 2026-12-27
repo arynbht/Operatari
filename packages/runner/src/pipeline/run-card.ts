@@ -1,18 +1,16 @@
-import { invokeAgent, DEFAULT_ROLE_MODELS } from "./agent.js";
+import { createCardAgents } from "./card-agents.js";
 import { describeChecks, failureTail } from "./checks.js";
 import { CHECKS_FOR, createCardChecks } from "./card-checks.js";
 import { opensPr, REPUSH_BRANCH } from "../loop/repush.js";
 import { parseVerdict } from "./review.js";
 import { emitSafely } from "./emit.js";
 import type {
-  AgentResult,
   CardRunInput,
   CardRunResult,
   FixRoundKind,
   Outcome,
   PipelineDeps,
   Role,
-  RoleModel,
   RunEvent,
   Verdict,
 } from "./types.js";
@@ -22,17 +20,21 @@ import {
   LEFT_FAST_LANE,
   sizedReviewer,
 } from "./fast-lane.js";
-import { withFloor } from "./floor.js";
 import { excludeLinkedDeps, linkDependencies, linkNote } from "./link-deps.js";
 import { cutFrom, diffBase } from "./diff-base.js";
 import { held } from "./hold-class.js";
-import { mergeBaseIn } from "./integrate.js";
+import { conflictMarks, mergeBaseIn } from "./integrate.js";
 import { mergeLow } from "./merge-low.js";
 import { markCardDone } from "./mark-done.js";
 import { describeFinding, prBody } from "./pr-body.js";
-import { diffHold, stoppedLine } from "./diff-hold.js";
+import { diffHold } from "./diff-hold.js";
 import { takeScreenshots } from "./screenshots.js";
-import { answersBrief, openWorktree } from "./answered.js";
+import {
+  answersBrief,
+  conflictBrief,
+  decisionsBrief,
+  openWorktree,
+} from "./answered.js";
 import { commitLeftovers } from "./leftovers.js";
 import { ALONE } from "./turns.js";
 import {
@@ -42,9 +44,6 @@ import {
   type SkillsAs,
 } from "./skills.js";
 import { attachedWorktree } from "./worktree.js";
-
-const DEFAULT_TURNS = { builder: 60, reviewer: 30 };
-const MINUTE = 60_000;
 
 function emit(deps: PipelineDeps, event: RunEvent): void {
   emitSafely(deps.emit, event);
@@ -158,42 +157,13 @@ export async function attachCard(
   return wt && openSession(deps, input, readRole, wt, deps.now()).session;
 }
 
-/** The outcome a finished agent leaves its card with, or undefined when the card goes on. */
-function outcomeOfAgent(
-  input: CardRunInput,
-  r: AgentResult,
-  spentUsd: number,
-): Outcome | undefined {
-  const asked = r.role === "builder" ? stoppedLine(r.text) : undefined;
-  if (r.kind === "ok" && asked)
-    return held(
-      "builder-question",
-      `${asked} (the question is under "Questions for me" in ${input.cardPath} on card/${input.cardId})`,
-    );
-  const cap = input.config.budget?.cardUsd;
-  const capped = r.kind === "error" && cap !== undefined && spentUsd >= cap;
-  if (capped || (r.kind === "ok" && cap !== undefined && spentUsd > cap))
-    return held(
-      "over-budget",
-      `the agents cost $${spentUsd.toFixed(2)}, over budget.cardUsd $${cap.toFixed(2)} (${capped ? `the ${r.role} was stopped before it finished; its uncommitted work is in the card's worktree` : `the work is on card/${input.cardId}`})`,
-    );
-  if (r.kind === "ok") return undefined;
-  const detail = `${r.role}: ${r.error ?? r.kind}`;
-  if (r.kind === "usage-limit")
-    return { kind: "stopped", reason: "usage-limit", detail };
-  if (r.kind === "timeout")
-    return { kind: "stopped", reason: "timeout", detail };
-  return held("builder-failed", detail);
-}
-
 function openSession(
   deps: PipelineDeps,
   input: CardRunInput,
   readRole: ReadRole,
-  wt: { path: string; branch: string },
+  wt: { path: string; branch: string; conflicts?: string[] },
   startedAt: number,
 ) {
-  const agents: AgentResult[] = [];
   const fixRoundKinds: FixRoundKind[] = [];
   const notes: string[] = [];
   const target = input.base ?? "develop";
@@ -205,13 +175,14 @@ function openSession(
 
   const help = cardHelp(deps.fs, cwd, input.cardPath);
 
+  const allNotes = () => [...olderTests(), ...notes];
   const finish = (outcome: Outcome): CardRunResult => ({
     cardId: input.cardId,
     outcome,
     agents,
     fixRounds: fixRoundKinds.length,
     ...(fixRoundKinds.length > 0 ? { fixRoundKinds } : {}),
-    ...(notes.length > 0 ? { notes } : {}),
+    ...(allNotes().length > 0 ? { notes: allNotes() } : {}),
     ...help.record(),
     startedAt,
     endedAt: deps.now(),
@@ -219,56 +190,12 @@ function openSession(
 
   const pictured = (r: CardRunResult) => takeScreenshots(deps, input, cwd, r);
 
-  const cap = input.config.budget?.cardUsd;
-  const spentUsd = () =>
-    (input.spentUsd ?? 0) + agents.reduce((sum, a) => sum + a.costUsd, 0);
-  const agent = async (
-    role: Role,
-    brief: string,
-    sized?: RoleModel,
-  ): Promise<AgentResult> => {
-    const roleModel =
-      input.config.models?.roles?.[role] ?? sized ?? DEFAULT_ROLE_MODELS[role];
-    const { skills } = await help.read();
-    emit(deps, {
-      type: "agent-started",
-      cardId: input.cardId,
-      role,
-      ...(skills.length > 0 ? help.record() : {}),
-    });
-    const r = await invokeAgent({
-      role,
-      cwd,
-      roleText: withFloor(role, await readRole(role)),
-      brief,
-      roleModel,
-      maxTurns: (input.maxTurns ?? DEFAULT_TURNS)[role],
-      // At least a cent: `claude` refuses a cap of 0.
-      maxBudgetUsd:
-        cap === undefined ? undefined : Math.max(0.01, cap - spentUsd()),
-      timeoutMs: input.agentTimeoutMs ?? 30 * MINUTE,
-      env: deps.env,
-      envPass: input.config.agentEnv?.pass,
-      ...(input.config.agentPermissions
-        ? { permissions: input.config.agentPermissions }
-        : {}),
-      commands: input.config.commands,
-      now: deps.now,
-      proc: deps.proc,
-    });
-    agents.push(r);
-    emit(deps, {
-      type: "agent-finished",
-      cardId: input.cardId,
-      role,
-      kind: r.kind,
-      costUsd: r.costUsd,
-    });
-    return r;
-  };
-  const agentStop = (r: AgentResult): Outcome | undefined =>
-    outcomeOfAgent(input, r, spentUsd());
-  const { checks, checksOnce } = createCardChecks(
+  const { agents, agent, agentStop } = createCardAgents(deps, input, {
+    readRole,
+    cwd,
+    help,
+  });
+  const { checks, checksOnce, olderTests } = createCardChecks(
     deps,
     input,
     { cwd, base, platform },
@@ -279,7 +206,7 @@ function openSession(
     (await deps.git.run(["rev-parse", "HEAD"], cwd)).stdout.trim();
   const checkLines = describeChecks(platform, input.config.commands, base);
   const brief = async (role: Role, as: SkillsAs, extra = "", against = base) =>
-    `Card: ${input.cardPath}\nCard id: ${input.cardId}\nWorktree: ${cwd}\nBranch: ${branch}\nBase: ${against}\n${CHECKS_FOR[role]}\n${checkLines}${answersBrief(input.answers)}${skillsBrief(role, await help.read(), as)}${extra}`;
+    `Card: ${input.cardPath}\nCard id: ${input.cardId}\nWorktree: ${cwd}\nBranch: ${branch}\nBase: ${against}\n${CHECKS_FOR[role]}\n${checkLines}${decisionsBrief(input.decisions)}${answersBrief(input.answers)}${skillsBrief(role, await help.read(), as)}${extra}`;
 
   const fixRound = async (
     kind: FixRoundKind,
@@ -314,13 +241,18 @@ function openSession(
       stage: "done",
       result: await pictured(finish(o)),
     });
-    const b = await agent("builder", await brief("builder", "whole"));
+    const b = await agent(
+      "builder",
+      await brief("builder", "whole", conflictBrief(wt.conflicts, base)),
+    );
     const stop = agentStop(b);
     if (stop) return done(stop);
     const uncommitted = await leftovers(
       `card ${input.cardId}: builder changes`,
     );
     if (uncommitted) return done(uncommitted);
+    const marks = await conflictMarks(deps.git, cwd, wt.conflicts);
+    if (marks) return done(marks);
     const report = await checks();
     const first = diffHold(report);
     if (first) return done(first);
@@ -436,7 +368,7 @@ function openSession(
             },
             reviewedSha,
             fixRoundKinds,
-            notes,
+            allNotes(),
             again.forOwner,
             parked,
           ),

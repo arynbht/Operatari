@@ -51,6 +51,7 @@ export const FILE_TEMPLATES = [
   ["skills/plan/plan.mjs", ".claude/skills/plan/plan.mjs"],
   ["skills/plan/skills.mjs", ".claude/skills/plan/skills.mjs"],
   ["skills/plan/looks.mjs", ".claude/skills/plan/looks.mjs"],
+  ["skills/plan/faults.mjs", ".claude/skills/plan/faults.mjs"],
   // The runner's role files (trial F6, F28): project-neutral, the commands come from the
   // brief, which the runner fills from rachetari.json.
   // Prefixed, so a repo's own builder.md or reviewer.md is left alone.

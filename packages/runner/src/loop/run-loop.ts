@@ -103,6 +103,10 @@ export async function runLoop(
     Math.max(1, input.lanes ?? state.lanes ?? MAX_LANES),
   );
   state.lanes = lanes;
+  if (input.decisions?.length)
+    state.decisions = [
+      ...new Set([...(state.decisions ?? []), ...input.decisions]),
+    ];
   const turns = createTurns();
   delete state.stopReason;
   delete state.stopDetail;
@@ -297,7 +301,7 @@ export async function runLoop(
   };
 
   const cardInput = (cs: CardState): CardRunInput =>
-    cardRunInput(input, base, cs);
+    cardRunInput(input, base, cs, state.decisions);
   const buildFn = deps.buildCardFn ?? buildCard;
   const attachFn = deps.attachCardFn ?? attachCard;
   const sessions = new Map<string, CardSession>();

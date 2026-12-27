@@ -8,7 +8,8 @@
    `in progress`, push, and start from the "Next step" line. (A v1 card has `Status:`
    and `Held by:` lines instead.)
 2. **Edit only the card's "Files in scope".** If the work needs another file, stop and ask,
-   naming the file and why.
+   naming the file and why. An older test that fails only because of what the card
+   changes is not a stop: update it, and name it with why in the commit message.
    Read the skills the card names under "Skills" from `skills/`, and no others.
    Before writing code, read `CONSTRAINTS.md` when the repo has one, and follow its
    "Structure" and "Slop" sections.

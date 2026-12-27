@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createGitRunner } from "../preflight/git.js";
 import {
   applySweep,
+  listPullRefs,
   planSweep,
   type PullRef,
   type SweepItem,
@@ -49,6 +50,58 @@ const verdict = (kind: SweepItem["kind"], name: string) => {
   const i = items.find((x) => x.kind === kind && slash(x.name) === slash(name));
   return i && `${i.sweep ? "sweep" : "keep"}: ${i.why}`;
 };
+
+describe("listPullRefs", () => {
+  const rest = (number: number, over: object = {}) => ({
+    number,
+    state: "closed",
+    merged_at: null,
+    head: { ref: `card/${number}`, sha: "abc" },
+    base: { ref: "develop" },
+    ...over,
+  });
+  const from = (pages: unknown[][], code = 0) => {
+    const asked: string[] = [];
+    const proc = {
+      run: (s: { args: string[] }) => {
+        asked.push(s.args.join(" "));
+        const stdout = JSON.stringify(pages[asked.length - 1] ?? []);
+        return Promise.resolve({ code, stdout, stderr: "", timedOut: false });
+      },
+    };
+    return { asked, refs: listPullRefs(proc, "/r") };
+  };
+
+  it("reads every page of GitHub's plain API, and tells merged from closed", async () => {
+    const first = Array.from({ length: 100 }, (_, i) => rest(i + 1));
+    const { asked, refs } = from([
+      first,
+      [
+        rest(101, { state: "open" }),
+        rest(102, { merged_at: "2026-12-27T00:00:00Z" }),
+      ],
+    ]);
+    const all = await refs;
+    expect(all).toHaveLength(102);
+    expect(all?.slice(99)).toEqual([
+      {
+        number: 100,
+        state: "CLOSED",
+        headRefName: "card/100",
+        headRefOid: "abc",
+        baseRefName: "develop",
+      },
+      expect.objectContaining({ number: 101, state: "OPEN" }),
+      expect.objectContaining({ number: 102, state: "MERGED" }),
+    ]);
+    expect(asked).toHaveLength(2);
+    expect(asked[1]).toMatch(/^api repos\/\{owner\}.*&page=2$/);
+  });
+
+  it("can't say when GitHub refuses, rather than saying there are none", async () => {
+    expect(await from([[]], 1).refs).toBeUndefined();
+  });
+});
 
 beforeAll(async () => {
   git(root, "init", "-q", "--bare", "-b", "develop", "origin.git");

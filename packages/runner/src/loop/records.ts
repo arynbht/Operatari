@@ -1,6 +1,7 @@
 import { join } from "node:path";
 
-import type { Outcome, RunEvent } from "../pipeline/types.js";
+import type { Outcome, RunEvent, TokenUsage } from "../pipeline/types.js";
+import { createBugList } from "./bugs.js";
 import type { CardState, StateStore } from "./types.js";
 
 /**
@@ -10,6 +11,7 @@ import type { CardState, StateStore } from "./types.js";
  * - `events.ndjson`: every runner event with its time, the audit log and the status feed.
  * - `metrics/cards.ndjson`: one line per delivered card, in `metrics/README.md`'s
  *   format v1, so `node scripts/report-week.mjs --metrics .rachetari/metrics` reads it.
+ * - `bugs.md`: what agents noticed and left alone, for the owner (`bugs.ts`).
  */
 export interface RunRecords {
   event(e: RunEvent): void;
@@ -20,7 +22,7 @@ export interface RunRecords {
 
 interface Tally {
   start?: number;
-  agents: Record<string, number>;
+  agents: Record<string, { usd: number; tokens: TokenUsage }>;
   checks: string[];
   verdict?: "pass" | "block";
 }
@@ -42,6 +44,21 @@ function prNumber(o: Outcome | undefined): number | null {
   return m?.[1] ? Number(m[1]) : null;
 }
 
+const addTokens = (a: TokenUsage | undefined, b: TokenUsage): TokenUsage => ({
+  input: (a?.input ?? 0) + b.input,
+  output: (a?.output ?? 0) + b.output,
+  cacheRead: (a?.cacheRead ?? 0) + b.cacheRead,
+  cacheCreation: (a?.cacheCreation ?? 0) + b.cacheCreation,
+});
+
+/** With the names `claude` prints, as `metrics/README.md` asks. */
+const usageOf = (t: TokenUsage) => ({
+  input_tokens: t.input,
+  output_tokens: t.output,
+  cache_read_input_tokens: t.cacheRead,
+  cache_creation_input_tokens: t.cacheCreation,
+});
+
 export function createRecords(o: {
   store: StateStore;
   repoPath: string;
@@ -49,6 +66,7 @@ export function createRecords(o: {
   now: () => number;
 }): RunRecords {
   const paths = recordPaths(o.repoPath);
+  const bugs = createBugList(o);
   const tallies = new Map<string, Tally>();
   let queue: Promise<void> = Promise.resolve();
   const iso = (t: number) => new Date(t).toISOString();
@@ -70,12 +88,18 @@ export function createRecords(o: {
 
   return {
     event(e) {
+      bugs.event(e);
       append(paths.events, { t: iso(o.now()), run: o.runId, ...e });
       if (!("cardId" in e)) return;
       const t = tally(e.cardId);
       if (e.type === "card-started") t.start ??= o.now();
-      if (e.type === "agent-finished")
-        t.agents[e.role] = (t.agents[e.role] ?? 0) + e.costUsd;
+      if (e.type === "agent-finished") {
+        const was = t.agents[e.role];
+        t.agents[e.role] = {
+          usd: (was?.usd ?? 0) + e.costUsd,
+          tokens: addTokens(was?.tokens, e.tokens),
+        };
+      }
       if (e.type === "check-finished")
         t.checks.push(
           e.ok ? "checks: ok" : `checks failed: ${e.failed.join(", ")}`,
@@ -84,7 +108,7 @@ export function createRecords(o: {
     },
     delivered(cs) {
       const t = tally(cs.card.cardId);
-      const agentSum = Object.values(t.agents).reduce((a, b) => a + b, 0);
+      const agentSum = Object.values(t.agents).reduce((a, b) => a + b.usd, 0);
       const end = o.now();
       append(paths.cards, {
         v: 1,
@@ -96,9 +120,9 @@ export function createRecords(o: {
         mine: null,
         cost_usd: cs.costUsd ?? (agentSum || null),
         agents: Object.fromEntries(
-          Object.entries(t.agents).map(([role, usd]) => [
+          Object.entries(t.agents).map(([role, { usd, tokens }]) => [
             role,
-            { cost_usd: usd, usage: null },
+            { cost_usd: usd, usage: usageOf(tokens) },
           ]),
         ),
         files: null,
@@ -113,6 +137,8 @@ export function createRecords(o: {
         recorded: iso(end),
       });
     },
-    flush: () => queue,
+    flush: async () => {
+      await Promise.all([queue, bugs.flush()]);
+    },
   };
 }

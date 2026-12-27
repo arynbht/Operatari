@@ -66,10 +66,12 @@ starts a card, `/plan` turns a spec into approved cards, and `rachetari run` bui
 else stays; `--go` deletes them. `rachetari status [--watch]` prints one line per card of the current or last run: where it
 is, its PR or merge, its cost and its last event. Runs record events in
 `.rachetari/events.ndjson`, and one metrics line per delivered card in
-`.rachetari/metrics/cards.ndjson`. Both stay on this machine. `rachetari run` shows a
+`.rachetari/metrics/cards.ndjson` with its cost and tokens. What agents notice and leave
+alone goes in `.rachetari/bugs.md`, for you to decide on. All stay on this machine. `rachetari run` shows a
 desktop notification when a card holds or asks, and when the run ends: a toast on
 Windows, `osascript` on macOS, `notify-send` on Linux. Set `notify.url` in
-`rachetari.json` to push the same notices to your phone. For interactive sessions, add a
+`rachetari.json` to push the same notices to your phone. A run says so at the start when
+neither way works, as in a cloud session with no `notify.url`. For interactive sessions, add a
 Claude Code `Notification` hook that runs `rachetari notify`. It reads the hook's message
 on stdin.
 

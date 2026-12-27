@@ -14,7 +14,11 @@ const approve = JSON.stringify({ approved: true, findings: [] });
 const reviewer = (s: ProcessSpec) =>
   s.input?.includes("Commit to review") === true;
 
-function run(emit?: (e: RunEvent) => void) {
+function run(
+  emit?: (e: RunEvent) => void,
+  over: { reviews?: string[]; card?: string } = {},
+) {
+  const reviews = [...(over.reviews ?? [])];
   const { git } = fakeGit([
     [(a) => a[0] === "diff", ok("M\tsrc/a.ts")],
     [(a) => a[0] === "rev-parse" && a[1] === "--abbrev-ref", ok("develop\n")],
@@ -22,10 +26,20 @@ function run(emit?: (e: RunEvent) => void) {
   ]);
   const { proc } = fakeProc((s) =>
     s.bin === "claude"
-      ? { stdout: claudeJson({ result: reviewer(s) ? approve : "built" }) }
+      ? {
+          stdout: claudeJson({
+            result: reviewer(s) ? (reviews.shift() ?? approve) : "built",
+          }),
+        }
       : {},
   );
   const deps = fakePipelineDeps(git, proc, emit ? { emit } : {});
+  const { card } = over;
+  if (card !== undefined) {
+    const { readText } = deps.fs;
+    deps.fs.readText = (p) =>
+      p.endsWith("CARD.md") ? Promise.resolve(card) : readText(p);
+  }
   return runCard(deps, {
     repoPath: "/r/app",
     cardId: "c1",
@@ -38,6 +52,62 @@ function run(emit?: (e: RunEvent) => void) {
 }
 
 describe("runCard events", () => {
+  it("tells what the builder parked and the last review noted, each once, a crash as urgent", async () => {
+    const events: RunEvent[] = [];
+    const note = (text: string) => ({ severity: "note", text });
+    const answers = [
+      {
+        approved: false,
+        findings: [
+          {
+            severity: "blocking",
+            where: "src/a.ts:1",
+            evidence: "npm test fails",
+            text: "wrong total",
+          },
+          note("said better next time"),
+          note("[crash] an empty list breaks the page"),
+        ],
+      },
+      {
+        approved: true,
+        findings: [
+          note("a stale comment"),
+          note("[crash] an empty list breaks the page"),
+        ],
+      },
+    ];
+    const r = await run((e) => events.push(e), {
+      reviews: answers.map((a) => JSON.stringify(a)),
+      card: "# Card\n\n## Parked\n\n- the footer link is dead\n- none\n",
+    });
+    expect(r.outcome.kind).toBe("merged");
+    expect(events.filter((e) => e.type === "noticed")).toEqual([
+      {
+        type: "noticed",
+        cardId: "c1",
+        by: "builder",
+        text: "the footer link is dead",
+      },
+      {
+        type: "noticed",
+        cardId: "c1",
+        by: "reviewer",
+        text: "[crash] an empty list breaks the page",
+        urgent: true,
+      },
+      {
+        type: "noticed",
+        cardId: "c1",
+        by: "reviewer",
+        text: "a stale comment",
+      },
+    ]);
+    const verdicts = events.filter((e) => e.type === "verdict");
+    expect(verdicts.map((v) => v.findings?.length)).toEqual([3, 2]);
+    expect(verdicts[0]?.findings?.[0]).toMatchObject({ text: "wrong total" });
+  });
+
   it("emits agent, check and verdict events in order", async () => {
     const events: RunEvent[] = [];
     const r = await run((e) => events.push(e));

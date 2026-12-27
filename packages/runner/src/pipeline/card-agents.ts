@@ -111,6 +111,9 @@ export function createCardAgents(
       role,
       kind: r.kind,
       costUsd: r.costUsd,
+      tokens: r.tokens,
+      turns: r.turns,
+      durationMs: r.durationMs,
     });
     return r;
   };

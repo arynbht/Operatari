@@ -75,6 +75,8 @@ export const RunView = z.object({
   broken: z.array(z.string()).optional(),
   /** Minutes one agent may take, when the repo sets its own limit. */
   agentMinutes: z.number().optional(),
+  /** Things agents noticed and left alone that the owner has not decided on. */
+  undecided: z.number().optional(),
   cards: z.array(RunCard),
 });
 export type RunView = z.infer<typeof RunView>;

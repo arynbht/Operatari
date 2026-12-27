@@ -1,6 +1,11 @@
 import { execFile } from "node:child_process";
 import { resolve } from "node:path";
 
+import {
+  createGhPrOpener,
+  createProcessRunner,
+} from "@arynbht/rachetari-runner";
+
 /** One commit read from `git log`. */
 export interface LogCommit {
   sha: string;
@@ -251,7 +256,6 @@ export async function runRelease(
 }
 
 const GIT_LIMIT_MS = 60_000;
-const GH_LIMIT_MS = 60_000;
 
 function runCmd(
   cmd: string,
@@ -310,29 +314,15 @@ export function realGit(repo: string): ReleaseGit {
   };
 }
 
-/** Real opener: `gh pr create` only. No merge, no ready, no push. */
+/** The real opener only creates a pull request. No merge, no ready, no push. */
 export function realOpener(repo: string): PrOpener {
+  const gh = createGhPrOpener(createProcessRunner(), process.env);
   return {
-    open: async (req) =>
-      (
-        await runCmd(
-          "gh",
-          [
-            "pr",
-            "create",
-            "--base",
-            req.base,
-            "--head",
-            req.head,
-            "--title",
-            req.title,
-            "--body",
-            req.body,
-          ],
-          repo,
-          GH_LIMIT_MS,
-        )
-      ).trim(),
+    open: async ({ head, ...req }) => {
+      const opened = await gh.open({ cwd: repo, branch: head, ...req });
+      if (!opened.ok) throw new Error(opened.error);
+      return opened.url;
+    },
   };
 }
 

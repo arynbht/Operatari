@@ -31,6 +31,13 @@ export function noticeFor(e: RunEvent): Notice | undefined {
         title: "Rachetari: waiting for you",
         body: `Nothing is left to build until you answer ${e.cardIds.join(", ")}. The run stays open.`,
       };
+    case "noticed":
+      return e.urgent
+        ? {
+            title: `Rachetari: ${e.cardId} saw a crash or lost data`,
+            body: first(e.text),
+          }
+        : undefined;
     case "full-check":
       return e.result === "failed"
         ? {
@@ -101,12 +108,14 @@ export interface NotifierDeps {
   fetch?: (
     url: string,
     init: { method: string; headers: Record<string, string>; body: string },
-  ) => Promise<unknown>;
+  ) => Promise<{ ok: boolean; status: number }>;
 }
 
 export interface Notifier {
   notify(n: Notice): void;
   event(e: RunEvent): void;
+  /** Says the run started, and why that can't reach the owner when no way does. */
+  start(cards: number): Promise<string | undefined>;
   /** Resolves when every notice sent so far has been tried. */
   flush(): Promise<void>;
 }
@@ -120,43 +129,67 @@ const definedOnly = (
     ),
   );
 
+/** What a run says at its start when `Notifier.start` found no way through. */
+export const unreachableLine = (why: string): string =>
+  `WARNING: no notice can reach you: ${why}. Look at \`rachetari status\` yourself, or set "notify": { "url": ... } in rachetari.json (docs/start-here.md says how).\n`;
+
+/** `fetch failed` says nothing; what it carries does. */
+const causeOf = (e: unknown): string => {
+  const { message, cause } = e as { message?: string; cause?: Error };
+  return cause?.message ?? message ?? "no reason given";
+};
+
 export function createNotifier(d: NotifierDeps): Notifier {
-  let queue: Promise<void> = Promise.resolve();
-  const quietly = (p: () => Promise<unknown>) => {
-    queue = queue.then(p).then(
-      () => undefined,
-      () => undefined,
-    );
-  };
-  const notify = (n: Notice) => {
+  let queue: Promise<unknown> = Promise.resolve();
+  const desktop = async (n: Notice): Promise<string | undefined> => {
     const cmd = desktopCommand(d.platform, n);
-    quietly(() =>
-      d.proc.run({
-        bin: cmd.bin,
-        args: cmd.args,
-        cwd: d.cwd,
-        env: { ...definedOnly(d.env), ...cmd.env },
-        timeoutMs: 15_000,
-      }),
-    );
-    const url = d.pushUrl;
-    const send = d.fetch;
-    if (url && send)
-      quietly(() =>
-        send(url, {
-          method: "POST",
-          headers: { Title: n.title },
-          body: n.body,
-        }),
-      );
+    const r = await d.proc.run({
+      bin: cmd.bin,
+      args: cmd.args,
+      cwd: d.cwd,
+      env: { ...definedOnly(d.env), ...cmd.env },
+      timeoutMs: 15_000,
+    });
+    if (r.code === 0) return undefined;
+    const why = r.timedOut ? "timed out" : r.stderr.trim().split("\n")[0];
+    return `this machine shows no notifications (${cmd.bin}: ${why || `exit ${r.code}`})`;
   };
+  const push = async (n: Notice): Promise<string | undefined> => {
+    if (!d.pushUrl || !d.fetch) return "rachetari.json has no notify.url";
+    const r = await d.fetch(d.pushUrl, {
+      method: "POST",
+      headers: { Title: n.title },
+      body: n.body,
+    });
+    return r.ok ? undefined : `notify.url answered ${r.status}`;
+  };
+  /** Every way to reach the owner, after the notices before it: what is wrong with each. */
+  const send = (n: Notice): Promise<Array<string | undefined>> => {
+    const sent = queue.then(() =>
+      Promise.all(
+        [desktop, push].map((way) =>
+          way(n).catch((e: unknown) => `sending failed: ${causeOf(e)}`),
+        ),
+      ),
+    );
+    queue = sent;
+    return sent;
+  };
+  const notify = (n: Notice) => void send(n);
   return {
     notify,
+    async start(cards) {
+      const wrong = await send({
+        title: "Rachetari: run started",
+        body: `${cards} card${cards === 1 ? "" : "s"}. You hear from it here when it needs you, and when it ends.`,
+      });
+      return wrong.includes(undefined) ? undefined : wrong.join("; ");
+    },
     event(e) {
       const n = noticeFor(e);
       if (n) notify(n);
     },
-    flush: () => queue,
+    flush: () => queue.then(() => undefined),
   };
 }
 
@@ -210,6 +243,7 @@ export async function realNotifier(
     env: env.env,
     cwd: repo,
     pushUrl: pushUrlOf(text),
-    fetch: (url, init) => fetch(url, init),
+    fetch: (url, init) =>
+      fetch(url, { ...init, signal: AbortSignal.timeout(10_000) }),
   });
 }

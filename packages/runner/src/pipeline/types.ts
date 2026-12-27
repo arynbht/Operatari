@@ -312,6 +312,9 @@ export type RunEvent =
       role: Role;
       kind: AgentKind;
       costUsd: number;
+      tokens: TokenUsage;
+      turns: number;
+      durationMs: number;
     }
   | {
       type: "check-finished";
@@ -321,7 +324,22 @@ export type RunEvent =
       /** Checks the repo skipped on purpose (`[]` in rachetari.json); absent when none. */
       skipped?: string[];
     }
-  | { type: "verdict"; cardId: string; approved: boolean; blocking: number }
+  | {
+      type: "verdict";
+      cardId: string;
+      approved: boolean;
+      blocking: number;
+      /** Everything the review found, notes too; absent when it found nothing. */
+      findings?: Finding[];
+    }
+  /** Something an agent saw and left alone; `urgent` is a crash or lost data. */
+  | {
+      type: "noticed";
+      cardId: string;
+      by: Role;
+      text: string;
+      urgent?: boolean;
+    }
   | { type: "merged"; cardId: string; sha: string }
   | { type: "pr-opened"; cardId: string; url: string }
   | { type: "held"; cardId: string; reason: string; detail: string }

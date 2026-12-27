@@ -61,7 +61,11 @@ export const RunStartResult = z.discriminatedUnion("ok", [
 ]);
 export type RunStartResult = z.infer<typeof RunStartResult>;
 
-export const RunStopRequest = z.object({ repoPath: z.string().min(1) });
+export const RunStopRequest = z.object({
+  repoPath: z.string().min(1),
+  /** Let the cards being worked on end first; no agent is cut off. */
+  finish: z.boolean().default(false),
+});
 export const RunStopResult = z.discriminatedUnion("ok", [
   z.object({ ok: z.literal(true) }),
   No,

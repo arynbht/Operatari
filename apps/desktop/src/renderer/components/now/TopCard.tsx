@@ -30,7 +30,7 @@ export interface TopCardProps {
   group: NowQuestionGroup | null;
   heldBy: string | null;
   headingRef: Ref<HTMLHeadingElement>;
-  /** The run's cards can still move, so an answer waits for the next resume. */
+  /** The run is going, so it takes an answer by itself. */
   runGoing: boolean;
   /** Brings up the plan that carries the run on. */
   onResume: () => void;
@@ -288,7 +288,7 @@ function RunQuestionCard(p: TopCardProps & { question: string }) {
           )}
           <p>
             {p.runGoing
-              ? "The run is still going. This card carries on the next time you resume it."
+              ? "The run is still going. This card carries on by itself in a moment."
               : "This card carries on when you resume the run."}
           </p>
         </div>

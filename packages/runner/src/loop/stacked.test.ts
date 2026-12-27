@@ -138,9 +138,12 @@ describe("a card that needs an open pull request", { timeout: 60_000 }, () => {
       card("c", { dependsOn: ["a", "b"] }),
     ]);
     expect(ends(sum)).toEqual(["pr-opened", "pr-opened", "parent-held"]);
+    // The two are built at once, so either may open its pull request first.
+    const [a, b] = sum.state.cards.map(({ outcome: o }) =>
+      o?.kind === "pr-opened" ? o.url : "none",
+    );
     expect(sum.state.cards[2]?.outcome).toMatchObject({
-      detail:
-        "needs work from more than one branch; merge https://example.test/o/r/pull/1 and https://example.test/o/r/pull/2, then start a new run",
+      detail: `needs work from more than one branch; merge ${a} and ${b}, then start a new run`,
     });
   });
 

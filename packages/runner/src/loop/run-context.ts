@@ -8,6 +8,7 @@ import type {
 } from "../pipeline/types.js";
 import type { PreflightInput } from "../preflight/types.js";
 import { runPreflight } from "../preflight/run.js";
+import { writeQuestions } from "./answers.js";
 import { MAX_LANES } from "./lanes.js";
 import {
   announceOutcome,
@@ -49,6 +50,9 @@ export function createRunContext(
     state.decisions = [
       ...new Set([...(state.decisions ?? []), ...input.decisions]),
     ];
+  if (input.config.agentMinutes) state.agentMinutes = input.config.agentMinutes;
+  else delete state.agentMinutes;
+  delete state.waitingFor;
   const turns = createTurns();
   delete state.stopReason;
   delete state.stopDetail;
@@ -77,6 +81,8 @@ export function createRunContext(
     write(() =>
       deps.store.writeAtomic(reportPath, renderReport(state, questionsPath)),
     );
+  const writeQuestionList = (): Promise<void> =>
+    write(() => writeQuestions(deps.store, questionsPath, state));
   const care = createMachineCare({
     deps,
     repoPath: input.repoPath,
@@ -116,6 +122,9 @@ export function createRunContext(
     announce,
     save,
     writeReport,
+    writeQuestions: writeQuestionList,
+    /** Time spent only waiting for the owner, which no time limit counts. */
+    idle: { ms: 0 },
     pipelineFor,
     preflight,
     cardInput,

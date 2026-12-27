@@ -1,9 +1,9 @@
-import { writeQuestions } from "./answers.js";
 import { dependencyProblem } from "./dependencies.js";
 import { createFinish, createRecover } from "./finish.js";
 import { createGate } from "./gate.js";
+import { createInbox, type Inbox, LOOK_MS, unanswered } from "./inbox.js";
 import { keptBack, summarize } from "./loop-helpers.js";
-import { createRunContext } from "./run-context.js";
+import { createRunContext, type RunContext } from "./run-context.js";
 import { type CardSteps, judgeAtEnd, perCard } from "./schedule.js";
 import type {
   LoopDeps,
@@ -19,6 +19,38 @@ const lanePause = (ms: number) =>
   new Promise<void>((r) => void setTimeout(r, ms).unref());
 /** A card that found no room looks again this often: the CPU may only have been busy. */
 const ROOM_AGAIN_MS = 60_000;
+/** Keeps the process alive: nothing else does while the run waits for an answer. */
+const openPause = (ms: number) =>
+  new Promise<void>((r) => void setTimeout(r, ms));
+
+/**
+ * Waits, with no agent running, until the owner answers a question, adds a card or ends
+ * the run. `undefined` when there is no question to wait for.
+ */
+async function waitForOwner(
+  ctx: RunContext,
+  inbox: Inbox,
+): Promise<{ stop?: StopReason } | undefined> {
+  const { deps, input, state, now, idle, emit, save } = ctx;
+  const cardIds = unanswered(state.cards);
+  if (!input.live?.stayOpen || cardIds.length === 0) return undefined;
+  state.waitingFor = cardIds;
+  await save();
+  await ctx.writeReport();
+  await ctx.writeQuestions();
+  emit({ type: "waiting", cardIds });
+  const from = now();
+  for (;;) {
+    const { first, last, stop } = await inbox.take();
+    if (stop || first.length + last.length > 0) {
+      idle.ms += now() - from;
+      delete state.waitingFor;
+      await save();
+      return stop ? { stop } : {};
+    }
+    await (deps.wait ?? openPause)(LOOK_MS);
+  }
+}
 
 /**
  * Runs approved cards in up to three lanes, each after the cards it depends on and never
@@ -26,7 +58,8 @@ const ROOM_AGAIN_MS = 60_000;
  * the main checkout or refs takes turns; building, checks and reviews go side by side. A
  * held card never stops the run: infrastructure trouble is cleaned up and retried once,
  * then holds only that card; a question or a scope hold also holds the cards that depend
- * on it. The review budget is the owner's reading: when it is full only the cards that end
+ * on it. With `live`, the owner's answers and new cards are taken as they come, and the
+ * run stays open while a question waits. The review budget is the owner's reading: when it is full only the cards that end
  * in a pull request are left for the next run. The run stops on a budget (cards, time,
  * usage limit), on cards failing in a row, or when no card is left to run. State goes to disk before and after each step, so `resume` can
  * pick up after a crash. At the end it writes the report and one batched question list.
@@ -37,8 +70,8 @@ export async function runLoop(
   resumeState?: RunState,
 ): Promise<RunSummary> {
   const ctx = createRunContext(deps, input, resumeState);
-  const { state, lanes, base, save, writeReport, emit, records, paths } = ctx;
-  const { questionsPath } = paths;
+  const { state, lanes, base, save, writeReport, emit, records } = ctx;
+  const inbox = createInbox(ctx);
   const finish = createFinish(ctx);
   const gate = createGate(ctx, finish);
   const steps: CardSteps = {
@@ -50,6 +83,9 @@ export async function runLoop(
     gate: gate.gate,
     hasRoom: gate.hasRoom,
     ...createWork(ctx, finish, gate),
+    ...(input.live
+      ? { news: inbox.take, look: () => (deps.wait ?? lanePause)(LOOK_MS) }
+      : {}),
     holdUnfinished: async (cs) =>
       finish.holdWithoutRun(cs, {
         kind: "held",
@@ -66,19 +102,24 @@ export async function runLoop(
   await save();
   // The answers are in run.json now. Off the list, none can be read as the answer to a
   // later question.
-  if (state.cards.some((c) => c.answers))
-    await writeQuestions(deps.store, questionsPath, state);
-  const stop: StopReason | undefined =
-    input.config.review === "end"
-      ? await judgeAtEnd(steps)
-      : await perCard(steps);
+  if (state.cards.some((c) => c.answers)) await ctx.writeQuestions();
+  const cards = input.config.review === "end" ? judgeAtEnd : perCard;
+  let stop: StopReason | undefined;
+  for (;;) {
+    stop = await cards(steps);
+    // Too much to read ends the cards that need reading, not a card an answer frees.
+    if (stop && stop !== "review-budget") break;
+    const said = await waitForOwner(ctx, inbox);
+    if (said?.stop) stop = said.stop;
+    if (!said || said.stop) break;
+  }
 
   state.status = stop ? "stopped" : "complete";
   if (stop) state.stopReason = stop;
   if (stop === "review-budget") state.stopDetail = keptBack(state);
   await save();
   await writeReport();
-  await writeQuestions(deps.store, questionsPath, state);
+  await ctx.writeQuestions();
   const reason: StopReason = stop ?? "complete";
   emit({ type: "run-stopped", reason });
   await records.flush();

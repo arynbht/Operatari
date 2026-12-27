@@ -15,6 +15,8 @@ import type {
 
 const DEFAULT_TURNS = { builder: 60, reviewer: 30 };
 const MINUTE = 60_000;
+/** How long one agent may take, unless rachetari.json `agentMinutes` says otherwise. */
+export const AGENT_MINUTES = 30;
 
 /** The outcome a finished agent leaves its card with, or undefined when the card goes on. */
 function outcomeOfAgent(
@@ -83,7 +85,9 @@ export function createCardAgents(
       // At least a cent: `claude` refuses a cap of 0.
       maxBudgetUsd:
         cap === undefined ? undefined : Math.max(0.01, cap - spentUsd()),
-      timeoutMs: input.agentTimeoutMs ?? 30 * MINUTE,
+      timeoutMs:
+        input.agentTimeoutMs ??
+        (input.config.agentMinutes ?? AGENT_MINUTES) * MINUTE,
       env: deps.env,
       envPass: input.config.agentEnv?.pass,
       ...(input.config.agentPermissions

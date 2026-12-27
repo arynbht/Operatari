@@ -336,12 +336,34 @@ describe("runCard outcome classes (dinner test)", () => {
     expect(fix).toContain("src/a.ts:1: bug (vitest a fails)");
   });
 
-  it("a second review block holds the card", async () => {
+  it("a second review block gets one more fix round, and a third holds the card", async () => {
     const s = scenario({ reviewer: reject });
     const r = await s.run();
     expect(r.outcome).toMatchObject({ kind: "held", reason: "review-blocked" });
-    expect(r.fixRoundKinds).toEqual(["review"]);
-    expect(r.agents.filter((a) => a.role === "reviewer")).toHaveLength(2);
+    expect(r.fixRoundKinds).toEqual(["review", "review"]);
+    expect(r.agents.filter((a) => a.role === "reviewer")).toHaveLength(3);
+  });
+
+  it("a card that passes its third review merges, and each reviewer after the first gets the earlier findings", async () => {
+    let reviews = 0;
+    const s = scenario({
+      claude: (x) =>
+        isReviewer(x)
+          ? {
+              stdout: claudeJson({
+                result: (reviews += 1) < 3 ? reject : approve,
+              }),
+            }
+          : undefined,
+    });
+    const r = await s.run();
+    expect(r.outcome.kind).toBe("merged");
+    const said = s.specs.filter(isReviewer).map((x) => x.input ?? "");
+    expect(said).toHaveLength(3);
+    expect(said[0]).not.toContain("Earlier reviews");
+    expect(said[1]?.match(/src\/a\.ts:1: bug/g)).toHaveLength(1);
+    expect(said[2]?.match(/src\/a\.ts:1: bug/g)).toHaveLength(2);
+    expect(said[2]).toContain("review the whole diff");
   });
 
   it("a check fix round and a review fix round are separate, one each", async () => {

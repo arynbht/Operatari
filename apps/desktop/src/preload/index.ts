@@ -297,11 +297,11 @@ const api = {
       );
       return RunStartResult.parse(raw);
     },
-    /** Stop the run this shell started, or say why not. */
-    async stop(repoPath: string) {
+    /** Stop the run, now or once the cards it's on have ended, or say why not. */
+    async stop(repoPath: string, finish = false) {
       const raw: unknown = await ipcRenderer.invoke(
         IpcChannel.RunStop,
-        RunStopRequest.parse({ repoPath }),
+        RunStopRequest.parse({ repoPath, finish }),
       );
       return RunStopResult.parse(raw);
     },

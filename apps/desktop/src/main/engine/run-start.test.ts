@@ -44,6 +44,10 @@ const until = async (what: () => Promise<boolean>) => {
 const finished = () =>
   until(async () => ((await view())?.status ?? "running") !== "running");
 
+/** Only a question is left, so the run stays open for its answer. */
+const waiting = () =>
+  until(async () => (await view())?.waitingFor !== undefined);
+
 async function planOf(runs: RunStarter, resume = false) {
   const planned = await runs.plan(w.repo, resume);
   if (!planned.ok) throw new Error(planned.reason);
@@ -82,6 +86,9 @@ describe.skipIf(process.platform === "win32")(
       const { runs } = world(A);
       w.tell("ask-T-0001");
       await runs.start(w.repo, await planOf(runs));
+      await waiting();
+      // It would stay open for the answer: this one ends first and is resumed.
+      expect(await runs.stop(w.repo, true)).toEqual({ ok: true });
       await finished();
       const question = (await view())?.cards[0]?.held?.detail ?? "";
       expect(question).toContain("Is the footer");
@@ -100,6 +107,23 @@ describe.skipIf(process.platform === "win32")(
       expect(await runs.start(w.repo, plan)).toEqual({ ok: true });
       await finished();
       expect((await view())?.cards[0]?.step).toBe("merged");
+    });
+
+    it("takes the answer given in the shell while it is going, with no restart", async () => {
+      const { runs } = world(A);
+      w.tell("ask-T-0001");
+      await runs.start(w.repo, await planOf(runs));
+      await waiting();
+      const run = await view();
+      expect(run).toMatchObject({ status: "running", waitingFor: ["T-0001"] });
+      await saveRunAnswer(w.repo, {
+        cardId: "T-0001",
+        question: run?.cards[0]?.held?.detail ?? "",
+        answer: { text: "The site's.", files: [] },
+      });
+      await finished();
+      expect((await view())?.cards[0]?.step).toBe("merged");
+      expect((await view())?.runId).toBe(run?.runId);
     });
 
     it("refuses a second run, stops the first, and carries it on", async () => {

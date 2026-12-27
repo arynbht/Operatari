@@ -224,6 +224,8 @@ function checkChoices(config, want) {
 /** `budget.cardUsd` (refit 4.19): absent, or dollars above 0. */
 function checkCardBudget(config, want) {
   const usd = get(config, "budget.cardUsd");
+  const minutes = config?.agentMinutes;
+  want(minutes === undefined || (Number.isInteger(minutes) && minutes >= 1 && minutes <= 240), "agentMinutes", "a whole number, 1 to 240");
   want(usd === undefined || (typeof usd === "number" && usd > 0), "budget.cardUsd", "a dollar amount above 0");
 }
 

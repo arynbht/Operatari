@@ -11,7 +11,7 @@ import {
 
 // The buttons that answer a builder's question. "Yes" and "No" only fill the
 // form in: nothing is written until "Save answer", and a saved answer can be
-// changed until the run is resumed.
+// changed until the run takes it.
 
 interface Draft {
   text: string;

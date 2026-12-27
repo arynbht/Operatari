@@ -237,6 +237,22 @@ describe("a database table that shows a stranger nothing", () => {
   });
 });
 
+describe("a Supabase database that gives no answer", () => {
+  it("is unproven while it is busy or down: that is no refusal", async () => {
+    const base = "http://localhost";
+    const config = { supabase: { url: base, key: "k", tables: ["orders"] } };
+    for (const status of [429, 500, 503]) {
+      const site: Site = (url) =>
+        url.pathname.startsWith("/rest/")
+          ? new Response("{}", { status })
+          : new Response("hi");
+      const { result, what } = await run(openTables, base, site, { config });
+      expect([status, result]).toEqual([status, "unproven"]);
+      expect(what).toContain(String(status));
+    }
+  });
+});
+
 describe("a Firebase project", () => {
   const base = "http://localhost";
   const project = "my-shop";

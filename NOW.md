@@ -11,7 +11,7 @@ Last written: 2026-12-27, cloud session, branch `claude/records-and-small-fixes`
   18 restarts. Only 16 of the 39 cards meant to merge by themselves would have finished
   with nobody there. D-29 records what that changed.
 - The answer is 14 cards in five draft pull requests, one on top of the other. All are
-  built and wait for the owner. Merge them in order: #154, #155, #156, #157, then the last.
+  built and wait for the owner. Merge them in order: #154 to #158, with "Create a merge commit".
 - The last one was tried with real agents on a small made-up project, with all five
   together; its pull request says what that showed.
 - UNTESTED: Windows for all five; CI on GitHub (it runs once a pull request is marked
@@ -25,7 +25,7 @@ Last written: 2026-12-27, cloud session, branch `claude/records-and-small-fixes`
 - [open PR #155] Fewer questions in a run. On #154.
 - [open PR #156] No more restarts: answers and cards are taken while a run goes. On #155.
 - [open PR #157] The full check on the merged code; screens against the drawing. On #156.
-- [open PR, `claude/records-and-small-fixes`] The bugs file, fuller records, notices and
+- [open PR #158] The bugs file, fuller records, notices and
   pull requests from the cloud, two parked bugs. On #157.
 - [planned, not started] The real test: the owner's next document, run with nobody there.
 
@@ -58,4 +58,4 @@ Last written: 2026-12-27, cloud session, branch `claude/records-and-small-fixes`
 
 ## Next move
 
-Merge #154 to the last in order. Then give `/plan` the next document, and start the run.
+Merge #154 to #158 in order. Then give `/plan` the next document, and start the run.

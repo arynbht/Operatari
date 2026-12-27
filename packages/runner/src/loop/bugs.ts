@@ -1,10 +1,6 @@
-import { join } from "node:path";
-
+import { bugsPath, oneLine } from "../pipeline/bugs-file.js";
 import type { RunEvent } from "../pipeline/types.js";
 import type { StateStore } from "./types.js";
-
-export const bugsPath = (repoPath: string): string =>
-  join(repoPath, ".rachetari", "bugs.md");
 
 const HEAD = `# Bugs and leftovers
 
@@ -13,20 +9,6 @@ then run \`/card bugs\` in Claude Code: it drafts a card for the fixes, keeps th
 BACKLOG.md, and takes what you decided off this list.
 
 `;
-
-/** One line however it was written, and never longer than anyone would read. */
-const oneLine = (text: string): string => {
-  const line = text.replace(/\s+/g, " ").trim();
-  return line.length > 700 ? `${line.slice(0, 699)}…` : line;
-};
-
-/** The things on the list that have no decision yet, as they are written there. */
-export const undecidedBugs = (text: string | undefined): string[] =>
-  [
-    ...(text ?? "").matchAll(
-      /^- (\[[^\]\n]*\] [^\n]*?)\r?\n[ \t]+Decision:[ \t]*\r?$/gm,
-    ),
-  ].map((m) => m[1] ?? "");
 
 /**
  * Keeps `.rachetari/bugs.md`, on this machine only. It is only ever added to, so it

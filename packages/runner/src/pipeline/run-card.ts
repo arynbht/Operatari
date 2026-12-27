@@ -219,7 +219,7 @@ function openSession(
     (await deps.git.run(["rev-parse", "HEAD"], cwd)).stdout.trim();
   const checkLines = describeChecks(platform, input.config.commands, base);
   const brief = async (role: Role, as: SkillsAs, extra = "", against = base) =>
-    `Card: ${input.cardPath}\nCard id: ${input.cardId}\nWorktree: ${cwd}\nBranch: ${branch}\nBase: ${against}\n${CHECKS_FOR[role]}\n${checkLines}${decisionsBrief(input.decisions)}${answersBrief(input.answers)}${skillsBrief(role, await help.read(), as)}${extra}`;
+    `Card: ${input.cardPath}\nCard id: ${input.cardId}\nWorktree: ${cwd}\nBranch: ${branch}\nBase: ${against}\n${CHECKS_FOR[role]}\n${checkLines}${decisionsBrief(input.decisions)}${answersBrief(input.answers)}${skillsBrief(role, await help.read(), as)}${await noticed.known()}${extra}`;
 
   const fixRound = async (
     kind: FixRoundKind,

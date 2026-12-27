@@ -2,6 +2,7 @@ import { Command } from "commander";
 import { readFile } from "node:fs/promises";
 
 import { type CheckCardFlags, runCheckCard } from "./commands/check-card.js";
+import { type AddFlags, runAdd, runFinish } from "./commands/ask-run.js";
 import { type FastFlags, runFast } from "./commands/fast.js";
 import { hookMessage, realNotifier } from "./commands/notify.js";
 import { type StatusFlags, runStatus } from "./commands/status.js";
@@ -46,6 +47,32 @@ function addCleanCommand(program: Command): void {
     .option("--go", "delete the ones listed as merged")
     .action(async (path: string, flags: { go?: boolean }) => {
       process.exitCode = await runClean(path, flags, createRealRunEnv());
+    });
+}
+
+/** The two ways to speak to a run that is going, besides answering its questions. */
+function addAskCommands(program: Command): void {
+  const env = () => ({ ...createRealRunEnv(), alive: pidExists });
+  program
+    .command("add")
+    .description(
+      "Add approved cards to the run that is going, or try a held one again; shows what they would delay (nothing is added unless --go)",
+    )
+    .argument("<ids>", "card ids (T-1,T-2)")
+    .argument("[path]", "path to the repo", ".")
+    .option("--now", "before the cards that wait, instead of after them")
+    .option("--go", "actually add them")
+    .action(async (ids: string, path: string, flags: AddFlags) => {
+      process.exitCode = await runAdd(ids, path, flags, env());
+    });
+  program
+    .command("finish")
+    .description(
+      "Let the run finish the cards being worked on, then stop; no agent is cut off",
+    )
+    .argument("[path]", "path to the repo", ".")
+    .action(async (path: string) => {
+      process.exitCode = await runFinish(path, env());
     });
 }
 
@@ -161,6 +188,10 @@ export function buildProgram(): Command {
       "pick up .rachetari/run.json where it stopped, with the cards whose questions you answered in .rachetari/questions.md",
     )
     .option("--cards <ids>", "run only these card ids, in order (T-1,T-2)")
+    .option(
+      "--no-wait",
+      "end the run when only a question is left, instead of staying open for your answer",
+    )
     .option("--max-cards <n>", "stop after this many cards")
     .option("--max-minutes <n>", "stop after this many minutes")
     .option(
@@ -215,6 +246,7 @@ export function buildProgram(): Command {
       });
     });
 
+  addAskCommands(program);
   addCleanCommand(program);
   addStrangerCommand(program);
 

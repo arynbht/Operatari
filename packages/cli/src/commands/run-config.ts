@@ -39,6 +39,14 @@ function cardBudget(
   return { budget: { cardUsd: usd } };
 }
 
+/** rachetari.json `agentMinutes`: absent, or whole minutes from 1 to 240. */
+function agentMinutes(path: string, v: unknown): { agentMinutes?: number } {
+  if (v === undefined) return {};
+  if (!Number.isInteger(v) || (v as number) < 1 || (v as number) > 240)
+    throw new Error(`${path}: agentMinutes must be a whole number, 1 to 240`);
+  return { agentMinutes: v as number };
+}
+
 /** A plausible git branch name: no spaces, no leading `-`, no `..`. */
 export function isBranchName(v: unknown): v is string {
   return (
@@ -112,6 +120,7 @@ export async function loadConfig(
       ? { models: { roles: chosenRoles(models.roles, j.userOwned) as never } }
       : {}),
     ...cardBudget(path, j.budget),
+    ...agentMinutes(path, j.agentMinutes),
     ...(j.commands && typeof j.commands === "object"
       ? { commands: checkScreenshots(path, j.commands) as never }
       : {}),

@@ -29,6 +29,8 @@ const RunFile = z.object({
     .object({ cards: number, reviewableLines: number })
     .optional()
     .catch(undefined),
+  waitingFor: z.array(z.string()).optional().catch(undefined),
+  agentMinutes: number,
   cards: z.array(z.unknown()),
 });
 
@@ -331,6 +333,18 @@ function withAnswer(card: RunCard, answers: Map<string, string>): RunCard {
     : card;
 }
 
+/** Why a run ended, in words. */
+function whyEnded(
+  lost: boolean,
+  reason: string | undefined,
+  detail: string | undefined,
+): string | null {
+  if (lost) return "its process ended before it finished";
+  if (!reason) return null;
+  const said = reason === "asked" ? "you asked it to" : words(reason);
+  return [said, detail].filter(Boolean).join(": ");
+}
+
 /**
  * The run the two files describe; null when run.json isn't one we know. `gone` is a
  * run that never said it ended and has no process left: it's shown as stopped.
@@ -343,6 +357,7 @@ export function parseRun(
   const file = RunFile.safeParse(run);
   if (!file.success) return null;
   const { runId, startedAt, status, stopReason, stopDetail, usage } = file.data;
+  const { waitingFor, agentMinutes } = file.data;
   const events = eventsOf(ndjson, runId);
   const entries = file.data.cards.flatMap((c) => {
     const entry = CardEntry.safeParse(c);
@@ -353,21 +368,23 @@ export function parseRun(
   );
   const lost = gone && status === "running";
   const ended = lost || status === "stopped" || status === "complete";
-  const cards = entries.map((c) => cardOf(c, events, unfinished, ended));
+  const limit = agentMinutes === undefined ? {} : { agentMinutes };
+  const cards = entries.map((c) => ({
+    ...cardOf(c, events, unfinished, ended),
+    ...limit,
+  }));
   return {
     runId,
     status: lost ? "stopped" : (status ?? "unknown"),
-    stopReason: lost
-      ? "its process ended before it finished"
-      : stopReason
-        ? [words(stopReason), stopDetail].filter(Boolean).join(": ")
-        : null,
+    stopReason: whyEnded(lost, stopReason, stopDetail),
     startedAt:
       startedAt === undefined ? null : new Date(startedAt).toISOString(),
     lastEventAt: events.at(-1)?.t ?? null,
     delivered: usage?.cards ?? 0,
     lines: usage?.reviewableLines ?? 0,
     costUsd: cards.reduce((n, c) => n + (c.costUsd ?? 0), 0),
+    ...(!ended && waitingFor?.length ? { waitingFor } : {}),
+    ...limit,
     cards,
   };
 }

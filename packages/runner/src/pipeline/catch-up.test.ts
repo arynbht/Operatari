@@ -49,6 +49,9 @@ async function heldBehind(moved: string) {
 async function carryOn(
   repo: string,
   build: (cwd: string, brief: string) => Promise<void>,
+  why: Pick<CardRunInput, "answers" | "carryOn"> = {
+    answers: [{ question: "Which?", answer: "the first" }],
+  },
 ) {
   const { proc } = fakeProc(() => ({}));
   const run: typeof proc.run = async (s) => {
@@ -71,7 +74,7 @@ async function carryOn(
     gate: "low",
     platform: "linux",
     config: { riskPaths: {} },
-    answers: [{ question: "Which?", answer: "the first" }],
+    ...why,
   };
   return runCard(fakePipelineDeps(createGitRunner(), { run }), input);
 }
@@ -104,5 +107,26 @@ describe("a held card behind newer code", () => {
     const { repo } = await heldBehind("a.ts");
     const r = await carryOn(repo, () => Promise.resolve());
     expect(r.outcome).toMatchObject({ kind: "held", reason: "merge-conflict" });
+  });
+});
+
+describe("a card whose builder ran out of time", () => {
+  it("carries on from that builder's commits and unsaved files", async () => {
+    const { repo, wt } = await heldBehind("b.ts");
+    await writeFile(join(wt, "a.ts"), "card, half done\n");
+    const seen: string[] = [];
+    const r = await carryOn(
+      repo,
+      async (cwd, brief) => {
+        seen.push(await readFile(join(cwd, "a.ts"), "utf8"), brief);
+        await writeFile(join(cwd, "a.ts"), "card, done\n");
+        git(cwd, "commit", "-qam", "done");
+      },
+      { carryOn: true },
+    );
+    expect(seen[0]).toBe("card, half done\n");
+    expect(seen[1]).toContain("An earlier builder ran out of time");
+    expect(r.outcome.kind).toBe("merged");
+    expect(await readFile(join(repo, "a.ts"), "utf8")).toBe("card, done\n");
   });
 });

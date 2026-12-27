@@ -96,8 +96,11 @@ export function createGate(ctx: RunContext, { holdWithoutRun }: Finish) {
       cards: state.usage.cards + undelivered,
     };
     const stop =
-      limitStop(input.limits, { ...state, usage }, now() - sessionStart) ??
-      (await syncBase());
+      limitStop(
+        input.limits,
+        { ...state, usage },
+        now() - sessionStart - ctx.idle.ms,
+      ) ?? (await syncBase());
     if (stop === "card-cap" && going.length > 0) return "wait";
     return stop && { stop };
   };
@@ -121,7 +124,8 @@ export function createGate(ctx: RunContext, { holdWithoutRun }: Finish) {
     }
     const pf = await preflightCard(cs, going);
     if (pf) return pf;
-    if (cs.status === "pending" && !cs.answers) await clearLeftBranch(cs);
+    if (cs.status === "pending" && !cs.answers && !cs.carryOn)
+      await clearLeftBranch(cs);
     return undefined;
   };
 

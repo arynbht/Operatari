@@ -86,11 +86,20 @@ database or a fixed port.
 ### Answering a question
 
 A builder that needs a decision stops, and its card is held as `builder-question`. Write
-your answer after `Answer:` in `.rachetari/questions.md`, then run `rachetari run
---resume`: it shows which cards carry on and which still wait, and `--go` starts them. The
+your answer after `Answer:` in `.rachetari/questions.md`. A run that is still going reads
+it about a minute after you stop typing, and stays open for it when nothing else is left
+(`--no-wait` ends the run instead). After a run has ended, `rachetari run --resume` shows
+which cards carry on and which still wait, and `--go` starts them. The
 card, fast-lane cards included, continues on its own branch and worktree, and the cards
 that waited on it run after it. Answers to other kinds of hold are not read. Do this before
 starting another run in the repo, which replaces the saved one.
+
+### Changing a run that is going
+
+`rachetari add T-0050` shows when a new card would start and what it would delay; `--go`
+adds it, and `--now` puts it before the cards that wait. A held card is tried again the same
+way, from its card as it is now. `rachetari finish` lets the cards being worked on end, then
+stops the run, so no agent is cut off.
 
 ### The fast lane
 

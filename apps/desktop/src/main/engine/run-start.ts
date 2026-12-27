@@ -8,7 +8,11 @@ import { existsSync } from "node:fs";
 import { mkdir, open, readFile, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
-import { createFileStore, parseRunState } from "@arynbht/rachetari-runner";
+import {
+  askRun,
+  createFileStore,
+  parseRunState,
+} from "@arynbht/rachetari-runner";
 import { z } from "zod";
 
 import { IpcChannel } from "../../shared/ipc";
@@ -240,10 +244,22 @@ export class RunStarter {
     }
   }
 
-  async stop(repo: string): Promise<RunStopResult> {
+  /** Stops the run now, or with `finish` once the cards being worked on have ended. */
+  async stop(repo: string, finish = false): Promise<RunStopResult> {
+    if (finish) return this.finish(repo);
     return (await this.processes.stop(repo))
       ? { ok: true }
       : no("it wasn't started here, so stop it in its terminal with Ctrl+C");
+  }
+
+  private async finish(repo: string): Promise<RunStopResult> {
+    const store = createFileStore();
+    const state = parseRunState(
+      await store.readText(join(repo, ".rachetari", "run.json")),
+    );
+    if (state?.status !== "running") return no("no run is going here");
+    await askRun(store, repo, state.runId, { type: "finish" });
+    return { ok: true };
   }
 
   /** run.json says a run is going, and there is a run's process on the machine. */
@@ -319,7 +335,9 @@ export function registerRunStart(
     );
   });
   ipc.handle(IpcChannel.RunStop, async (_e, raw) => {
-    const { repoPath } = RunStopRequest.parse(raw);
-    return RunStopResult.parse(await runs.stop(await registered(repoPath)));
+    const { repoPath, finish } = RunStopRequest.parse(raw);
+    return RunStopResult.parse(
+      await runs.stop(await registered(repoPath), finish),
+    );
   });
 }

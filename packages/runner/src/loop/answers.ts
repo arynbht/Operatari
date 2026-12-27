@@ -85,8 +85,10 @@ export function retryOnResume(saved: RunState): {
 } {
   const reasonOf = (c: CardState) =>
     c.outcome?.kind === "held" ? c.outcome.reason : undefined;
+  const outOfTime = (c: CardState) =>
+    c.outcome?.kind === "stopped" && c.outcome.reason === "timeout";
   const again = saved.cards
-    .filter((c) => RETRIED_ON_RESUME.has(reasonOf(c) ?? ""))
+    .filter((c) => RETRIED_ON_RESUME.has(reasonOf(c) ?? "") || outOfTime(c))
     .map((c) => c.card.cardId);
   const under = new Set(again.flatMap((id) => dependents(saved, id)));
   const cards = saved.cards.map((c) =>
@@ -98,7 +100,7 @@ export function retryOnResume(saved: RunState): {
             status: "running" as const,
             step: "pre-checked" as const,
           }
-        : reopen(c)
+        : { ...reopen(c), ...(outOfTime(c) ? { carryOn: true as const } : {}) }
       : c,
   );
   return { state: { ...saved, cards }, again };
@@ -113,7 +115,7 @@ export interface AnsweredRun {
 }
 
 /** Pending again, with one infrastructure retry of its own. */
-function reopen(cs: CardState): CardState {
+export function reopen(cs: CardState): CardState {
   const open: CardState = { ...cs, status: "pending" };
   delete open.step;
   delete open.outcome;
@@ -125,11 +127,13 @@ function reopen(cs: CardState): CardState {
 /**
  * The saved run with every answered builder's question reopened: the card is pending
  * again and carries the question and the answer, and so are the cards held only because
- * it was. Every other hold stays as it is. Changes nothing on disk.
+ * it was. Every other hold stays as it is. Changes nothing on disk. With `only`, the
+ * other cards' answers are left for later.
  */
 export function applyAnswers(
   saved: RunState,
   questionsText: string | undefined,
+  only?: ReadonlySet<string>,
 ): AnsweredRun {
   const answers = readAnswers(questionsText, saved);
   const answered: AnsweredRun["answered"] = [];
@@ -140,7 +144,7 @@ export function applyAnswers(
     const o = cs.outcome;
     if (o?.kind !== "held" || o.reason !== "builder-question") return cs;
     const answer = answers.get(cardId);
-    if (answer === undefined) {
+    if (answer === undefined || (only && !only.has(cardId))) {
       waiting.push(cardId);
       return cs;
     }

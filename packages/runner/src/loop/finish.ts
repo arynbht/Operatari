@@ -43,6 +43,7 @@ export function createFinish(ctx: RunContext) {
     cs.status = "done";
     await save();
     await writeReport();
+    if (input.live) await ctx.writeQuestions();
   };
 
   const holdWithoutRun = async (cs: CardState, o: Outcome): Promise<void> => {
@@ -81,9 +82,9 @@ export function createFinish(ctx: RunContext) {
     state.usage.reviewableLines += cs.lines ?? 0;
   };
 
-  /** Drops unfinished work before a rebuild; an answered card carries on from its own. */
+  /** Drops unfinished work before a rebuild; one that carries on keeps its own. */
   const dropWork = async (cs: CardState): Promise<void> => {
-    if (cs.answers) return;
+    if (cs.answers || cs.carryOn) return;
     await turns.git(() =>
       discardCardWork(
         deps.pipeline.git,

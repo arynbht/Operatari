@@ -24,6 +24,12 @@ const DELIVERY = new Set([
 ]);
 const REVIEW = new Set(["review-unusable", "head-moved-during-review"]);
 
+/** The run's time limit cut this role's agent off. */
+const outOfTime = (r: CardRunResult): string | undefined =>
+  r.outcome.kind === "stopped" && r.outcome.reason === "timeout"
+    ? r.agents.at(-1)?.role
+    : undefined;
+
 const cost = (r: CardRunResult): number =>
   r.agents.reduce((n, a) => n + a.costUsd, 0);
 
@@ -35,7 +41,8 @@ const recovered = (cs: CardState, what: string): void => {
  * The one retry after infrastructure trouble, aimed at the step that failed: a local
  * merge is pushed, a failed merge is merged again, a failed push or PR (or a merge whose
  * base has moved since) is delivered again without a new review, an unusable review gets a
- * fresh reviewer on the same build. Anything else drops the card's work and builds it
+ * fresh reviewer on the same build, and so does a reviewer that ran out of time. A builder
+ * that did is followed by one that carries on from its work. Anything else drops the card's work and builds it
  * again.
  */
 export async function retryInfra(
@@ -64,16 +71,21 @@ export async function retryInfra(
     if (outcome) return { result: { ...result, outcome }, spent };
   }
   const reason = "reason" in o ? o.reason : "";
+  const late = outOfTime(first);
+  const reviewAgain = REVIEW.has(reason) || late === "reviewer";
   const session =
-    DELIVERY.has(reason) || REVIEW.has(reason)
-      ? await ctx.attach(cs)
-      : undefined;
+    DELIVERY.has(reason) || reviewAgain ? await ctx.attach(cs) : undefined;
   if (session && DELIVERY.has(reason) && first.reviewedSha) {
     result = await session.deliver(first.reviewedSha);
     recovered(cs, "delivered again without a new review");
-  } else if (session && REVIEW.has(reason)) {
+  } else if (session && reviewAgain) {
     result = await session.judgeAndDeliver();
     recovered(cs, "reviewed again on the same build");
+  } else if (late === "builder") {
+    await ctx.recoverMachine(cs, false);
+    cs.carryOn = true;
+    result = await ctx.rebuild(cs);
+    recovered(cs, "carried on from the work left at the time limit");
   } else {
     await ctx.recoverMachine(cs, true);
     result = await ctx.rebuild(cs);

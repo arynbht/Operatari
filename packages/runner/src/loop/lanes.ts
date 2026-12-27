@@ -51,20 +51,33 @@ export type Begun =
   | { stop: StopReason }
   | { work: () => Promise<{ stop?: StopReason }> };
 
+/** What the owner said since the last look: cards to take first or last, or the run's end. */
+export interface News {
+  first: CardState[];
+  last: CardState[];
+  stop?: StopReason;
+}
+
 export interface LaneRules {
   lanes: number;
   /** Whether a card may run beside the ones going. */
   fits(cs: CardState, going: readonly CardState[]): boolean;
   /** Everything before the card's work. Called for one card at a time. */
   begin(cs: CardState, going: readonly CardState[]): Promise<Begun>;
+  /**
+   * What the owner said while the cards were going: more to take, or the end. With it, the
+   * lanes stay open while a card is going, and `look` resolves when it is time to ask again.
+   */
+  news?(): Promise<News>;
+  look?(): Promise<void>;
   /** How long a card that has to wait does so, when no other card ends first. */
   pause(): Promise<void>;
 }
 
 /**
  * Takes each card once, in order, in up to `lanes` lanes: a card that can't run beside
- * the ones going lets the next that can go first. With no card going the first one left
- * is taken whatever its rules, so one lane is the plain order. A stop or an error starts
+ * the ones going lets the next that can go first. With no card going and none that fits,
+ * the first one left is taken whatever its rules, so one lane is the plain order. A stop or an error starts
  * nothing more, and the cards going run to their own end before it is passed on. A stop
  * from a card's work (the usage limit) outranks one from the budget: it left work open.
  */
@@ -91,18 +104,27 @@ export async function runInLanes(
     going.set(cs, running);
   };
   const next = (beside: CardState[]): CardState | undefined => {
-    if (beside.length === 0) return left[0];
+    if (beside.length === 0)
+      return left.find((cs) => rules.fits(cs, beside)) ?? left[0];
     return beside.length < rules.lanes
       ? left.find((cs) => rules.fits(cs, beside))
       : undefined;
   };
 
   let budget: StopReason | undefined;
-  while (left.length > 0 && !budget && !over()) {
+  while (!budget && !over()) {
+    const news = await rules.news?.();
+    if (news) {
+      left.unshift(...news.first);
+      left.push(...news.last);
+      budget = news.stop;
+      if (budget || over()) break;
+    }
+    if (left.length === 0 && (going.size === 0 || !news)) break;
     const beside = [...going.keys()];
     const cs = next(beside);
     if (!cs) {
-      await oneEnds();
+      await Promise.race([oneEnds(), ...(rules.look ? [rules.look()] : [])]);
       continue;
     }
     let begun: Begun;

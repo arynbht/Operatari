@@ -4,6 +4,7 @@ import {
   runInLanes,
   scopesOverlap,
 } from "./lanes.js";
+import { waitsForOthers } from "./inbox.js";
 import { waitingForJudge, waitsInRun } from "./loop-helpers.js";
 import type { CardState, RunState, StopReason } from "./types.js";
 
@@ -34,11 +35,19 @@ export interface CardSteps {
   execCard(cs: CardState): Ended;
   execBuild(cs: CardState): Ended;
   execJudge(cs: CardState): Ended;
+  news?: LaneRules["news"];
+  look?: LaneRules["look"];
   holdUnfinished(cs: CardState): Promise<void>;
 }
 
 const apart = (cs: CardState, going: Going): boolean =>
   going.every((g) => !scopesOverlap(g.card.filesInScope, cs.card.filesInScope));
+
+/** The owner's say, for the lanes that take cards from their start. */
+const listening = (steps: CardSteps): Pick<LaneRules, "news" | "look"> => ({
+  ...(steps.news ? { news: steps.news } : {}),
+  ...(steps.look ? { look: steps.look } : {}),
+});
 
 const unfinished = (state: RunState): CardState[] =>
   state.cards.filter((c) => c.status !== "done");
@@ -73,7 +82,11 @@ export async function perCard(
     const stop = await runInLanes(unfinished(state), {
       lanes: steps.lanes,
       pause: steps.pause,
-      fits: (cs, going) => !waitsInRun(state, cs) && apart(cs, going),
+      ...listening(steps),
+      fits: (cs, going) =>
+        !waitsInRun(state, cs) &&
+        !waitsForOthers(state.cards, cs, later) &&
+        apart(cs, going),
       async begin(cs, going) {
         const rec =
           cs.status === "running" ? await steps.recover(cs) : "restart";
@@ -127,7 +140,9 @@ async function buildWave(steps: CardSteps): Promise<{
   const stop = await runInLanes(unfinished(state), {
     lanes: steps.lanes,
     pause: steps.pause,
-    fits: apart,
+    ...listening(steps),
+    fits: (cs, going) =>
+      !waitsForOthers(state.cards, cs, later) && apart(cs, going),
     async begin(cs, going) {
       if (cs.status === "running") {
         const rec = await steps.recover(cs);

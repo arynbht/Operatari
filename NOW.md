@@ -3,39 +3,35 @@
 The present state of Rachetari, for whoever picks up next on any machine. Rewrite it;
 don't append. History lives in git and `DECISIONS.md`. See `docs/pstack-lessons.md` §1.
 
-Last written: 2026-12-27, cloud session, branch `claude/records-and-small-fixes`.
+Last written: 2026-12-29, cloud session, branch `claude/know-which-model`.
 
 ## Capsule
 
-- The first full run on a real project is done: 46 of 48 cards merged, in 446 minutes with
-  18 restarts. Only 16 of the 39 cards meant to merge by themselves would have finished
-  with nobody there. D-29 records what that changed.
-- The answer is 14 cards in five draft pull requests, one on top of the other. All are
-  built and wait for the owner. Merge them in order: #154 to #158, with "Create a merge commit".
-- The last one was tried with real agents on a small made-up project, with all five
-  together; its pull request says what that showed.
-- UNTESTED: Windows for all five; CI on GitHub (it runs once a pull request is marked
-  ready); the picture comparison inside a whole run; `/card bugs` with a real agent; a
-  notice through a real ntfy topic.
+- The next real test is the owner's portfolio, started from an empty page so the effect can
+  be measured from the first day. It is set up and pushed: `arynbht/abportfolio`, branch
+  `claude/fresh-start`. Its `NOW.md` says how to start, its `docs/measure.md` what to record.
+- Two draft pull requests wait for the owner, #162 and #163. They don't depend on each other.
+  The portfolio needs both.
+- A practice card ran through both together with the portfolio's set-up: built, reviewed and
+  merged in 2 minutes for $0.90 with nobody stepping in.
+- UNTESTED: a run with the new skills on a card that needs them; #162 on Windows.
 
 ## Threads
 
-- [open PR #153] The installer says when an old `kit-skills` folder is in the way.
-- [open PR #154] The no-bullshit rule: `CLAUDE.md` 9, and no plan without its pushback.
-- [open PR #155] Fewer questions in a run. On #154.
-- [open PR #156] No more restarts: answers and cards are taken while a run goes. On #155.
-- [open PR #157] The full check on the merged code; screens against the drawing. On #156.
-- [open PR #158] The bugs file, fuller records, notices and
-  pull requests from the cloud, two parked bugs. On #157.
-- [planned, not started] The real test: the owner's next document, run with nobody there.
+- [open PR #160] `develop` into `main`. Last, with "Create a merge commit".
+- [open PR #161] A desktop test that sometimes failed on Windows.
+- [open PR #162] Which model ran, live card steps, a log of each time someone steps in.
+- [open PR #163] Twelve skills for the thin parts of the library.
+- [planned, waits for the portfolio's log] The operator: answers small questions that can be
+  undone, inside the approved plan. Never merges, never overrules a reviewer.
+- [planned, waits for a yes: about $17] Try first reviews of small changes on Sonnet, by
+  replaying about 30 old reviews. Switch only if it misses at most 1 of 16 blocked ones.
 
 ## Owner's open calls
 
-- Merge the five, then run `node install.mjs` in the checkout and `/setup` in each project
-  that should get the new role files.
-- Which document is the real test? At least 75% of its cards should finish with no
-  restart; the first run would have managed 41%. If it misses, look at why before adding
-  anything.
+- Merge #161, #162 and #163 into `develop`, then #160.
+- At least 75% of the portfolio's cards should finish with no restart; the first run would
+  have managed 41%. If it misses, look at why before adding anything.
 - Packaging: Electron and Playwright out of the root install, a published `rachetari`
   command, one card store, the judge on `claude -p`.
 - In GitHub settings: add `staging` to the ruleset that blocks deleting and force-pushing,
@@ -55,7 +51,9 @@ Last written: 2026-12-27, cloud session, branch `claude/records-and-small-fixes`
 - "The goal, ultimately, is that I can give a giant doc of everything I want to do, and the
   Rachetari system just takes it, makes the cards, breaks it down into sections, and then
   gets it done as efficiently and quickly as possible."
+- "The operator can answer reversible questions fir me."
+- "we can measure from the start the impact this system has"
 
 ## Next move
 
-Merge #154 to #158 in order. Then give `/plan` the next document, and start the run.
+In a new session on `arynbht/abportfolio`, branch `claude/fresh-start`: `/pickup`.

@@ -1,5 +1,6 @@
 // The shell starts, carries on and stops real runs: Rachetari's own command, real
 // git, and a stand-in for `claude` (test/real-run-fixture.ts), so nothing is spent.
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -41,8 +42,15 @@ const until = async (what: () => Promise<boolean>) => {
     await new Promise((r) => setTimeout(r, 100));
   }
 };
+/** Its state says so first: the runner still writes the report and the log before it exits. */
 const finished = () =>
-  until(async () => ((await view())?.status ?? "running") !== "running");
+  until(
+    async () => ((await view())?.status ?? "running") !== "running" && !going(),
+  );
+const going = () =>
+  execFileSync("ps", ["-A", "-ww", "-o", "args="], {
+    encoding: "utf8",
+  }).includes(w.repo);
 
 /** Only a question is left, so the run stays open for its answer. */
 const waiting = () =>

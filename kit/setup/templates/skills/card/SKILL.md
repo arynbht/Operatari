@@ -12,6 +12,9 @@ Request: $ARGUMENTS
 2. If the request is empty, take the top line of "Next up" in `BACKLOG.md`.
 3. Read only what you need to name the files: the request, the spec section it cites, and
    the files it would touch.
+   Then say what is wrong with the request, if anything (`CLAUDE.md` 9): the evidence, what
+   it costs, and what to do instead. If nothing is, say what you checked. Wait for my
+   decision on an objection before you write the card, and put it under "Decisions".
 4. Ask me one question at a time until every acceptance criterion has a check that can be
    run or looked at. Stop asking as soon as that's true.
 5. Fetch, pick the next id not used by any `card/*` branch or file in `cards/`, create

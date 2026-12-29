@@ -380,3 +380,28 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
 - **Kept from D-20:** text only. No script, hook or installer of theirs is in the library.
 - **Reverse:** drop the `skills.mjs pick` line from `/plan`; a card that names no skill is
   built as before.
+
+## D-29 · owner, 2026-12-27 · Say when a request is wrong, and what the first full run changes
+
+- **Question:** what to change after the first full run on a real project: 45 cards merged,
+  but only 16 of the 39 meant to merge by themselves would have finished with nobody there.
+- **Chose:** 14 cards in five pull requests, and a rule. The owner: "add in a "no bullshit"
+  clause that prevents you from blindly agreeing to something. If it isn't in the best
+  interest of the project, inefficient, or downright wrong, I need claude to let me know so
+  I can adjust the plan and we have good, clean cards to implement." Then: "I approve these
+  changes, and I agree with the recommendations in the 5 open questions."
+- **The rule** is `CLAUDE.md` 9. `/plan` already said "Agreeing is not the default" and
+  cards still had guessed targets, so `plan.mjs` now refuses a plan with no `pushback`.
+- **The five answers:**
+  1. A builder may update an older test that an approved change breaks. It never deletes or
+     skips one, and each change is listed for the owner.
+  2. Bugs wait in a bugs file until the end of the session, except a crash or lost data,
+     which is flagged at once.
+  3. A card added during a run waits until the cards going are finished, unless the owner
+     says "now" after seeing what it delays.
+  4. These changes are built in a session, not by a run: a run refuses cards that change
+     its own rules.
+  5. The project the run was on is finished first.
+- **Left out:** the online shell, more than three cards at once, cards that share a file
+  side by side, a narrower second review, and the desktop's card parser.
+- **Reverse:** drop rule 9 and the `pushbackMissing` calls in `plan.mjs`.

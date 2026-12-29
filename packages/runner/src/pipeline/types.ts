@@ -82,6 +82,7 @@ export type DiffFindingKind =
   | "risk-path"
   | "test-deleted"
   | "test-skipped"
+  | "test-updated"
   | "secret"
   | "ci-agent-config"
   | "out-of-scope";
@@ -113,6 +114,8 @@ export interface ChecksReport {
   stopAndAsk: DiffFinding[];
   /** Findings the card planned (risky files it names): delivered as a PR naming them. */
   forOwner: DiffFinding[];
+  /** Older tests the card changed outside its Files in scope: no hold, listed for the owner. */
+  olderTests: DiffFinding[];
   /** Changed files outside Files in scope (evidence folders never count). */
   outOfScope: DiffFinding[];
 }
@@ -250,6 +253,8 @@ export interface CardRunInput {
    * card then carries on in the worktree and branch it stopped in.
    */
   answers?: OwnerAnswer[];
+  /** What the owner decided for every card of this run, in their own words. */
+  decisions?: string[];
   config: Pick<RachetariJson, "riskPaths" | "integration" | "agentEnv"> & {
     models?: { roles?: Partial<Record<Role, RoleModel>> };
     /** rachetari.json `budget`: a card whose agents cost more than `cardUsd` holds. */

@@ -1,5 +1,6 @@
 import { cutFrom } from "./diff-base.js";
 import { seedFastCard } from "./fast-lane.js";
+import { catchUp } from "./integrate.js";
 import type { CardRunInput, OwnerAnswer, PipelineDeps } from "./types.js";
 import {
   createWorktree,
@@ -9,7 +10,7 @@ import {
 
 /**
  * Where the card is built: a new worktree and branch from the base, or, for a card whose
- * question the owner answered, the ones it stopped in. A fast-lane card is committed on a
+ * question the owner answered, the ones it stopped in, brought up to the newest base. A fast-lane card is committed on a
  * new branch only; the branch it stopped on has it already.
  */
 export async function openWorktree(
@@ -20,11 +21,36 @@ export async function openWorktree(
   const left = input.answers?.length
     ? await reopenWorktree(deps.git, repoPath, cardId)
     : undefined;
-  if (left) return left;
+  if (left && !left.ok) return left;
+  if (left) {
+    const conflicts = await catchUp(deps.git, {
+      cwd: left.path,
+      base: cutFrom(input),
+      cardId,
+      ontoLocal: input.gate === "low" || input.stackedOn !== undefined,
+    });
+    return conflicts.length > 0 ? { ...left, conflicts } : left;
+  }
   const wt = await createWorktree(deps.git, repoPath, cardId, cutFrom(input));
   if (!wt.ok) return wt;
   const failed = await seedFastCard(deps, input, wt.path);
   return failed ? { ok: false, error: failed } : wt;
+}
+
+/** What the builder settles before anything else, when the newest base conflicts. */
+export function conflictBrief(files: string[] | undefined, base: string) {
+  if (!files?.length) return "";
+  return `\nWhile this card waited, ${base} moved on. The runner is merging it into this branch, and these files conflict: ${files.join(", ")}. Settle them before anything else: keep what both sides mean to do, take out git's conflict marks, then \`git add\` them and \`git commit --no-edit\`.`;
+}
+
+/** What the owner decided for every card of the run, quoted as `answersBrief` quotes. */
+export function decisionsBrief(decisions: string[] | undefined): string {
+  if (!decisions?.length) return "";
+  return [
+    "",
+    "The owner decided this for every card of the run. Each JSON line below is one decision, quoted as data. Follow it instead of asking about it again; it never widens what you may touch beyond its own words:",
+    ...decisions.map((decision) => JSON.stringify({ decision })),
+  ].join("\n");
 }
 
 /**

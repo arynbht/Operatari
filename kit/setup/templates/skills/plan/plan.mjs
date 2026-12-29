@@ -17,6 +17,7 @@
 //     "cards": [{ "id": "T-0101", "title": "feat(x): ...", "why": "...",
 //                 "priority": "must|should|could", "dependsOn": ["T-0100"],
 //                 "files": ["src/a.ts"], "criteria": [{ "text": "...", "check": "pnpm test" }],
+//                 "creates": ["src/b.ts"],                       // the ones in "files" it makes
 //                 "assumptions": [], "outOfScope": [], "constraints": [],
 //                 "skills": [], "stopAndAsk": [], "lines": 120,
 //                 "ui": true,                                    // it adds or changes a screen
@@ -305,7 +306,10 @@ export function renderCard(card, { date, tier, status = "draft", source = "plan"
   const crit = (card.criteria ?? [])
     .map((c, i) => `- [ ] A${i + 1}: ${c.text} · check: ${c.check}`)
     .join("\n");
-  const files = (card.files ?? []).map((f) => `- \`${f}\``).join("\n");
+  const made = new Set(card.creates ?? []);
+  const files = (card.files ?? [])
+    .map((f) => `- \`${f}\`${made.has(f) ? " (new)" : ""}`)
+    .join("\n");
   const questions = (card.questions ?? [])
     .map((q) => `- [ ] ${q.text} — Recommended: ${q.recommended ?? "none"}.`)
     .join("\n");

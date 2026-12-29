@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import type { ProcessSpec, RunEvent } from "@arynbht/rachetari-runner";
+import type {
+  ProcessResult,
+  ProcessSpec,
+  RunEvent,
+} from "@arynbht/rachetari-runner";
 
 import {
   createNotifier,
@@ -94,6 +98,72 @@ describe("notifications (refit 4.20)", () => {
     expect(posted).toEqual([
       { url: "https://ntfy.example/topic", body: "which table?" },
     ]);
+  });
+
+  it("says why at the start when no way reaches the owner, and nothing when one does", async () => {
+    const start = (over: {
+      desktop?: Partial<ProcessResult>;
+      push?: () => Promise<{ ok: boolean; status: number }>;
+    }) =>
+      createNotifier({
+        proc: {
+          run: () =>
+            Promise.resolve({
+              code: 0,
+              stdout: "",
+              stderr: "",
+              timedOut: false,
+              ...over.desktop,
+            }),
+        },
+        platform: "linux",
+        env: {},
+        cwd: "/r",
+        ...(over.push
+          ? { pushUrl: "https://ntfy.example/t", fetch: over.push }
+          : {}),
+      }).start(2);
+    const none = { code: 1, stderr: "spawn notify-send ENOENT" };
+    expect(await start({})).toBeUndefined();
+    expect(
+      await start({
+        desktop: none,
+        push: () => Promise.resolve({ ok: true, status: 200 }),
+      }),
+    ).toBeUndefined();
+    expect(await start({ desktop: none })).toBe(
+      "this machine shows no notifications (notify-send: spawn notify-send ENOENT); rachetari.json has no notify.url",
+    );
+    expect(
+      await start({
+        desktop: none,
+        push: () => Promise.resolve({ ok: false, status: 403 }),
+      }),
+    ).toContain("notify.url answered 403");
+    expect(
+      await start({
+        desktop: none,
+        push: () =>
+          Promise.reject(
+            new TypeError("fetch failed", { cause: new Error("ENOTFOUND") }),
+          ),
+      }),
+    ).toContain("sending failed: ENOTFOUND");
+  });
+
+  it("tells a crash or lost data at once, and leaves the rest for the bugs file", () => {
+    const seen = {
+      type: "noticed" as const,
+      cardId: "T-1",
+      by: "builder" as const,
+    };
+    expect(noticeFor({ ...seen, text: "a dead link" })).toBeUndefined();
+    expect(
+      noticeFor({ ...seen, text: "[data loss] a reset", urgent: true }),
+    ).toEqual({
+      title: "Rachetari: T-1 saw a crash or lost data",
+      body: "[data loss] a reset",
+    });
   });
 
   it("pushes nowhere without an https notify.url", () => {

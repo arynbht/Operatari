@@ -15,20 +15,23 @@ export function withStatusDone(text: string): string | undefined {
   return parseCard(done).status === "done" ? done : undefined;
 }
 
+/** What the card's "Parked" section says, without a "none" or the template's own text. */
+export const parkedNotes = (cardText: string): string[] =>
+  parseCard(cardText)
+    .parked.map((l) => l.trim())
+    .filter((l) => l !== "" && !/^(?:\(?none\.?\)?\.?|<.*>)$/i.test(l));
+
 /** The card's "Parked" lines as they go in `BACKLOG.md`: dated, and naming the card. */
 export const parkedLines = (
   cardText: string,
   cardId: string,
   now: number,
 ): string[] =>
-  parseCard(cardText)
-    .parked.map((l) => l.trim())
-    .filter((l) => l !== "" && !/^(?:\(?none\.?\)?\.?|<.*>)$/i.test(l))
-    .map((l) =>
-      /^\d{4}-\d\d-\d\d /.test(l)
-        ? `- ${l}`
-        : `- ${new Date(now).toISOString().slice(0, 10)} ${l} · seen on ${cardId}`,
-    );
+  parkedNotes(cardText).map((l) =>
+    /^\d{4}-\d\d-\d\d /.test(l)
+      ? `- ${l}`
+      : `- ${new Date(now).toISOString().slice(0, 10)} ${l} · seen on ${cardId}`,
+  );
 
 /** `BACKLOG.md` with these lines at the end of "Parked"; undefined when nothing changes. */
 export function withParked(

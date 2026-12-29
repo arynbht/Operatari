@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ruleVerdict, startsVitest, verdict } from "./guard-commands.mjs";
+import { isVitest, ruleVerdict, startsVitest, verdict } from "./guard-commands.mjs";
 
 const idle = () => false;
 const busy = () => true;
@@ -50,6 +50,46 @@ describe("guard-commands: one test run at a time (.claude/rules/test-runs.md)", 
     expect(startsVitest("vitest", ["run"])).toBe(true);
     expect(startsVitest("pnpm", ["lint"])).toBe(false);
     expect(startsVitest("git", ["commit", "-m", "test"])).toBe(false);
+  });
+
+  it("lets a command through that only mentions a test run", () => {
+    for (const cmd of [
+      'git commit -m "fix: it\n\nnpx vitest run: 12 passed"',
+      "git commit -F - <<'EOF'\nfeat: x\n\npnpm test passed\nEOF",
+      "echo 'pnpm test; npx vitest run'",
+      'rg -n "a|vitest run" src',
+    ])
+      expect(ruleVerdict(cmd, busy), cmd).toBe("");
+  });
+
+  it("still sees a test run behind a shell, a pipe or after a heredoc", () => {
+    for (const cmd of [
+      "bash -c 'pnpm test'",
+      'powershell -Command "npx vitest run"',
+      "cd x && npx vitest run a.test.ts | tail -5",
+      "cat > a.txt <<'EOF'\nhello\nEOF\nnpx vitest run",
+      'CI=1 pnpm -s test "a b"',
+    ])
+      expect(ruleVerdict(cmd, busy), cmd).toContain("second test run");
+  });
+
+  it("counts a process as vitest by the program it runs, not by a mention", () => {
+    for (const line of [
+      "node /r/node_modules/.bin/vitest run",
+      "node /r/node_modules/vitest/vitest.mjs run a.test.ts",
+      "node --max-old-space-size=4096 /r/node_modules/vitest/dist/workers/forks.js",
+      "node (vitest 1)",
+      '"C:\\Program Files\\nodejs\\node.exe" "C:\\r\\node_modules\\vitest\\vitest.mjs" run',
+      "/usr/bin/node /r/node_modules/.pnpm/vitest@2.1.9/node_modules/vitest/vitest.mjs run",
+    ])
+      expect(isVitest(line), line).toBe(true);
+    for (const line of [
+      "/bin/bash -c source x && npx vitest run a.test.ts | tail",
+      "claude -p --allowedTools Bash(npx vitest:*) vitest run",
+      "node /usr/lib/node_modules/claude/cli.js -p vitest run",
+      "rg vitest.mjs",
+    ])
+      expect(isVitest(line), line).toBe(false);
   });
 
   it("refuses a test run only while another vitest is running", () => {

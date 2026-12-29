@@ -40,8 +40,11 @@ const headline = (page: Page, name: string) =>
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 
-for (const theme of ["light", "dark"] as const)
-  test(`a run is started, answered and carried on without a terminal (${theme})`, async () => {
+for (const [theme, ends] of [
+  ["light", false],
+  ["dark", true],
+] as const)
+  test(`a run is started, answered and carried on ${ends ? "after it ended" : "while it goes"} (${theme})`, async () => {
     test.setTimeout(120_000);
     w = realRun([
       { id: "T-0001", title: "feat: the export button" },
@@ -89,12 +92,21 @@ for (const theme of ["light", "dark"] as const)
     await expect(
       headline(page, "Is the footer the site's or the page's?"),
     ).toBeVisible({ timeout: 30_000 });
+    const going = page.getByRole("group", { name: "The run" });
+    await expect(going).toContainText("Waiting for your answer on T-0001", {
+      timeout: 30_000,
+    });
+    await shot(page, `start-waiting-${theme}`);
+    expect(await runAxe(page), "waiting").toEqual([]);
+    if (ends) {
+      await button(page, "Stop the run").click();
+      await shot(page, `start-finish-${theme}`);
+      await button(page, "Finish, then stop").click();
+      await expect(going).toContainText("you asked it to", { timeout: 30_000 });
+    }
     await button(page, "Write an answer on T-0001").click();
     await page.getByLabel(/^Your answer/).fill("The site's.");
     await button(page, "Save answer").click();
-    await expect(
-      page.getByRole("group", { name: "The run" }),
-    ).not.toContainText("Started", { timeout: 30_000 });
     await shot(page, `start-answered-${theme}`);
     // The card for the owner came back as a pull request.
     await expect(
@@ -102,11 +114,13 @@ for (const theme of ["light", "dark"] as const)
         name: /T-0003 .*Merge/,
       }),
     ).toBeVisible();
-    await button(page, "Resume the run").first().click();
-    await expect(headline(page, "Carry on with 2 cards?")).toBeVisible();
-    await expect(list).toContainText("carries on with your answer");
-    await shot(page, `start-resume-${theme}`);
-    await button(page, "Start the run").click();
+    if (ends) {
+      await button(page, "Resume the run").first().click();
+      await expect(headline(page, "Carry on with 2 cards?")).toBeVisible();
+      await expect(list).toContainText("carries on with your answer");
+      await shot(page, `start-resume-${theme}`);
+      await button(page, "Start the run").click();
+    }
     await expect(
       page
         .getByRole("region", { name: /^Merged/ })
@@ -125,7 +139,7 @@ test("a run is stopped from the window, and says so at once", async () => {
   await button(page, "Stop the run").click();
   await shot(page, "stop-ask");
   expect(await runAxe(page)).toEqual([]);
-  await button(page, "Stop it").click();
+  await button(page, "Stop it now").click();
   await expect(headline(page, "The run ended with 1 card left.")).toBeVisible();
   await expect(button(page, "Resume the run")).toHaveCount(1);
   await shot(page, "stop-stopped");

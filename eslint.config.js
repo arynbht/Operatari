@@ -38,7 +38,6 @@ const longFunctions = {
   "docs/prototypes/T-0028/shoot.mjs": 250,
   "packages/cli/src/cli.ts": 130,
   "packages/runner/src/loop/recovery.ts": 140,
-  "packages/runner/src/loop/run-loop.ts": 430,
   "packages/runner/src/pipeline/run-card.ts": 270,
   "packages/runtime/src/judge/review.ts": 120,
   "packages/runtime/src/judge/tier2.ts": 120,

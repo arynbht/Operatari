@@ -189,7 +189,7 @@ export async function invokeAgent(o: InvokeOptions): Promise<AgentResult> {
       tokens: zero,
       turns: 0,
       durationMs,
-      error: `no answer in ${Math.round(o.timeoutMs / 1000)}s`,
+      error: `no answer in ${Math.round(o.timeoutMs / 1000)}s (rachetari.json agentMinutes sets the limit)`,
     };
   return parseClaudeResult(o.role, r.stdout, r.stderr, r.code, durationMs);
 }

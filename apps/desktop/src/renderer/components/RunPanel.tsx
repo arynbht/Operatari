@@ -9,10 +9,11 @@ import type { RunCard, RunStep, RunView } from "../../shared/run";
 // is never shown as going once it has said nothing for too long.
 
 /**
- * An agent's time limit is 30 minutes and a check's 20: a run that has said
- * nothing for longer than either has probably stopped.
+ * An agent's time limit is 30 minutes, unless the repo sets its own, and a check's 20: a
+ * run that has said nothing for longer than either has probably stopped.
  */
-const QUIET_MS = 35 * 60_000;
+const quietAfter = (agentMinutes = 30) =>
+  (Math.max(30, agentMinutes) + 5) * 60_000;
 
 const STEP_TONE: Record<RunStep, string> = {
   waiting: "text-muted-foreground",
@@ -60,7 +61,7 @@ export function quietSince(run: RunCard, now: number): string | null {
   const heard = run.last?.at ?? null;
   if (heard === null || !ACTIVE.includes(run.step)) return null;
   const ms = now - Date.parse(heard);
-  return ms > QUIET_MS ? span(ms) : null;
+  return ms > quietAfter(run.agentMinutes) ? span(ms) : null;
 }
 
 /** The run itself in a sentence or two, under Now's Running column. */
@@ -76,8 +77,11 @@ export function RunLine({
 }) {
   const heard = run.lastEventAt ?? run.startedAt;
   const running = run.status === "running";
+  const waiting = running ? (run.waitingFor ?? []) : [];
   const quiet =
-    running && (heard === null || now - Date.parse(heard) > QUIET_MS);
+    running &&
+    waiting.length === 0 &&
+    (heard === null || now - Date.parse(heard) > quietAfter(run.agentMinutes));
   const said = [
     running && run.startedAt && `Started ${ago(run.startedAt, now)}`,
     !running && `${run.status}${heard ? ` ${ago(heard, now)}` : ""}`,
@@ -92,6 +96,12 @@ export function RunLine({
     >
       <p className="first-letter:uppercase">{said.join(", ")}</p>
       {!running && run.stopReason && <p>It stopped: {run.stopReason}.</p>}
+      {waiting.length > 0 && (
+        <p className="text-need">
+          Waiting for your answer on {waiting.join(", ")}. It carries on by
+          itself, and uses no agent until then.
+        </p>
+      )}
       {quiet && (
         <p className="text-need">
           No word{heard ? ` for ${span(now - Date.parse(heard))}` : ""}, so it

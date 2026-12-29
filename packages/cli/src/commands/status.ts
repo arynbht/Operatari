@@ -67,6 +67,7 @@ export function statusText(
     crashed === undefined
       ? state.status
       : `crashed (its runner, pid ${crashed}, is gone; pick it up with rachetari run --resume --go)`;
+  const waiting = crashed === undefined ? state.waitingFor : undefined;
   const head = `run ${state.runId}: ${status}${state.stopReason ? ` (${state.stopReason})` : ""}, started ${mins} min ago, ${state.usage.cards} delivered, ${state.usage.reviewableLines} lines`;
   const last = lastEvents(eventsText, state.runId);
   const rows = state.cards.map((c) => {
@@ -79,7 +80,12 @@ export function statusText(
       : "";
     return `  ${id.padEnd(8)} ${c.card.gate.padEnd(9)} ${outcomeText(c)}${cost}${tail}`;
   });
-  return `${[head, ...rows].join("\n")}\n`;
+  const needs = waiting?.length
+    ? [
+        `waiting for your answer: ${waiting.join(", ")} (.rachetari/questions.md)`,
+      ]
+    : [];
+  return `${[head, ...needs, ...rows].join("\n")}\n`;
 }
 
 /** `rachetari status [path] [--watch]`. With --watch, redraws on change until the run ends. */

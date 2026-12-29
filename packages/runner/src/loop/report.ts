@@ -153,7 +153,7 @@ export function renderQuestions(
   const head = `# Questions from run ${state.runId}\n\n${lead}${
     entries.length === 0
       ? ""
-      : ` Answer under each. \`rachetari run --resume\` reads the answers to a builder-question and runs the cards it unblocks; settle the other kinds in the card or its branch.`
+      : ` Answer under each. A run that is still going reads the answer to a builder-question about a minute after you stop typing; after it has ended, \`rachetari run --resume\` does. Settle the other kinds in the card, then \`rachetari add <id> --go\` tries it again, or finish it on its branch.`
   }`;
   // Owner decision 2026-12-21 (PR #128, Q1): a stash of the main checkout is kept, and
   // listed here so it is seen on return.

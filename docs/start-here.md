@@ -59,14 +59,22 @@ Merge that branch into `develop`, and push `develop`.
    cards for the next run only when the open pull requests reach your `reviewBudget`, and
    it stops when three cards in a row fail.
 5. Come back to what needs you, on Now or with `rachetari status`:
-   - **a question**: answer it on Now, then **Resume the run**. In a terminal, write after
-     `Answer:` in `.rachetari/questions.md`, then `rachetari run --resume --go`;
+   - **a question**: answer it on Now, or after `Answer:` in `.rachetari/questions.md`. A
+     run that is still going carries on by itself: it stays open for the answer, and uses no
+     agent while it waits. One that has ended needs **Resume the run**, or
+     `rachetari run --resume --go`;
    - **a pull request**: read it and merge it yourself, with any of GitHub's merge
      buttons. If it says to merge another one first, do that. Until then a new run
      leaves that card alone;
    - **a held card**: Now says why. If only the push or the pull request failed, fix that
      and resume: nothing is built twice.
-6. `rachetari clean` lists the branches and folders that finished work left behind;
+6. While a run is going, from another terminal:
+   - `rachetari add T-0050` shows when a new approved card would start and what it would
+     delay; `--go` adds it after the cards the run has, `--now --go` before the ones that
+     wait. On a held card you have fixed, it tries that card again;
+   - `rachetari finish`, or **Stop the run** then **Finish, then stop**, ends the run once
+     the cards it is on have finished. Resuming takes up the rest.
+7. `rachetari clean` lists the branches and folders that finished work left behind;
    `--go` deletes them.
 
 For one small change without a plan: `rachetari fast "fix the typo in the footer" --go`.
@@ -78,6 +86,8 @@ For one small change without a plan: `rachetari fast "fix the typo in the footer
 - To see everything before it lands, set `"deliver": "pr"` in `rachetari.json`: every card
   opens a pull request. Take it out when you trust it.
 - `"budget": { "cardUsd": 3 }` in `rachetari.json` stops a card that costs more than that.
+- `"agentMinutes": 45` in `rachetari.json` gives each agent that long, instead of 30 minutes.
+  One that runs out of time is followed by one that carries on from its work.
 
 ## Before you launch
 

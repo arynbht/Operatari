@@ -30,7 +30,7 @@ function heldTodo(id: string, reason: string): string {
   const again = `run it again with \`rachetari run --cards ${id} --go\``;
   switch (reason) {
     case "builder-question":
-      return `Answer it on Now, or after "Answer:" under ${id} in .rachetari/questions.md. It carries on when you run \`rachetari run --resume --go\`.`;
+      return `Answer it on Now, or after "Answer:" under ${id} in .rachetari/questions.md. A run that is still going carries on by itself; otherwise run \`rachetari run --resume --go\`.`;
     case "out-of-scope":
       return `Add those files to "Files in scope" in the card if they belong to it, or give them a card of their own, then ${again}.`;
     case "stop-and-ask":
@@ -86,7 +86,7 @@ export function runNeeds(snapshot: KitSnapshot): NeedsYouItem[] {
     if (!card.held || card.held.reason === "parent-held") return [];
     const { reason, detail } = card.held;
     const answered = Boolean(card.answer);
-    // The run reads answers when it's resumed, so until it ends there's nothing to do.
+    // The run takes the answer by itself, so there is nothing left to do.
     if (answered && run.status === "running") return [];
     return [
       {

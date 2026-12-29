@@ -95,6 +95,26 @@ describe("retryInfra", () => {
     expect(log).toEqual(["drop work", "rebuild"]);
   });
 
+  const late = (role: "builder" | "reviewer") =>
+    result(
+      { kind: "stopped", reason: "timeout", detail: "x" },
+      { agents: [{ role, costUsd: 0 } as never] },
+    );
+
+  it("carries on from the work of a builder that ran out of time, dropping none of it", async () => {
+    const { c, log } = ctx();
+    const cs = card();
+    await retryInfra(c, cs, late("builder"));
+    expect(log).toEqual(["recover", "rebuild"]);
+    expect(cs.carryOn).toBe(true);
+  });
+
+  it("reviews again when the reviewer ran out of time", async () => {
+    const { c, log } = ctx();
+    await retryInfra(c, card(), late("reviewer"));
+    expect(log).toEqual(["judge"]);
+  });
+
   it("rebuilds after other infrastructure trouble", async () => {
     const { c, log } = ctx();
     await retryInfra(c, card(), result(held("worktree-failed")));

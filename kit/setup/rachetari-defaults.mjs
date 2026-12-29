@@ -7,7 +7,7 @@
 export const FORMAT_VERSION = 1;
 
 /** The kit version written into rachetari.json's `kit` marker. */
-export const KIT_VERSION = "0.2.0";
+export const KIT_VERSION = "0.3.0";
 
 /** The `--budget` option's short names and the reviewBudget key each sets. */
 export const BUDGET_OPTION_KEYS = { lines: "linesPerRun", cards: "cardsPerRun", minutes: "minutesPerDay" };
@@ -127,6 +127,26 @@ GENERATIONS.push({
     },
   },
   roles: clone(previous.roles),
+});
+
+// Kit 0.3.0 (DECISIONS.md D-30): a plan steers every card, so the medium level plans on
+// Opus; `builderHard` builds the cards where a mistake costs most; `narrator` writes the
+// sentence on a card.
+const second = GENERATIONS.at(-1);
+const narrator = { model: "haiku", effort: "low" };
+const opus = { model: "opus", effort: "high" };
+GENERATIONS.push({
+  kit: "0.3.0",
+  values: clone(second.values),
+  roles: {
+    large: { ...clone(second.roles.large), builderHard: opus, narrator },
+    medium: { ...clone(second.roles.medium), planner: opus, builderHard: opus, narrator },
+    small: {
+      ...clone(second.roles.small),
+      builderHard: { model: "sonnet", effort: "high" },
+      narrator,
+    },
+  },
 });
 
 /** The current defaults in full, with roles taken from the given budget level. */

@@ -2,6 +2,7 @@ import { join } from "node:path";
 
 import type { Outcome, RunEvent, TokenUsage } from "../pipeline/types.js";
 import { createBugList } from "./bugs.js";
+import { createLive } from "./live.js";
 import type { CardState, StateStore } from "./types.js";
 
 /**
@@ -22,7 +23,7 @@ export interface RunRecords {
 
 interface Tally {
   start?: number;
-  agents: Record<string, { usd: number; tokens: TokenUsage }>;
+  agents: Record<string, { usd: number; tokens: TokenUsage; model?: string }>;
   checks: string[];
   verdict?: "pass" | "block";
 }
@@ -67,6 +68,7 @@ export function createRecords(o: {
 }): RunRecords {
   const paths = recordPaths(o.repoPath);
   const bugs = createBugList(o);
+  const live = createLive(o);
   const tallies = new Map<string, Tally>();
   let queue: Promise<void> = Promise.resolve();
   const iso = (t: number) => new Date(t).toISOString();
@@ -88,14 +90,18 @@ export function createRecords(o: {
 
   return {
     event(e) {
+      live.event(e);
+      if (e.type === "agent-doing") return;
       bugs.event(e);
       append(paths.events, { t: iso(o.now()), run: o.runId, ...e });
-      if (!("cardId" in e)) return;
+      if (!("cardId" in e) || e.cardId === undefined) return;
       const t = tally(e.cardId);
       if (e.type === "card-started") t.start ??= o.now();
-      if (e.type === "agent-finished") {
-        const was = t.agents[e.role];
-        t.agents[e.role] = {
+      if (e.type === "agent-finished" || e.type === "said") {
+        const role = e.type === "said" ? "narrator" : e.role;
+        const was = t.agents[role];
+        t.agents[role] = {
+          ...(e.model ? { model: e.model } : {}),
           usd: (was?.usd ?? 0) + e.costUsd,
           tokens: addTokens(was?.tokens, e.tokens),
         };
@@ -120,9 +126,9 @@ export function createRecords(o: {
         mine: null,
         cost_usd: cs.costUsd ?? (agentSum || null),
         agents: Object.fromEntries(
-          Object.entries(t.agents).map(([role, { usd, tokens }]) => [
+          Object.entries(t.agents).map(([role, { usd, tokens, model }]) => [
             role,
-            { cost_usd: usd, usage: usageOf(tokens) },
+            { cost_usd: usd, usage: usageOf(tokens), model: model ?? null },
           ]),
         ),
         files: null,
@@ -131,6 +137,7 @@ export function createRecords(o: {
         ci_minutes: null,
         checks: t.checks,
         fix_rounds: cs.fixRounds ?? 0,
+        helped: cs.helped ?? false,
         verdict: t.verdict ?? null,
         outcome: cs.outcome?.kind ?? null,
         run: o.runId,
@@ -138,7 +145,7 @@ export function createRecords(o: {
       });
     },
     flush: async () => {
-      await Promise.all([queue, bugs.flush()]);
+      await Promise.all([queue, bugs.flush(), live.flush()]);
     },
   };
 }

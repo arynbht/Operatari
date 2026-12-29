@@ -19,6 +19,8 @@ export type RunStep = z.infer<typeof RunStep>;
 /** One thing that happened to a card, for its story on Now. */
 export const RunMoment = z.object({
   text: z.string(),
+  /** On a `now` moment, what the agent is doing in it: "editing contact.tsx". */
+  doing: z.string().optional(),
   at: z.string().nullable(),
   /** `now` is what's happening; `bad` sent the card back or stopped it. */
   mark: z.enum(["ok", "bad", "now"]),
@@ -50,6 +52,8 @@ export const RunCard = z.object({
   answer: z.string().nullable().optional(),
   /** Minutes one agent may take, when the repo sets its own limit. */
   agentMinutes: z.number().optional(),
+  /** What its last agent reported, in one plain sentence. */
+  said: z.string().optional(),
   /** What has happened to it, oldest first. The reader always sets it. */
   story: z.array(RunMoment).optional(),
 });

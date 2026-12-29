@@ -2,6 +2,8 @@
 name: plan
 description: Turn a day document (days/<date>.md) into one plan page of sized cards for one approval, starting from a floorplan map of the repo when there is one. Use when the user types /plan.
 disable-model-invocation: true
+model: opus
+effort: high
 ---
 
 Plan the day. Do not edit code and do not start any card.

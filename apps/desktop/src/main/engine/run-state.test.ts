@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { kitFixture, type KitFixture } from "../../../test/kit-fixture";
 import {
   eventLine,
+  liveJson,
   planCards,
   runJson,
   type RunCardSpec,
@@ -212,6 +213,30 @@ describe("a run in progress", { timeout: 30_000 }, () => {
 });
 
 describe("the watcher during a run", { timeout: 30_000 }, () => {
+  it("says what a card's agent is doing now, and what the last one reported", async () => {
+    const run = runJson([card("T-0201", { state: "running", step: "run" })]);
+    writeRun(fx.repo, {
+      live: liveJson("T-0201", "Editing contact.tsx", at(4)),
+    });
+    const events =
+      eventLine(at(1), "card-started", "T-0201") +
+      eventLine(at(2), "said", "T-0201", {
+        text: "The form is built, but one test fails.",
+      }) +
+      eventLine(at(3), "agent-started", "T-0201", { role: "builder" });
+    const read = async (json: string) =>
+      (await kit(json, events)).run?.cards[0];
+    const going = await read(run);
+    expect(going?.said).toBe("The form is built, but one test fails.");
+    expect(going?.story?.at(-1)?.doing).toBe("editing contact.tsx");
+    expect(going?.last).toEqual({ at: at(4), text: "Editing contact.tsx" });
+
+    // Left behind by a run that ended, it is not news.
+    const ended = await read(run.replace('"running","us', '"stopped","us'));
+    expect(ended?.last?.text).not.toContain("contact.tsx");
+    writeRun(fx.repo, { live: null });
+  });
+
   it("tells a new event without a full read of the repo", async () => {
     const start = eventLine(at(1), "card-started", "T-0201");
     writeRun(fx.repo, {

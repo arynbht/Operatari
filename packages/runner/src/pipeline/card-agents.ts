@@ -1,8 +1,11 @@
 import { DEFAULT_ROLE_MODELS, invokeAgent } from "./agent.js";
+import { hardBuilder } from "./builder-model.js";
 import { stoppedLine } from "./diff-hold.js";
+import { tellDoing } from "./doing.js";
 import { emitSafely } from "./emit.js";
 import { withFloor } from "./floor.js";
 import { held } from "./hold-class.js";
+import { narrate } from "./narrate.js";
 import type { cardHelp } from "./skills.js";
 import type {
   AgentResult,
@@ -52,6 +55,9 @@ function outcomeOfAgent(
   return held("builder-failed", detail);
 }
 
+const modelOf = (input: CardRunInput, role: Role, sized?: RoleModel) =>
+  input.config.models?.roles?.[role] ?? sized ?? DEFAULT_ROLE_MODELS[role];
+
 /** Starts the card's agents, one at a time, and keeps what each came to. */
 export function createCardAgents(
   deps: PipelineDeps,
@@ -73,13 +79,19 @@ export function createCardAgents(
     sized?: RoleModel,
     over?: AgentOver,
   ): Promise<AgentResult> => {
-    const roleModel =
-      input.config.models?.roles?.[role] ?? sized ?? DEFAULT_ROLE_MODELS[role];
-    const { skills } = await help.read();
+    const { skills, redesign } = await help.read();
+    const triesSoFar = agents.filter((a) => a.role === "builder").length;
+    const hard =
+      role === "builder"
+        ? hardBuilder(input, { redesign, triesSoFar })
+        : undefined;
+    const roleModel = hard ?? modelOf(input, role, sized);
     emitSafely(deps.emit, {
       type: "agent-started",
       cardId: input.cardId,
       role,
+      model: roleModel.model,
+      effort: roleModel.effort,
       ...(skills.length > 0 && !over ? help.record() : {}),
     });
     const r = await invokeAgent({
@@ -103,6 +115,7 @@ export function createCardAgents(
       commands: input.config.commands,
       now: deps.now,
       proc: deps.proc,
+      onStdout: tellDoing(deps.emit, input.cardId, role),
     });
     agents.push(r);
     emitSafely(deps.emit, {
@@ -114,7 +127,13 @@ export function createCardAgents(
       tokens: r.tokens,
       turns: r.turns,
       durationMs: r.durationMs,
+      ...(r.model ? { model: r.model } : {}),
     });
+    // The card goes on: the sentence is for the board, and nothing waits for it.
+    if (r.kind === "ok" && !over) {
+      const saying = narrate(deps, input, r);
+      deps.aside?.(saying);
+    }
     return r;
   };
   const agentStop = (r: AgentResult): Outcome | undefined =>

@@ -8,6 +8,7 @@ import type {
   OwnerAnswer,
   PipelineDeps,
   RunEvent,
+  StepInKind,
 } from "../pipeline/types.js";
 import type {
   CardValidator,
@@ -79,6 +80,8 @@ export interface CardState {
   afterOthers?: true;
   /** Pipeline retries after infrastructure trouble (at most one; preflight recovers once on its own). */
   retries?: number;
+  /** Someone had to step in before it finished (how-it-went.ts). */
+  helped?: true;
   /** What the loop did to recover from infrastructure trouble, in order. */
   recovered?: string[];
   /** Processes the card left running, and what the sweep found. */
@@ -95,6 +98,12 @@ export interface FullCheckState {
   /** The commit it last passed on in this run. */
   passed?: string;
   last?: { ok: boolean; sha: string; minutes: number; tail: string };
+}
+
+/** A time someone had to act for the run to go on; `cardId` when it was about one card. */
+export interface StepIn {
+  how: StepInKind;
+  cardId?: string;
 }
 
 /** The content of `.rachetari/run.json`. Up to `lanes` cards are `running` at once. */
@@ -124,6 +133,12 @@ export interface RunState {
   agentMinutes?: number;
   /** The full check on the merged code, when the repo has one. */
   fullCheck?: FullCheckState;
+  /** Each time someone had to step in, for judging how alone the run could be left. */
+  steppedIn?: Array<StepIn & { at: number }>;
+  /** What each model ran and cost. */
+  models?: Record<string, { runs: number; usd: number }>;
+  /** Time spent working, over every session of the run, without waiting for the owner. */
+  workedMs?: number;
   /** Stash entries the runner made of a dirty main checkout; listed for the owner. */
   stashes?: string[];
 }

@@ -405,3 +405,22 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
 - **Left out:** the online shell, more than three cards at once, cards that share a file
   side by side, a narrower second review, and the desktop's card parser.
 - **Reverse:** drop rule 9 and the `pushbackMissing` calls in `plan.mjs`.
+
+## D-30 · owner, 2026-12-29 · Which model does what, and numbers to judge a run by
+
+- **Question:** not every agent needs Opus, and nothing recorded which one ran.
+- **Chose:** the recommendations of the 2026-12-29 plan, before the next project. The owner:
+  "I would like to take your recommendations and roll them into the rachetari system before
+  we start the portfolio overhaul", and earlier "The operator can answer reversible
+  questions fir me."
+- **Models:** planning on Opus; building on Sonnet, but on Opus for a redesign, sign-in,
+  personal data, a migration, or a third try (`models.roles.builderHard`); Haiku only words
+  an agent's report on the card (`models.roles.narrator`).
+- **Not changed yet:** reviews of up to 300 lines and repeat reviews stay on Opus. Sonnet
+  takes them only if a replay of about 30 old reviews misses at most 1 of the 16 that
+  blocked.
+- **The operator is not built yet.** Its order stands: the next project's run records each
+  time someone steps in, and the operator is built from that list.
+- **Numbers:** a run's report opens with how many cards finished with nobody stepping in,
+  how often someone did, the working time and the cost of each model.
+- **Reverse:** remove `builderHard` and `narrator` from `rachetari.json`.

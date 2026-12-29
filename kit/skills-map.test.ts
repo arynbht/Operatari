@@ -31,10 +31,20 @@ const WITH_SCRIPTS = [
   "docs/native-writing",
 ];
 /** Skills whose links to the parts we left out are dead; each says so under its frontmatter. */
-const TRIMMED = ["accessibility/accessibility-engineering", "ui/hallmark", "ui/impeccable", "ui/taste"];
+const TRIMMED = [
+  "accessibility/accessibility-engineering",
+  "development/error-handling",
+  "performance/react-best-practices",
+  "ui/hallmark",
+  "ui/impeccable",
+  "ui/taste",
+];
 
 /** Upstream links to a sibling skill that isn't in the library. */
-const KNOWN_DEAD = ["ui/emil-design-eng/SKILL.md -> ../choreograph/SKILL.md"];
+const KNOWN_DEAD = [
+  "ui/emil-design-eng/SKILL.md -> ../choreograph/SKILL.md",
+  "product/copywriting/references/ai-tells.md -> references/ai-writing-detection.md",
+];
 
 describe("skills/map.json", () => {
   it("names folders that hold a SKILL.md, with a reason and a way to match", () => {

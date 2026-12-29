@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import type { CardRunInput, GitResult } from "@arynbht/rachetari-runner";
+import {
+  bugsPath,
+  type CardRunInput,
+  type GitResult,
+} from "@arynbht/rachetari-runner";
 
 import { parseCard, validateCard } from "@arynbht/rachetari-card";
 
@@ -729,6 +733,10 @@ describe("rachetari run notifies (refit 4.20)", () => {
     const seen: string[] = [];
     let flushed = false;
     t.env.notifier = {
+      start: (cards) => {
+        seen.push(`start ${cards}`);
+        return Promise.resolve(undefined);
+      },
       event: (e) => seen.push(e.type),
       flush: () => {
         flushed = true;
@@ -736,7 +744,34 @@ describe("rachetari run notifies (refit 4.20)", () => {
       },
     };
     expect(await t.run({ go: true })).toBe(0);
+    expect(seen[0]).toMatch(/^start \d/);
     expect(seen).toContain("run-stopped");
     expect(flushed).toBe(true);
+    expect(text(t.err)).not.toContain("WARNING");
+  });
+
+  it("warns, and still runs, when no notice can reach the owner", async () => {
+    const t = setup();
+    t.env.notifier = {
+      start: () => Promise.resolve("rachetari.json has no notify.url"),
+      event: () => undefined,
+      flush: () => Promise.resolve(),
+    };
+    expect(await t.run({ go: true })).toBe(0);
+    expect(text(t.err)).toContain(
+      "WARNING: no notice can reach you: rachetari.json has no notify.url",
+    );
+  });
+
+  it("ends with what the agents noticed and the owner has not decided on", async () => {
+    const t = setup();
+    await t.env.store.writeAtomic(
+      bugsPath(REPO),
+      "- [T-1, builder, 2026-12-27] a dead link\n  Decision:\n- [T-1, reviewer, 2026-12-27] a stale comment\n  Decision: drop\n",
+    );
+    expect(await t.run({ go: true })).toBe(0);
+    expect(text(t.out)).toContain("for you to decide (1)");
+    expect(text(t.out)).toContain("a dead link");
+    expect(text(t.out)).not.toContain("a stale comment");
   });
 });

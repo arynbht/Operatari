@@ -1,5 +1,5 @@
 // The runner's run.json and events.ndjson as the Now and Tasks tabs show them.
-import { rmSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -244,6 +244,30 @@ describe("the watcher during a run", { timeout: 30_000 }, () => {
     expect(last()?.run?.cards[0]?.step).toBe("review");
     expect(seen).toHaveLength(told);
     await watcher.stop();
+  });
+});
+
+describe("what the agents noticed", { timeout: 30_000 }, () => {
+  it("counts what the owner has not decided on, and tells a crash in the card's story", async () => {
+    const path = join(fx.repo, ".rachetari/bugs.md");
+    const seen = (text: string, decision = "") =>
+      `- [T-0201, builder, 2026-12-27] ${text}\n  Decision:${decision}\n`;
+    writeFileSync(path, seen("a") + seen("b", " drop") + seen("c"));
+    const s = await kit(
+      runJson([card("T-0201", { state: "running", step: "run" })]),
+      eventLine(at(0), "card-started", "T-0201") +
+        eventLine(at(1), "noticed", "T-0201", { text: "a dead link" }) +
+        eventLine(at(2), "noticed", "T-0201", {
+          text: "[crash] an empty list",
+          urgent: true,
+        }),
+    );
+    rmSync(path);
+    const { run } = now(s);
+    expect(run?.undecided).toBe(2);
+    const story = run?.cards[0]?.story.map((m) => m.text) ?? [];
+    expect(story).toContain("A crash or lost data: [crash] an empty list");
+    expect(story.join()).not.toContain("a dead link");
   });
 });
 

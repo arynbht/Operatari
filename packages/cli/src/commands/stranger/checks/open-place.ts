@@ -1,4 +1,4 @@
-import { isOk } from "../answers.js";
+import { isNoAnswer, isOk } from "../answers.js";
 import type { Answer, Visitor } from "../client.js";
 import { brokeIn, held, notTried, type Outcome, unproven } from "../outcome.js";
 
@@ -23,6 +23,11 @@ export async function tryPlace(place: Place): Promise<Outcome> {
   const shown = isOk(answer) ? place.shown(answer) : undefined;
   if (shown) return brokeIn(`Anyone can ${place.open}.`, answer.repeat);
   if (answer.status === 404) return notTried(`there is no ${place.name}.`);
+  if (isNoAnswer(answer))
+    return unproven(
+      `The ${place.name} gave no answer (${answer.status}): the database is busy or down, which is not the same as refusing. Run this again.`,
+      answer.repeat,
+    );
   if (place.refused(answer))
     return held(`The ${place.name} refused a stranger (${answer.status}).`);
   if (shown === undefined)

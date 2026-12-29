@@ -3,104 +3,59 @@
 The present state of Rachetari, for whoever picks up next on any machine. Rewrite it;
 don't append. History lives in git and `DECISIONS.md`. See `docs/pstack-lessons.md` §1.
 
-Last written: 2026-12-26, cloud session, branch `claude/skills-used`.
+Last written: 2026-12-27, cloud session, branch `claude/records-and-small-fixes`.
 
 ## Capsule
 
-- One draft pull request, `claude/all-together` into `develop`, holds everything since
-  #144. It contains #145, #146 and #147, so merging it with a merge commit closes them too.
-- New in it, on top of those three:
-  - A run carries on through the whole approved plan. It stops after three failures in a
-    row. Finished cards are reviewed one by one (`review: "per-card"` is the default).
-  - Approved cards on a risk path are built and left as pull requests (D-27). A card that
-    changes what steers the agents (`.claude/`, `CLAUDE.md`, `rachetari.json`) is refused.
-  - A card that needs an unmerged card is built on it, and its PR says which to merge first.
-  - `/plan` offers looks before screens are built, and refuses a bare "go" until one is
-    picked. `/setup` adds 14 website lines when it finds a site.
-  - `node install.mjs` installs or updates a machine.
-  - A card's parked notes reach `BACKLOG.md`. The backlog is sorted, from 260 lines to 5.
-- Tried on a private copy of a real project: a 53-item document became 25 cards in 9
-  minutes; one run built them in 29 minutes for $16.78. 16 merged, and together they pass
-  that project's 385 tests. Two stopped with a question, two waited behind one of them, and
-  five were risky cards, which that version still refused.
-- Then the new version on three cards of the same project: two risky ones and one that
-  needs one of them. All three were built, reviewed and left as pull requests, in 6.5
-  minutes for $2.32, with a stand-in for GitHub.
-- Checks: vitest 1236 passed, 3 skipped; the shell's 92 tests in the real app on Linux; types, lint, format
-  and boundaries clean.
-- Three draft PRs on top of it, which merge with each other in any order (combined: 1280
-  tests pass): `claude/monorepo-links` (#149, a card in a workspace is checked against its
-  own packages), `claude/stranger-wider` (#150, Firebase, and limits on codes, sign-up and
-  messages) and `claude/looks-tried` (what the trial below turned up).
-- The looks and website steps, tried with a real agent on a small made-up site: `/setup`
-  added its 14 website lines; `/plan` drew three different looks, refused a bare "go", and
-  wrote the picked one into `DESIGN.md`; three cards were built to it and merged in 188
-  seconds for $1.47. Found and fixed: the installer left out the design skills, the CI file
-  failed with no lockfile, and `/plan` wrote screenshot checks no builder can run.
-- `claude/skills-used`, on top of `claude/looks-tried`: every card gets the skills of its
-  discipline, and a redesign that is a recolor is refused (D-28). On the 25 cards of the
-  earlier trial it names a fitting skill on all of them; before, 2 had one.
-  - Tried on the same small site: "full design overhaul" and a booking form. Three looks
-    that share 9 to 14% with the old page once colours are out; the home page, both teacher
-    pages and the 404 rebuilt to the picked one; the form kept out all bad input tried, and
-    was filled in and sent by keyboard. axe finds nothing on any page.
-  - The run first refused the second redesign card wrongly: the first had already replaced
-    the shared stylesheet. A redesign is now measured from the look its card was approved
-    against, and that card then merged on a second run.
-  - Checks: vitest 1331 passed, 3 skipped; types, lint, format and boundaries clean.
-- UNTESTED: Windows for all of it; the scans on real GitHub; the stranger test on a real
-  public site or a real Firebase project; a risky or stacked card on GitHub itself.
+- The first full run on a real project is done: 46 of 48 cards merged, in 446 minutes with
+  18 restarts. Only 16 of the 39 cards meant to merge by themselves would have finished
+  with nobody there. D-29 records what that changed.
+- The answer is 14 cards in five draft pull requests, one on top of the other. All are
+  built and wait for the owner. Merge them in order: #154 to #158, with "Create a merge commit".
+- The last one was tried with real agents on a small made-up project, with all five
+  together; its pull request says what that showed.
+- UNTESTED: Windows for all five; CI on GitHub (it runs once a pull request is marked
+  ready); the picture comparison inside a whole run; `/card bugs` with a real agent; a
+  notice through a real ntfy topic.
 
 ## Threads
 
-- [open PRs] The five above. #145 to #147 stay open for reading.
-- [waiting on owner] Packaging: Electron and Playwright out of the root install, a
-  published `rachetari` command, one card store, the judge on `claude -p`.
-- [waiting on owner] 34 merged branches on origin to delete: this session may not (HTTP
-  403). `rachetari clean` finds the 17 that aren't `refit/*`, which it protects.
-- [queued] Two items (once #149 and #150 are in) in `BACKLOG.md`, "Next up".
+- [open PR #153] The installer says when an old `kit-skills` folder is in the way.
+- [open PR #154] The no-bullshit rule: `CLAUDE.md` 9, and no plan without its pushback.
+- [open PR #155] Fewer questions in a run. On #154.
+- [open PR #156] No more restarts: answers and cards are taken while a run goes. On #155.
+- [open PR #157] The full check on the merged code; screens against the drawing. On #156.
+- [open PR #158] The bugs file, fuller records, notices and
+  pull requests from the cloud, two parked bugs. On #157.
+- [planned, not started] The real test: the owner's next document, run with nobody there.
 
 ## Owner's open calls
 
-- Add `staging` to the ruleset that blocks deleting and force-pushing.
-- In GitHub settings, allow only merge commits for PRs into `staging` and `main`, so
-  promotions stop conflicting. PRs into `develop` can use any merge button.
-- Defaults taken until you say otherwise:
-  - A migration counts as approved when it is in the card's Files in scope.
-  - /plan tiers a migration card `needs-you`.
-  - SCOPE.md says a risk-path card "never merges unattended" (it was "never runs").
-  - A failing `commands.setup` step (Docker down) gets a builder fix round.
-  - /done uses `commands.tests` as is, which may be the full suite.
-  - A machine never measured by `/setup` builds up to three cards at once, two under 4 GB
-    of free RAM.
-  - A delivered card's file is set to `status: done` on its own branch.
+- Merge the five, then run `node install.mjs` in the checkout and `/setup` in each project
+  that should get the new role files.
+- Which document is the real test? At least 75% of its cards should finish with no
+  restart; the first run would have managed 41%. If it misses, look at why before adding
+  anything.
+- Packaging: Electron and Playwright out of the root install, a published `rachetari`
+  command, one card store, the judge on `claude -p`.
+- In GitHub settings: add `staging` to the ruleset that blocks deleting and force-pushing,
+  and allow only merge commits into `staging` and `main`.
 
 ## Owner's rulings this session, word for word
 
-- "All I ask for is an appropriate UI developed through the Impeccable, Taste, and Emil
-  Kowalski skill for the shell so it doesn't look so bland, if possible"
-- "for screenshots, make it optional on setup if the user wants that, since taking ss
-  takes up a lot of time, but still build it in"
-- "is health absorbing the various disciplines (ui, security, cicd) lists that were
-  previously present? I don't want to lose those since they keep a constant reminder of
-  all the checks that need to be present and remembered to prevent something terrible from
-  happening"
-- "Work on testing, improving, and finalizing the rachetari system so I can start,
-  finally, after 2 months, use it on actual projects"
+- "add in a "no bullshit" clause that prevents you from blindly agreeing to something. If
+  it isn't in the best interest of the project, inefficient, or downright wrong, I need
+  claude to let me know so I can adjust the plan and we have good, clean cards to
+  implement."
+- "I approve these changes, and I agree with the recommendations in the 5 open questions."
+- "Instead of creating a card on the spot to fix it right there and then, add it to a file
+  so at the end of the session I can go through and see which ones to fix."
+- "something to shelve: an online version of the shell that I can log into to see the
+  progress you do on the cloud from here"
 - "The goal, ultimately, is that I can give a giant doc of everything I want to do, and the
   Rachetari system just takes it, makes the cards, breaks it down into sections, and then
   gets it done as efficiently and quickly as possible."
-- "Just go through and work on everything you've listed as unbuilt" (the list: risky
-  cards, building on unmerged work, design directions, website checks, easier install,
-  cleanup)
-
-- "Do it, I'd like the skills to be included as a helper for the card building, because a
-  main gripe was on "full design overhauls", instead of using impeccable, taste and emil
-  kowalski, i'd just get a recolor and that irritates me greatly"
-- "I need it applied to every discipline, like the security cards call security skills,
-  accessibility call those skills, etc"
 
 ## Next move
 
-Merge `claude/all-together`, then the four on top of it, then run `node install.mjs` in the checkout. Then give `/plan`
-one real document and start the run.
+Merge #154 to #158 in order. Then give `/plan` the next document, and start the run.

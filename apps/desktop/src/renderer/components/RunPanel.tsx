@@ -64,6 +64,19 @@ export function quietSince(run: RunCard, now: number): string | null {
   return ms > quietAfter(run.agentMinutes) ? span(ms) : null;
 }
 
+/** What the agents left for the owner to decide on, once the run has ended. */
+function Noticed({ count }: { count: number }) {
+  if (count === 0) return null;
+  const one = count === 1;
+  return (
+    <p>
+      The agents noticed {count} {one ? "thing" : "things"} and left{" "}
+      {one ? "it" : "them"} alone. Write fix, keep or drop after{" "}
+      {one ? "it" : "each"} in .rachetari/bugs.md, then run /card bugs.
+    </p>
+  );
+}
+
 /** The run itself in a sentence or two, under Now's Running column. */
 export function RunLine({
   run,
@@ -108,6 +121,7 @@ export function RunLine({
           {run.broken.join(", ")}. The run report says what failed.
         </p>
       )}
+      {!running && <Noticed count={run.undecided ?? 0} />}
       {quiet && (
         <p className="text-need">
           No word{heard ? ` for ${span(now - Date.parse(heard))}` : ""}, so it

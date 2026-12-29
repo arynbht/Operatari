@@ -1,6 +1,7 @@
 import { join } from "node:path";
 
 import {
+  bugsPath,
   cardPackageValidator,
   type CardRunInput,
   describeChecks,
@@ -28,7 +29,7 @@ import {
   type StateStore,
 } from "@arynbht/rachetari-runner";
 import { repoDir } from "../repo-dir.js";
-import type { Notifier } from "./notify.js";
+import { type Notifier, unreachableLine } from "./notify.js";
 import { type CleanEnv, sweepMergedCards } from "./clean.js";
 import { missingRoles, roleFileProblems } from "./role-files.js";
 import { takeOver } from "./take-over.js";
@@ -42,6 +43,7 @@ import {
 import { discover, pickNamed, whyNot } from "./pick-cards.js";
 import { Refusal } from "./refusal.js";
 import { missingChecks } from "./missing-checks.js";
+import { bugLines, summaryText } from "./run-summary.js";
 import { isBranchName, loadConfig } from "./run-config.js";
 
 export interface RunFlags {
@@ -94,7 +96,7 @@ export interface RunEnv {
   /** Finds and stops what a card left running; without it, no sweep. */
   procs?: ProcessTable;
   /** Tells the owner when a card holds or asks, and when the run ends (refit 4.20). */
-  notifier?: Pick<Notifier, "event" | "flush">;
+  notifier?: Pick<Notifier, "event" | "flush" | "start">;
   /** Every pull request of the repo, for the sweep of merged cards; without it, no sweep. */
   listPulls?: CleanEnv["listPulls"];
   /** Test seams, passed through to the loop. */
@@ -247,6 +249,8 @@ export function eventLine(e: RunEvent): string {
       return `${e.cardId}: ${e.role} ${e.kind} ($${e.costUsd.toFixed(2)})`;
     case "check-finished":
       return `${e.cardId}: checks ${e.ok ? "pass" : `fail (${e.failed.join(", ")})`}${e.skipped ? ` [skipped: ${e.skipped.join(", ")}]` : ""}`;
+    case "noticed":
+      return `${e.cardId}: ${e.urgent ? "CRASH OR LOST DATA" : "noticed"} (${e.by}): ${e.text.split("\n")[0]}`;
     case "verdict":
       return `${e.cardId}: review ${e.approved ? "approved" : `blocked (${e.blocking})`}`;
     case "merged":
@@ -395,19 +399,6 @@ const decisionsOf = (flags: RunFlags, { state }: SavedRun): string[] => [
 const liveOf = ({ wait }: RunFlags): Pick<LoopInput, "live"> =>
   wait === undefined ? {} : { live: { stayOpen: wait } };
 
-function summaryText(summary: RunSummary, json: boolean | undefined): string {
-  const detail = summary.state.stopDetail;
-  if (json)
-    return `${JSON.stringify({ stopReason: summary.stopReason, stopDetail: detail, costUsd: summary.costUsd, usage: summary.usage, cards: summary.cards }, null, 2)}\n`;
-  return `${[
-    `run ${summary.stopReason}${detail ? `: ${detail}` : ""}`,
-    `cost $${summary.costUsd.toFixed(2)}; ${summary.usage.cards} card(s), ${summary.usage.reviewableLines} line(s)`,
-    ...summary.cards.map((c) => `  ${c.cardId}: ${c.outcome.kind}`),
-    "report: .rachetari/run-report.md",
-    "questions: .rachetari/questions.md",
-  ].join("\n")}\n`;
-}
-
 /** The loop itself, with the real (or faked) dependency set. */
 async function execute(
   env: RunEnv,
@@ -440,6 +431,8 @@ async function execute(
     ...env.seams,
   };
   await sweepMergedCards(env, loop.input);
+  const unreachable = await env.notifier?.start(loop.input.cards.length);
+  if (unreachable) env.err(unreachableLine(unreachable));
   let summary: RunSummary;
   try {
     summary = loop.resumeState
@@ -454,6 +447,8 @@ async function execute(
   await tracked.end();
   await env.notifier?.flush();
   env.out(summaryText(summary, flags.json));
+  if (!flags.json)
+    env.out(bugLines(await env.store.readText(bugsPath(loop.input.repoPath))));
   return OK_STOPS.has(summary.stopReason) ? 0 : 2;
 }
 

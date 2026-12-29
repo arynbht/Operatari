@@ -186,6 +186,36 @@ export function startsVitest(name, args) {
   return args.some((a) => a === "vitest" || a === "test");
 }
 
+/** Heredoc bodies are text, not commands. */
+const HEREDOC = /<<-?\s*(["']?)(\w+)\1([^\n]*)\n(?:[\s\S]*?\n)??[ \t]*\2(?=\n|$)/g;
+/** Quoted text, with the flag before it when a shell runs that text. */
+const QUOTED = /(\s(?:-c|-command|\/c)\s+)?("(?:\\.|[^"\\])*"|'[^']*')/gi;
+
+/**
+ * The command line without the text it only carries, such as a commit message: quoted text
+ * goes, except what a shell is told to run. `simpleCommands` keeps such text on purpose, for
+ * the owner's steps; here a mention of a test run is not one.
+ */
+export const withoutText = (line) =>
+  line
+    .replace(HEREDOC, "$3")
+    .replace(QUOTED, (_, runs, text) => (runs ? `${runs}${text.slice(1, -1)}` : " text "));
+
+/** Node options that take a separate value. */
+const NODE_VALUE_OPTS = new Set(["-r", "--require", "--import", "--loader", "-C", "--conditions"]);
+
+/** A process that is vitest, by the program it runs: a shell or an agent may only name it. */
+export function isVitest(commandLine) {
+  if (/^node \(vitest\b/.test(commandLine)) return true;
+  const words = (commandLine.match(/"[^"]*"|\S+/g) ?? []).map((w) => w.replace(/^"|"$/g, ""));
+  if (words.length === 0) return false;
+  if (program(words[0]) === "vitest") return true;
+  if (program(words[0]) !== "node") return false;
+  let i = 1;
+  while (words[i]?.startsWith("-")) i += NODE_VALUE_OPTS.has(words[i]) ? 2 : 1;
+  return /[\\/]vitest(?:\.m?js)?$|[\\/]vitest[\\/]/.test(words[i] ?? "");
+}
+
 /** Whether a vitest process is running now (any session, any worktree). */
 export function vitestRunning() {
   try {
@@ -201,9 +231,7 @@ export function vitestRunning() {
             { encoding: "utf8", timeout: 8000, windowsHide: true, stdio: ["ignore", "pipe", "ignore"] },
           )
         : execFileSync("ps", ["-eo", "args"], { encoding: "utf8", timeout: 5000, stdio: ["ignore", "pipe", "ignore"] });
-    return out
-      .split(/\r?\n/)
-      .some((l) => /[\\/]vitest[\\/]|vitest\.mjs|\bvitest (run|watch|related)\b/.test(l) && !l.includes("guard-commands"));
+    return out.split(/\r?\n/).some((l) => isVitest(l.trim()));
   } catch {
     return false;
   }
@@ -225,11 +253,14 @@ export function ruleVerdict(line, probe = vitestRunning) {
     if (SEARCHERS.has(name) && HUGE_REPEAT.test(line)) {
       return "a regex with a repeat count of 100 or more (.claude/rules/search.md): keep {m,n} to two digits, or search for a plain substring";
     }
-    if (startsVitest(name, args) && probe()) {
-      return "a second test run while vitest is already running (.claude/rules/test-runs.md): finish other work first, then run tests once the other run ends; never kill another session's run";
-    }
   }
-  return "";
+  const testRun = simpleCommands(withoutText(line)).some((words) => {
+    const [head, ...args] = unwrap(words);
+    return head !== undefined && startsVitest(program(head), args);
+  });
+  return testRun && probe()
+    ? "a second test run while vitest is already running (.claude/rules/test-runs.md): finish other work first, then run tests once the other run ends; never kill another session's run"
+    : "";
 }
 
 function main() {

@@ -68,6 +68,9 @@ Merge that branch into `develop`, and push `develop`.
      leaves that card alone;
    - **a held card**: Now says why. If only the push or the pull request failed, fix that
      and resume: nothing is built twice.
+   - **what the agents noticed and left alone**: the run ends with that list. Write `fix`,
+     `keep` or `drop` after each `Decision:` in `.rachetari/bugs.md`, then run `/card bugs` in
+     Claude Code. A crash or lost data doesn't wait for the end: you get a notice at once.
 6. While a run is going, from another terminal:
    - `rachetari add T-0050` shows when a new approved card would start and what it would
      delay; `--go` adds it after the cards the run has, `--now --go` before the ones that
@@ -89,6 +92,11 @@ For one small change without a plan: `rachetari fast "fix the typo in the footer
 - `"agentMinutes": 45` in `rachetari.json` gives each agent that long, instead of 30 minutes.
   One that runs out of time is followed by one that carries on from its work.
 
+- To hear from a run on your phone, install the free ntfy app, subscribe to a long random name
+  only you know, and set `"notify": { "url": "https://ntfy.sh/that-name" }` in
+  `rachetari.json`. Anyone who knows the name can read the notices. A run in the cloud can
+  reach you no other way, and its network must allow `ntfy.sh`. The run warns you at the
+  start when no notice gets through.
 - Two settings catch what a card's own checks miss. `/setup` asks about both:
   - `"commands": { "full": ["npm", "run", "e2e"] }` runs the whole app's check on the merged
     code, every five merges and at the end. When it fails you are told at once, with the cards

@@ -9,6 +9,7 @@ import {
   parseRunState,
   readAnswers,
   RETRIED_ON_RESUME,
+  undecidedBugs,
 } from "@arynbht/rachetari-runner";
 import { z } from "zod";
 
@@ -70,6 +71,8 @@ const Event = z.object({
   failed: z.array(z.string()).optional().catch(undefined),
   reason: text,
   detail: text,
+  text,
+  urgent: z.boolean().optional().catch(undefined),
 });
 type Event = z.infer<typeof Event>;
 
@@ -115,6 +118,13 @@ const words = (code: string) => code.replaceAll("-", " ");
 const usd = (n: number | undefined) =>
   n === undefined ? "" : ` ($${n.toFixed(2)})`;
 
+const checksText = ({ ok, failed }: Event): string =>
+  ok
+    ? "checks passed"
+    : `checks failed${failed?.length ? `: ${failed.join(", ")}` : ""}`;
+
+const saidIn = (e: Event) => e.detail ?? e.text;
+
 function eventText(e: Event): string {
   switch (e.type) {
     case "card-started":
@@ -126,19 +136,18 @@ function eventText(e: Event): string {
         e.kind === undefined || e.kind === "ok" ? "finished" : words(e.kind)
       }${usd(e.costUsd)}`;
     case "check-finished":
-      return e.ok
-        ? "checks passed"
-        : `checks failed${e.failed?.length ? `: ${e.failed.join(", ")}` : ""}`;
+      return checksText(e);
     case "verdict":
       return e.approved ? "review approved" : "review asked for changes";
     case "held":
       return `held, ${words(e.reason ?? "no reason given")}`;
     case "pr-opened":
       return "PR opened";
+    case "noticed":
     case "question":
     case "note":
     case "usage-warning":
-      return `${words(e.type)}: ${firstLine(e.detail)}`;
+      return `${words(e.type)}: ${firstLine(saidIn(e))}`;
     default:
       return words(e.type);
   }
@@ -164,6 +173,10 @@ function moment(e: Event, again: boolean): RunMoment | null {
       return e.approved
         ? ok("Review approved")
         : bad("Review asked for changes");
+    case "noticed":
+      return e.urgent
+        ? bad(`A crash or lost data: ${firstLine(e.text)}`)
+        : null;
     case "held":
       return bad(`Held: ${words(e.reason ?? "no reason given")}`);
     case "merged":
@@ -432,9 +445,10 @@ export async function readRun(
   }
   const run = json(source);
   if (run === undefined) return last;
-  const [events, questions] = await Promise.all([
+  const [events, questions, bugs] = await Promise.all([
     tailOf(join(dir, "events.ndjson")).catch(() => ""),
     readFile(join(dir, "questions.md"), "utf8").catch(() => ""),
+    readFile(join(dir, "bugs.md"), "utf8").catch(() => ""),
   ]);
   let view = parseRun(run, events);
   if (
@@ -443,7 +457,12 @@ export async function readRun(
     !(await alive(repo, view.lastEventAt ?? view.startedAt))
   )
     view = parseRun(run, events, true);
-  if (!view || !questions) return view;
-  const answers = answersOf(source, questions);
-  return { ...view, cards: view.cards.map((c) => withAnswer(c, answers)) };
+  if (!view) return view;
+  const answers = questions ? answersOf(source, questions) : new Map();
+  const undecided = undecidedBugs(bugs).length;
+  return {
+    ...view,
+    ...(undecided > 0 ? { undecided } : {}),
+    cards: view.cards.map((c) => withAnswer(c, answers)),
+  };
 }

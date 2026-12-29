@@ -28,7 +28,10 @@ worktree, the branch, the base and the checks. The card is the whole job.
   asking, and name it with why in the commit message; the runner lists it for the owner.
   Never delete, skip or loosen one to make it pass.
 - Anything you notice outside the card (a bug, a refactor, a missing test, a tool
-  problem) goes as one line under "Parked" in the card. Do not fix it.
+  problem) goes as one line under "Parked" in the card. Do not fix it. The runner puts it
+  in the bugs file, where the owner decides. Start the line with `[crash]` or
+  `[data loss]` when the app breaks or loses what someone saved: the owner hears of that
+  at once.
 - A small question that is reversible, stays inside the files in scope and is not on the
   list below: take the recommended answer and add one line under "Decisions": "Decided
   for the owner: X (alternative: Y)."

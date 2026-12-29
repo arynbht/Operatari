@@ -19,6 +19,7 @@ import { isDeepStrictEqual, parseArgs } from "node:util";
 
 import { describeCommands, findCheckCommands } from "./check-commands.mjs";
 import { detectEol, withEol } from "./eol.mjs";
+import { setPlanner } from "./planner-model.mjs";
 import {
   BUDGET_LEVELS,
   BUDGET_OPTION_KEYS,
@@ -348,6 +349,7 @@ export function run(dir, { dryRun = false, options } = {}) {
     ...(filled || !noCommands(config)
       ? describeCommands(config.commands)
       : ["checks: none found; set each with --command"]),
+    setPlanner(dir, get(config, "models.roles.planner"), { dryRun }),
     ...list("problems", problems),
   ];
   return { status: problems.length ? "problems" : "ok", lines, config };

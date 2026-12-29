@@ -45,6 +45,7 @@ const events = [
     type: "agent-started",
     cardId: "T-2",
     role: "builder",
+    model: "sonnet",
   },
   {
     t: "2026-12-21T08:00:00.000Z",
@@ -77,7 +78,7 @@ describe("rachetari status (refit 4.20)", () => {
       /T-1\s+low\s+merged abcdef1\s+\$0\.50\s+last: merged abcdef123 \(09:00:00\)/,
     );
     expect(text).toMatch(
-      /T-2\s+low\s+run\s+last: builder started \(09:01:00\)/,
+      /T-2\s+low\s+run\s+last: builder started on sonnet \(09:01:00\)/,
     );
     expect(text).toMatch(/T-3\s+low\s+waiting\n/);
   });

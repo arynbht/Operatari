@@ -101,6 +101,70 @@
       ]
     },
     {
+      "name": "security/client-confidentiality",
+      "discipline": "security",
+      "why": "what may be stored or sent to an AI",
+      "files": [
+        "**/clients/**",
+        "**/inbox/**",
+        "**/mailbox/**"
+      ],
+      "words": [
+        "client email",
+        "client emails",
+        "client data",
+        "client file",
+        "client files",
+        "client contract",
+        "client contracts",
+        "confidential",
+        "confidentiality",
+        "nda",
+        "gmail",
+        "mailbox",
+        "send to an ai",
+        "sent to an ai"
+      ]
+    },
+    {
+      "name": "security/agent-security-hardening",
+      "discipline": "security",
+      "why": "an AI that reads untrusted text",
+      "files": [
+        "**/agents/**",
+        "**/llm/**",
+        "**/ai/**",
+        "**/prompts/**"
+      ],
+      "words": [
+        "ai agent",
+        "ai agents",
+        "ai assistant",
+        "llm",
+        "prompt injection",
+        "model output",
+        "tool call",
+        "tool calls",
+        "chatbot"
+      ]
+    },
+    {
+      "name": "security/mcp-implementation-security-review",
+      "discipline": "security",
+      "why": "an MCP server or client",
+      "files": [
+        "**/mcp/**",
+        "**/mcp-server/**",
+        "**/*mcp*.ts"
+      ],
+      "words": [
+        "mcp",
+        "mcp server",
+        "mcp servers",
+        "mcp client"
+      ]
+    },
+    {
       "name": "legal/privacy-in-code",
       "discipline": "legal",
       "why": "consent, deletion, export, opt-in",
@@ -218,6 +282,26 @@
         "seed script",
         "duplicate rows",
         "soft delete"
+      ]
+    },
+    {
+      "name": "data/postgres-best-practices",
+      "discipline": "data",
+      "why": "Postgres schema, queries, row access",
+      "files": [
+        "**/supabase/**",
+        "**/*.pg.sql"
+      ],
+      "words": [
+        "postgres",
+        "postgresql",
+        "supabase",
+        "row level security",
+        "row-level security",
+        "rls",
+        "slow query",
+        "connection pool",
+        "pgvector"
       ]
     },
     {
@@ -384,6 +468,33 @@
       ]
     },
     {
+      "name": "performance/react-best-practices",
+      "discipline": "performance",
+      "why": "React and Next.js speed",
+      "files": [
+        "**/next.config.*"
+      ],
+      "words": [
+        "react performance",
+        "re-render",
+        "re-renders",
+        "rerender",
+        "lazy load",
+        "lazy-load",
+        "lazy loading",
+        "code split",
+        "code splitting",
+        "dynamic import",
+        "first load",
+        "hydration",
+        "server component",
+        "server components",
+        "3d scene",
+        "three.js",
+        "webgl"
+      ]
+    },
+    {
       "name": "observability/observability-and-instrumentation",
       "discipline": "observability",
       "why": "logs, metrics, traces, alerts",
@@ -423,6 +534,21 @@
       ]
     },
     {
+      "name": "cicd/github-actions-hardening",
+      "discipline": "cicd",
+      "why": "safe GitHub Actions workflows",
+      "files": [
+        ".github/workflows/**",
+        ".github/actions/**"
+      ],
+      "words": [
+        "github_token",
+        "pull_request_target",
+        "pin actions",
+        "workflow permissions"
+      ]
+    },
+    {
       "name": "cicd/ci-cd-and-automation",
       "discipline": "cicd",
       "why": "pipelines, checks, safe releases",
@@ -454,6 +580,28 @@
         "feature flags",
         "required check",
         "required checks"
+      ]
+    },
+    {
+      "name": "cloud/backups-and-restore",
+      "discipline": "cloud",
+      "why": "a backup that is proved to restore",
+      "files": [
+        "**/backup/**",
+        "**/backups/**",
+        "**/*backup*.*",
+        "**/*restore*.*"
+      ],
+      "words": [
+        "backup",
+        "backups",
+        "back up",
+        "restore script",
+        "restore from",
+        "point-in-time",
+        "disaster recovery",
+        "data loss",
+        "lost data"
       ]
     },
     {
@@ -560,6 +708,55 @@
       ]
     },
     {
+      "name": "product/copywriting",
+      "discipline": "product",
+      "why": "page copy with claims that hold up",
+      "words": [
+        "page copy",
+        "site copy",
+        "hero copy",
+        "hero text",
+        "tagline",
+        "about page",
+        "about me",
+        "sales page",
+        "call to action"
+      ]
+    },
+    {
+      "name": "product/seo-audit",
+      "discipline": "product",
+      "why": "why a page is not found",
+      "words": [
+        "seo audit",
+        "search console",
+        "not indexed",
+        "indexing",
+        "ranking",
+        "rankings",
+        "title tag",
+        "title tags",
+        "meta description",
+        "meta descriptions",
+        "redirect",
+        "redirects",
+        "hreflang"
+      ]
+    },
+    {
+      "name": "product/schema",
+      "discipline": "product",
+      "why": "structured data for a page",
+      "words": [
+        "structured data",
+        "json-ld",
+        "schema.org",
+        "schema markup",
+        "rich result",
+        "rich results"
+      ]
+    },
+    {
       "name": "ui/frontend-design",
       "discipline": "ux",
       "why": "a first look for a brand-new page",
@@ -590,6 +787,25 @@
         "hangs",
         "freezes",
         "wrong result"
+      ]
+    },
+    {
+      "name": "development/error-handling",
+      "discipline": "development",
+      "why": "failures nobody notices",
+      "words": [
+        "error handling",
+        "swallowed error",
+        "silent failure",
+        "silent failures",
+        "retry",
+        "retries",
+        "retrying",
+        "backoff",
+        "timeout",
+        "timeouts",
+        "fails silently",
+        "error boundary"
       ]
     },
     {
@@ -674,6 +890,26 @@
         "end-to-end tests",
         "browser test",
         "browser tests"
+      ]
+    },
+    {
+      "name": "testing/click-path-audit",
+      "discipline": "testing",
+      "why": "buttons that undo each other",
+      "files": [
+        "**/stores/**",
+        "**/store/**",
+        "**/*store.ts",
+        "**/*Store.ts"
+      ],
+      "words": [
+        "broken button",
+        "button does nothing",
+        "buttons do nothing",
+        "nothing happens",
+        "click path",
+        "shared state",
+        "state store"
       ]
     },
     {

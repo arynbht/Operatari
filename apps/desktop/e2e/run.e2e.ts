@@ -9,6 +9,7 @@ import { kitFixture, type KitFixture } from "../test/kit-fixture";
 import {
   buildCard,
   eventLine,
+  liveJson,
   mergeCard,
   planCards,
   runJson,
@@ -123,6 +124,24 @@ test("Now follows the run, and says what a held card needs", async () => {
   await expect(
     top.getByRole("heading", { name: "Being built." }),
   ).toBeVisible();
+
+  // So does what the builder is doing at the moment, between its steps.
+  events += eventLine(ago(1), "said", "T-0102", {
+    text: "The CSV writer works, but one test fails on empty rows.",
+  });
+  writeRun(fx.repo, {
+    events,
+    live: liveJson("T-0102", "Editing csv-writer.ts", ago(0)),
+  });
+  await expect(top.getByText(/: editing csv-writer\.ts/)).toBeVisible();
+  await expect(top.getByText("one test fails on empty rows")).not.toHaveCount(
+    0,
+  );
+  // Its row keeps the card's name: the detail is at the top only.
+  await expect(writer).toContainText("Building 3 min");
+  await shot("fixture-live");
+  expect(await runAxe(page)).toEqual([]);
+  writeRun(fx.repo, { live: null });
 
   // The next step shows within about two seconds of the runner writing it.
   events +=

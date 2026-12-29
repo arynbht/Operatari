@@ -44,6 +44,8 @@ export interface InvokeOptions {
   now(): number;
   proc: ProcessRunner;
   bin?: string;
+  /** Told the agent's output as it comes (doing.ts). */
+  onStdout?: (chunk: string) => void;
 }
 
 export const stripFrontmatter = (t: string) =>
@@ -64,7 +66,8 @@ export function buildClaudeArgs(o: {
   return [
     "-p",
     "--output-format",
-    "json",
+    "stream-json",
+    "--verbose",
     "--max-turns",
     String(o.maxTurns),
     ...(o.maxBudgetUsd !== undefined
@@ -102,7 +105,58 @@ const zero: TokenUsage = {
   cacheCreation: 0,
 };
 
-/** Reads the JSON `claude -p --output-format json` printed. Pure. */
+/** The model that cost the most: `claude` uses a small one for chores beside the main one. */
+function mainModel(usage: unknown): string | undefined {
+  const cost = (u: unknown) =>
+    num((u as { costUSD?: unknown } | null)?.costUSD);
+  return Object.entries((usage ?? {}) as Record<string, unknown>).sort(
+    ([, a], [, b]) => cost(b) - cost(a),
+  )[0]?.[0];
+}
+
+type Json = Record<string, unknown>;
+
+const parsed = (text: string): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * The result in what `claude -p` printed: one object, a list of events, or an event per
+ * line. Other events can follow it, so it is found by its type.
+ */
+function resultIn(stdout: string): Json | undefined {
+  const whole = parsed(stdout.trim());
+  const events = Array.isArray(whole)
+    ? (whole as unknown[])
+    : whole !== undefined
+      ? [whole]
+      : stdout
+          .split("\n")
+          .filter((l) => l.includes('"result"'))
+          .map(parsed);
+  const objects = events.filter(
+    (e): e is Json => typeof e === "object" && e !== null,
+  );
+  const result = objects.findLast((e) => e.type === "result");
+  // Some versions leave the type out.
+  return result ?? objects.findLast((e) => e.type === undefined);
+}
+
+/** What a run that printed no result said. Its events hold file text, which is no error. */
+const unfinished = (stdout: string, stderr: string): string =>
+  stderr.trim() ||
+  stdout
+    .split("\n")
+    .filter((l) => l.trim() && !l.startsWith("{"))
+    .join("\n")
+    .trim() ||
+  "claude ended without a result";
+
+/** Reads what `claude -p` printed, streamed or whole. Pure. */
 export function parseClaudeResult(
   role: Role,
   stdout: string,
@@ -118,25 +172,19 @@ export function parseClaudeResult(
     durationMs,
     text: "",
   };
-  let json: Record<string, unknown> | undefined;
-  try {
-    const parsed: unknown = JSON.parse(stdout.trim());
-    // Some versions print an array of events; the result is the last object.
-    const last = Array.isArray(parsed) ? parsed[parsed.length - 1] : parsed;
-    if (last && typeof last === "object")
-      json = last as Record<string, unknown>;
-  } catch {
-    json = undefined;
-  }
+  const json = resultIn(stdout);
   if (!json) {
-    const kind: AgentKind = USAGE_LIMIT.test(stderr + stdout)
+    const said = unfinished(stdout, stderr);
+    const kind: AgentKind = USAGE_LIMIT.test(said)
       ? "usage-limit"
       : "unparseable";
-    return { ...base, kind, error: (stderr || stdout).trim().slice(0, 300) };
+    return { ...base, kind, error: said.slice(0, 300) };
   }
   const text = typeof json.result === "string" ? json.result : "";
+  const model = mainModel(json.modelUsage);
   const withCost = {
     ...base,
+    ...(model ? { model } : {}),
     text,
     costUsd: num(json.total_cost_usd),
     tokens: tokensOf(json.usage),
@@ -178,11 +226,14 @@ export async function invokeAgent(o: InvokeOptions): Promise<AgentResult> {
     env: buildAgentEnv(o.env, { pass: o.envPass }),
     input: o.brief,
     timeoutMs: o.timeoutMs,
+    ...(o.onStdout ? { onStdout: o.onStdout } : {}),
   });
   const durationMs = o.now() - start;
+  const { model } = o.roleModel;
   if (r.timedOut)
     return {
       role: o.role,
+      model,
       kind: "timeout",
       text: "",
       costUsd: 0,
@@ -191,5 +242,8 @@ export async function invokeAgent(o: InvokeOptions): Promise<AgentResult> {
       durationMs,
       error: `no answer in ${Math.round(o.timeoutMs / 1000)}s (rachetari.json agentMinutes sets the limit)`,
     };
-  return parseClaudeResult(o.role, r.stdout, r.stderr, r.code, durationMs);
+  return {
+    model,
+    ...parseClaudeResult(o.role, r.stdout, r.stderr, r.code, durationMs),
+  };
 }

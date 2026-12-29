@@ -101,6 +101,7 @@ export async function runLoop(
       }),
   };
 
+  if (resumeState) ctx.steppedIn({ how: "restart" });
   await save();
   // The answers are in run.json now. Off the list, none can be read as the answer to a
   // later question.
@@ -118,6 +119,9 @@ export async function runLoop(
   }
 
   await fullCheck.finish();
+  await ctx.settleAsides();
+  state.workedMs =
+    (state.workedMs ?? 0) + ctx.now() - ctx.sessionStart - ctx.idle.ms;
   state.status = stop ? "stopped" : "complete";
   if (stop) state.stopReason = stop;
   if (stop === "review-budget") state.stopDetail = keptBack(state);

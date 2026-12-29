@@ -6,8 +6,10 @@ import { open, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import {
+  livePath,
   parseRunState,
   readAnswers,
+  readLive,
   RETRIED_ON_RESUME,
   undecidedBugs,
 } from "@arynbht/rachetari-runner";
@@ -143,6 +145,8 @@ function eventText(e: Event): string {
       return `held, ${words(e.reason ?? "no reason given")}`;
     case "pr-opened":
       return "PR opened";
+    case "said":
+      return firstLine(e.text);
     case "noticed":
     case "question":
     case "note":
@@ -188,6 +192,8 @@ function moment(e: Event, again: boolean): RunMoment | null {
   }
 }
 
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
 const DOING: Partial<Record<RunStep, string>> = {
   building: "Building",
   checks: "Checking",
@@ -195,13 +201,22 @@ const DOING: Partial<Record<RunStep, string>> = {
   merging: "Merging",
 };
 
+const startOf = (events: Event[]) =>
+  events.findLastIndex((e) => e.type === "card-started");
+
 /** How many lines a card's story keeps: a card fixed twice fits. */
 const STORY_LINES = 7;
 
+type Live = { text: string; at: string };
+
 /** A card's events since it last started, and what's happening to it now. */
-function storyOf(events: Event[], step: RunStep, label: string): RunMoment[] {
-  const from = events.findLastIndex((e) => e.type === "card-started");
-  const mine = events.slice(Math.max(0, from));
+function storyOf(
+  events: Event[],
+  step: RunStep,
+  label: string,
+  live: Live | undefined,
+): RunMoment[] {
+  const mine = events.slice(Math.max(0, startOf(events)));
   let again = false;
   const story = mine.flatMap((e) => {
     const m = moment(e, again);
@@ -213,6 +228,7 @@ function storyOf(events: Event[], step: RunStep, label: string): RunMoment[] {
   if (doing)
     story.push({
       text: doing,
+      ...(live ? { doing: lowerFirst(live.text) } : {}),
       at: (step === "checks" ? mine.at(-1)?.t : since) ?? null,
       mark: "now",
     });
@@ -298,11 +314,27 @@ function standNow(
   ];
 }
 
+/** What its last agent reported since the card last started. */
+const lastSaid = (events: Event[]) =>
+  events.slice(Math.max(0, startOf(events))).findLast((e) => e.type === "said")
+    ?.text;
+
+const heldBy = (o: CardEntry["outcome"]): RunCard["held"] =>
+  o
+    ? {
+        reason: o.reason ?? "unknown",
+        detail: o.detail ?? "",
+        ...((o.reason === "usage-limit" ||
+          RETRIED_ON_RESUME.has(o.reason ?? "")) && { resumes: true }),
+      }
+    : null;
+
 function cardOf(
   entry: CardEntry,
   events: Event[],
   unfinished: ReadonlySet<string>,
   ended: boolean,
+  live: Live | undefined,
 ): RunCard {
   const { cardId: id, cardText, dependsOn } = entry.card;
   const mine = events.filter((e) => e.cardId === id);
@@ -311,27 +343,21 @@ function cardOf(
   const spent = mine.reduce((n, e) => n + (e.costUsd ?? 0), 0);
   // On a resumed run, a card waiting again still has its old hold's events.
   const last = step === "waiting" ? undefined : mine.at(-1);
+  const said = step === "waiting" ? undefined : lastSaid(mine);
   return {
     id,
     title: (cardText && parseCard(cardText)?.title) || id,
     step,
     label,
-    held:
-      o && (step === "held" || step === "stopped")
-        ? {
-            reason: o.reason ?? "unknown",
-            detail: o.detail ?? "",
-            ...((o.reason === "usage-limit" ||
-              RETRIED_ON_RESUME.has(o.reason ?? "")) && { resumes: true }),
-          }
-        : null,
+    held: step === "held" || step === "stopped" ? heldBy(o) : null,
     dependsOn,
     prUrl: o?.url ?? null,
     // run.json has the cost only once the card settles; the events have it as
     // each agent ends, but only as far back as the tail goes.
     costUsd: Math.max(spent, entry.costUsd ?? 0) || null,
-    last: last ? { at: last.t ?? null, text: eventText(last) } : null,
-    story: step === "waiting" ? [] : storyOf(mine, step, label),
+    last: live ?? (last ? { at: last.t ?? null, text: eventText(last) } : null),
+    ...(said ? { said } : {}),
+    story: step === "waiting" ? [] : storyOf(mine, step, label, live),
   };
 }
 
@@ -384,6 +410,7 @@ export function parseRun(
   run: unknown,
   ndjson: string,
   gone = false,
+  liveText = "",
 ): RunView | null {
   const file = RunFile.safeParse(run);
   if (!file.success) return null;
@@ -399,9 +426,10 @@ export function parseRun(
   );
   const lost = gone && status === "running";
   const ended = lost || status === "stopped" || status === "complete";
+  const live = ended ? new Map<string, Live>() : readLive(liveText, runId);
   const limit = agentMinutes === undefined ? {} : { agentMinutes };
   const cards = entries.map((c) => ({
-    ...cardOf(c, events, unfinished, ended),
+    ...cardOf(c, events, unfinished, ended, live.get(c.card.cardId)),
     ...limit,
   }));
   return {
@@ -445,12 +473,13 @@ export async function readRun(
   }
   const run = json(source);
   if (run === undefined) return last;
-  const [events, questions, bugs] = await Promise.all([
+  const [events, questions, bugs, live] = await Promise.all([
     tailOf(join(dir, "events.ndjson")).catch(() => ""),
     readFile(join(dir, "questions.md"), "utf8").catch(() => ""),
     readFile(join(dir, "bugs.md"), "utf8").catch(() => ""),
+    readFile(livePath(repo), "utf8").catch(() => ""),
   ]);
-  let view = parseRun(run, events);
+  let view = parseRun(run, events, false, live);
   if (
     alive &&
     view?.status === "running" &&

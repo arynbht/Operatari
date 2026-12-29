@@ -1,5 +1,6 @@
 import { HOLD_CLASSES, holdClass } from "../pipeline/hold-class.js";
 import type { HoldClass, Outcome } from "../pipeline/types.js";
+import { howItWent } from "./how-it-went.js";
 import type { CardState, RunState } from "./types.js";
 
 const describe = (o: Outcome | undefined): string => {
@@ -88,7 +89,7 @@ export function renderReport(state: RunState, questionsPath?: string): string {
   const body = state.cards
     .filter((c) => c.outcome !== undefined || c.status !== "pending")
     .map(section);
-  return `${[head, ...body].join("\n\n")}\n`;
+  return `${[head, howItWent(state), ...body].join("\n\n")}\n`;
 }
 
 /** The cards that wait on `id`, directly or through another card. */

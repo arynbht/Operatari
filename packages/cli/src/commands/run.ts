@@ -234,9 +234,16 @@ function runLine(e: Exclude<RunEvent, { cardId: string }>): string {
       return `waiting for your answer: ${e.cardIds.join(", ")}. Write it after "Answer:" in .rachetari/questions.md; this run picks it up by itself`;
     case "full-check":
       return fullCheckLine(e);
+    case "stepped-in":
+      return `someone stepped in: ${e.how}`;
     case "run-stopped":
       return `run stopped: ${e.reason}`;
   }
+}
+
+function startedLine(e: Extract<RunEvent, { type: "agent-started" }>): string {
+  const skills = e.skills?.length ? ` (skills: ${e.skills.join(", ")})` : "";
+  return `${e.cardId}: ${e.role} started on ${e.model}${skills}`;
 }
 
 export function eventLine(e: RunEvent): string {
@@ -244,11 +251,14 @@ export function eventLine(e: RunEvent): string {
     case "card-started":
       return `${e.cardId}: started`;
     case "agent-started":
-      return `${e.cardId}: ${e.role} started${e.skills?.length ? ` (skills: ${e.skills.join(", ")})` : ""}`;
+      return startedLine(e);
     case "agent-finished":
       return `${e.cardId}: ${e.role} ${e.kind} ($${e.costUsd.toFixed(2)})`;
     case "check-finished":
       return `${e.cardId}: checks ${e.ok ? "pass" : `fail (${e.failed.join(", ")})`}${e.skipped ? ` [skipped: ${e.skipped.join(", ")}]` : ""}`;
+    case "agent-doing":
+    case "said":
+      return `${e.cardId}: ${e.text}`;
     case "noticed":
       return `${e.cardId}: ${e.urgent ? "CRASH OR LOST DATA" : "noticed"} (${e.by}): ${e.text.split("\n")[0]}`;
     case "verdict":
@@ -425,6 +435,8 @@ async function execute(
     store: env.store,
     ...(env.procs ? { procs: env.procs } : {}),
     emit: (e) => {
+      // `rachetari status` shows these; printed here, they would bury the rest.
+      if (e.type === "agent-doing") return;
       if (!flags.json) env.err(`· ${eventLine(e)}\n`);
       env.notifier?.event(e);
     },

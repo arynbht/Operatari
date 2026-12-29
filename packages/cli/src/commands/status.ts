@@ -1,6 +1,8 @@
 import {
+  livePath,
   parseRunProcs,
   parseRunState,
+  readLive,
   type RunEvent,
   type RunState,
 } from "@arynbht/rachetari-runner";
@@ -60,6 +62,7 @@ export function statusText(
   eventsText: string | undefined,
   now: number,
   crashed?: number,
+  liveText?: string,
 ): string {
   if (!state) return "no run yet (.rachetari/run.json is missing)\n";
   const mins = Math.max(0, Math.round((now - state.startedAt) / 60_000));
@@ -70,11 +73,18 @@ export function statusText(
   const waiting = crashed === undefined ? state.waitingFor : undefined;
   const head = `run ${state.runId}: ${status}${state.stopReason ? ` (${state.stopReason})` : ""}, started ${mins} min ago, ${state.usage.cards} delivered, ${state.usage.reviewableLines} lines`;
   const last = lastEvents(eventsText, state.runId);
+  const live =
+    state.status === "running" && crashed === undefined
+      ? readLive(liveText, state.runId)
+      : new Map<string, never>();
   const rows = state.cards.map((c) => {
     const id = c.card.cardId;
     const cost = c.costUsd === undefined ? "" : `  $${c.costUsd.toFixed(2)}`;
     const e = last.get(id);
     const when = e?.t ? ` (${e.t.slice(11, 19)})` : "";
+    const doing = live.get(id);
+    if (doing)
+      return `  ${id.padEnd(8)} ${c.card.gate.padEnd(9)} ${outcomeText(c)}${cost}  now: ${doing.text} (${doing.at.slice(11, 19)})`;
     const tail = e
       ? `  last: ${eventLine(e).replace(`${id}: `, "")}${when}`
       : "";
@@ -104,6 +114,7 @@ export async function runStatus(
   const read = async () => {
     const state = parseRunState(await env.readText(join(dir, "run.json")));
     const events = await env.readText(join(dir, "events.ndjson"));
+    const live = await env.readText(livePath(repoDir(path)));
     const runner = parseRunProcs(
       await env.readText(join(dir, "run-procs.json")),
     )?.runner;
@@ -111,14 +122,14 @@ export async function runStatus(
       state?.status === "running" && runner && !env.alive(runner.pid)
         ? runner.pid
         : undefined;
-    return { state, events, crashed };
+    return { state, events, crashed, live };
   };
   let shown = "";
   for (;;) {
-    const { state, events, crashed } = await read();
+    const { state, events, crashed, live } = await read();
     const text = flags.json
       ? `${JSON.stringify(state ? { ...state, ...(crashed === undefined ? {} : { crashed: true }) } : null, null, 2)}\n`
-      : statusText(state, events, env.now(), crashed);
+      : statusText(state, events, env.now(), crashed, live);
     if (text !== shown) {
       env.out(flags.watch && shown ? `\n${text}` : text);
       shown = text;

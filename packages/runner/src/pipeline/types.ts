@@ -18,6 +18,8 @@ export interface ProcessSpec {
   /** Written to the child's stdin, then closed. */
   input?: string;
   timeoutMs: number;
+  /** Told the child's output as it comes. */
+  onStdout?: (chunk: string) => void;
   /** Told the child's pid once it starts. */
   onSpawn?: (pid: number) => void;
 }
@@ -32,6 +34,18 @@ export interface RoleModel {
   model: string;
   effort: string;
 }
+
+/** rachetari.json `models.roles`. */
+export type RoleModels = Partial<
+  Record<
+    | Role
+    /** Builds the cards where a mistake costs most (builder-model.ts). */
+    | "builderHard"
+    /** Puts agents' reports into one sentence for the board (narrate.ts). */
+    | "narrator",
+    RoleModel
+  >
+>;
 
 export type AgentKind =
   "ok" | "usage-limit" | "max-turns" | "timeout" | "error" | "unparseable";
@@ -52,6 +66,8 @@ export interface AgentResult {
   tokens: TokenUsage;
   turns: number;
   durationMs: number;
+  /** The model that did most of the work, as `claude` names it; the one asked for when it doesn't say. */
+  model?: string;
   /** Set when kind is not ok. */
   error?: string;
 }
@@ -207,6 +223,10 @@ export interface PrOpener {
 export interface PipelineDeps {
   git: GitRunner;
   proc: ProcessRunner;
+  /** For what may outlive its card: `proc` belongs to the card, and is stopped with it. */
+  asideProc?: ProcessRunner;
+  /** Told of work the card goes on without, so the run can wait for it before it ends. */
+  aside?: (work: Promise<void>) => void;
   fs: {
     readText(path: string): Promise<string>;
     /** Writes a whole file, creating its folder (the fast lane's card). */
@@ -263,7 +283,7 @@ export interface CardRunInput {
   /** What the owner decided for every card of this run, in their own words. */
   decisions?: string[];
   config: Pick<RachetariJson, "riskPaths" | "integration" | "agentEnv"> & {
-    models?: { roles?: Partial<Record<Role, RoleModel>> };
+    models?: { roles?: RoleModels };
     /** rachetari.json `budget`: a card whose agents cost more than `cardUsd` holds. */
     budget?: { cardUsd?: number };
     /** rachetari.json `agentMinutes`: how long one agent may take. Default 30. */
@@ -297,12 +317,17 @@ export interface CardRunInput {
   checkTimeoutMs?: number;
 }
 
+export type StepInKind = "answer" | "restart" | "retry" | "stop";
+
 export type RunEvent =
   | { type: "card-started"; cardId: string }
   | {
       type: "agent-started";
       cardId: string;
       role: Role;
+      /** The model and effort asked for. */
+      model: string;
+      effort: string;
       /** The skills the card names, which came with the brief; absent when none. */
       skills?: string[];
     }
@@ -315,7 +340,22 @@ export type RunEvent =
       tokens: TokenUsage;
       turns: number;
       durationMs: number;
+      /** The model that ran. */
+      model?: string;
     }
+  /** What an agent has just started doing. Shown, never kept in the event log. */
+  | { type: "agent-doing"; cardId: string; role: Role; text: string }
+  /** What an agent reported, in one plain sentence by a cheap model. Decides nothing. */
+  | {
+      type: "said";
+      cardId: string;
+      text: string;
+      model: string;
+      costUsd: number;
+      tokens: TokenUsage;
+    }
+  /** A person had to act for the run to go on. */
+  | { type: "stepped-in"; how: StepInKind; cardId?: string }
   | {
       type: "check-finished";
       cardId: string;

@@ -29,7 +29,8 @@ appends one line per delivered card, merged or PR opened, to
 event, with its time, to `.rachetari/events.ndjson`. Both are git-ignored and never
 committed. If each PR branch carried its own line, every PR would edit the same file, and
 GitHub's merge button ignores `merge=union`, so they would conflict. Those lines add
-`outcome` (`merged` or `pr-opened`) and `run` (the run id); `files`, `reviewable_lines`
+`outcome` (`merged` or `pr-opened`), `run` (the run id), `helped` (someone had to step in
+before it finished) and a `model` for each agent; `files`, `reviewable_lines`
 and `ci_minutes` are null. Read them with
 `node scripts/report-week.mjs --metrics .rachetari/metrics`.
 

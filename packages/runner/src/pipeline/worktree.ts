@@ -34,7 +34,14 @@ export function assertNotProtected(branch: string, integration?: string): void {
 }
 
 export type WorktreeResult =
-  { ok: true; path: string; branch: string } | { ok: false; error: string };
+  | {
+      ok: true;
+      path: string;
+      branch: string;
+      /** Files the newest base conflicts in, for the builder to settle first. */
+      conflicts?: string[];
+    }
+  | { ok: false; error: string };
 
 /** The card's worktree, when it is there and on the card's branch. */
 export async function attachedWorktree(

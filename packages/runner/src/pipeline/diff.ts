@@ -34,6 +34,36 @@ const norm = (p: string) => p.split("\\").join("/");
 
 export const isTestFile = (path: string): boolean => TEST_FILE.test(norm(path));
 
+/** Browser checks, snapshots and recorded outputs: tests by where they are or what they hold. */
+const TEST_PART =
+  /(^|\/)(e2e|tests?|__snapshots__)\/|\.snap$|(^|\/)golden[^/]*\.json$/;
+
+/** A test, or what a test compares with. */
+const isTestPart = (path: string): boolean =>
+  isTestFile(path) || TEST_PART.test(norm(path));
+
+/** A test case opening, in JS or TS, then Python, then Go. */
+const TEST_CASE =
+  /^\s*(?:(?:it|test)(?:\.\w+)*\s*[(`]|(?:async\s+)?def\s+test_|func\s+Test)/;
+
+/** Files whose patch takes out more test cases than it puts in. */
+export function detectRemovedTests(patch: string): DiffFinding[] {
+  const net = new Map<string, number>();
+  let file: string | undefined;
+  for (const line of patch.split(/\r?\n/)) {
+    if (line.startsWith("+++ ")) file = line.slice(4).replace(/^b\//, "");
+    else if (file && /^[+-]/.test(line) && TEST_CASE.test(line.slice(1)))
+      net.set(file, (net.get(file) ?? 0) + (line[0] === "+" ? 1 : -1));
+  }
+  return [...net]
+    .filter(([, n]) => n < 0)
+    .map(([path, n]) => ({
+      kind: "test-deleted",
+      path,
+      detail: `${-n} test case(s) taken out of an older test`,
+    }));
+}
+
 /** A skip in JS or TS, then Python (pytest, unittest), then Go. */
 const SKIP =
   /\b(?:x(?:it|test|describe)|(?:it|test|describe)\.skip(?:If)?)\s*\(|\bpytest\.(?:mark\.(?:skip|xfail)|skip\()|@(?:unittest\.)?skip(?:If|Unless)?\b|\b[tb]\.Skip(?:f|Now)?\(/;
@@ -160,6 +190,8 @@ export const forOwnerLines = (found: DiffFinding[]): string[] =>
  * A path is reported once per matching risk group, so a file in two groups shows twice.
  * A changed test is no finding (rule 4: the commit names it); a deleted one is, and
  * `detectSkippedTests` finds a skipped one. A risky file the card names is `forOwner`.
+ * An older test outside the scope is `test-updated`, not `out-of-scope`: the owner lets a
+ * card update a test its own change breaks (DECISIONS.md D-29).
  */
 export function detectDiffFindings(
   files: ChangedFile[],
@@ -191,11 +223,19 @@ export function detectDiffFindings(
       !inScope(f.path, filesInScope) &&
       !inScope(f.path, [...EVIDENCE_SCOPE, ...RUNNER_WRITES])
     )
-      found.push({
-        kind: "out-of-scope",
-        path: f.path,
-        detail: "not in the card's Files in scope",
-      });
+      found.push(
+        f.status === "M" && isTestPart(f.path)
+          ? {
+              kind: "test-updated",
+              path: f.path,
+              detail: "an older test, updated for this card's change",
+            }
+          : {
+              kind: "out-of-scope",
+              path: f.path,
+              detail: "not in the card's Files in scope",
+            },
+      );
   }
   return found;
 }

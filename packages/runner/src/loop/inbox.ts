@@ -23,7 +23,7 @@ export const unanswered = (cards: readonly CardState[]): string[] =>
 
 /** Reads the owner's answers and requests while the run is going, and acts on them. */
 export function createInbox(ctx: RunContext) {
-  const { deps, input, state, paths, now, note, save } = ctx;
+  const { deps, input, state, paths, now, note, steppedIn, save } = ctx;
   const { questionsPath } = paths;
   const seen = new Map<string, { answer: string; at: number }>();
 
@@ -55,6 +55,7 @@ export function createInbox(ctx: RunContext) {
     state.cards = applied.state.cards;
     for (const { cardId } of applied.answered) {
       seen.delete(cardId);
+      steppedIn({ how: "answer", cardId });
       note(cardId, "answered, so it carries on");
     }
     return state.cards.filter((c) => !before.has(c));
@@ -86,6 +87,7 @@ export function createInbox(ctx: RunContext) {
         state.cards[i] = open;
         return [open];
       });
+      if (old) steppedIn({ how: "retry", cardId });
       (r.now ? news.first : news.last).push(cs, ...freed);
       note(cardId, old ? "tried again, as you asked" : "added to the run");
     }
@@ -102,7 +104,10 @@ export function createInbox(ctx: RunContext) {
       for (const r of asked)
         if (r.type === "add") addCards(r, news);
         else if (r.type === "answered") whole.add(r.cardId);
-        else news.stop = "asked";
+        else {
+          steppedIn({ how: "stop" });
+          news.stop = "asked";
+        }
       const answered = takeAnswers(
         await deps.store.readText(questionsPath),
         whole,

@@ -31,6 +31,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
 import { detectEol, withEol } from "./setup/eol.mjs";
+import { PLAN_COMMAND, withoutModel } from "./setup/planner-model.mjs";
 
 export const STAMP = ".kit-version";
 export const SOURCE = fileURLToPath(new URL("./setup", import.meta.url));
@@ -243,6 +244,12 @@ export function ignoresRepoSkills(repo) {
   }
 }
 
+/** Equal but for line endings, and for the model a repo picked for its /plan. */
+function sameFile(rel, mine, kits) {
+  const text = (s) => withEol(rel === PLAN_COMMAND ? withoutModel(s) : s, "lf");
+  return text(mine) === text(kits);
+}
+
 /**
  * Re-apply whole-file templates to a repo; differing files get a `.kit` copy beside them.
  * A command skill under `.claude/skills/<name>/` is skipped (listed in `skipped`) when the
@@ -272,7 +279,7 @@ export function applyTemplates({ repo, source = SOURCE, target = defaultTarget()
       mkdirSync(dirname(to), { recursive: true });
       writeFileSync(to, want);
       out.written.push(rel);
-    } else if (withEol(readFileSync(to, "utf8"), "lf") === withEol(want.toString(), "lf")) {
+    } else if (sameFile(rel, readFileSync(to, "utf8"), want.toString())) {
       out.same.push(rel);
     } else {
       writeFileSync(join(dirname(to), basename(kitName(rel))), want);

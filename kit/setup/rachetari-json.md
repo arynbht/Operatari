@@ -11,15 +11,17 @@ Per-device settings live in `~/.rachetari/machine.json` instead, never here.
 ```json
 {
   "version": 1,
-  "kit": "0.2.0",
+  "kit": "0.3.0",
   "reviewBudget": { "linesPerRun": 1500, "cardsPerRun": 5, "minutesPerDay": 45 },
   "riskPaths": { "auth": ["**/auth/**", "**/oauth/**", "**/auth.*", "..."], "...": [] },
   "models": {
     "budget": "medium",
     "roles": {
-      "planner": { "model": "sonnet", "effort": "high" },
+      "planner": { "model": "opus", "effort": "high" },
       "builder": { "model": "sonnet", "effort": "medium" },
-      "reviewer": { "model": "opus", "effort": "high" }
+      "reviewer": { "model": "opus", "effort": "high" },
+      "builderHard": { "model": "opus", "effort": "high" },
+      "narrator": { "model": "haiku", "effort": "low" }
     }
   },
   "ci": { "policy": "cheap" },
@@ -44,9 +46,11 @@ Per-device settings live in `~/.rachetari/machine.json` instead, never here.
 | `riskPaths.ciAgentConfig`   | glob list                              | `.github/`, `.claude/`, `CLAUDE.md`, `AGENTS.md`, this file | CI and agent config. A run never builds a card that changes `.claude/`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json` or this file: they steer the agents that review it. |
 | `riskPaths.dependencies`    | glob list                              | manifests and lockfiles     | Dependency changes, for npm, pnpm, yarn, Python, Go, Rust and Ruby.                                                             |
 | `models.budget`             | `large` \| `medium` \| `small`         | `medium`                    | The budget level. It picks the model and effort of every role you haven't set yourself.                                         |
-| `models.roles.planner`      | `{ model, effort }`                    | sonnet, high                | Writes the plan and cards (`/plan`).                                                                                            |
+| `models.roles.planner`      | `{ model, effort }`                    | opus, high                  | Writes the plan and cards. This script puts it into the repo's own `.claude/skills/plan/SKILL.md`, the only place Claude Code reads a command's model from, so run it again after a change. It holds for the turn `/plan` starts: your next message is back on the session's model. A repo without its own `/plan` uses the user-level one, on Opus. |
 | `models.roles.builder`      | `{ model, effort }`                    | sonnet, medium              | Builds one card.                                                                                                                |
 | `models.roles.reviewer`     | `{ model, effort }`                    | opus, high                  | The fresh reviewer.                                                                                                             |
+| `models.roles.builderHard`  | `{ model, effort }`                    | opus, high                  | Builds in place of `builder` when the card is a redesign, names a file in the `auth`, `personalData` or `migrations` risk paths, or was not finished in two tries. Without it, `builder` builds every card. |
+| `models.roles.narrator`     | `{ model, effort }`                    | haiku, low                  | Turns what an agent reported into one plain sentence on the card. It has no tools and decides nothing. Without it, there is no sentence. |
 | `ci.policy`                 | string                                 | `cheap`                     | Section 3's CI table: nothing on drafts, one Ubuntu job on ready PRs, the full matrix on `staging`.                             |
 | `branches.staging`          | boolean                                | `true`                      | Whether the repo uses a `staging` branch between `develop` and `main`.                                                          |
 | `integration`               | branch name                            | `"develop"`                 | The integration branch: the only branch the runner merges reviewed `low` cards into locally and pushes. A trunk-based repo sets `"main"`; `main`, `master` and `staging` are never merged into locally, so there every card opens a PR you merge. `rachetari run` builds on it unless `--base` names another existing local branch (`main`, `staging`, `hotfix/x`); on any other base every card opens a PR and nothing is merged into or pushed to that base. A base that isn't a local branch is refused. |
@@ -77,11 +81,13 @@ the kit's default (`opus`, high). To keep the default for small diffs too, add
 
 The budget levels, as role → model, effort:
 
-| Role       | `large`    | `medium`       | `small`        |
-| ---------- | ---------- | -------------- | -------------- |
-| `planner`  | opus, high | sonnet, high   | sonnet, medium |
-| `builder`  | opus, high | sonnet, medium | sonnet, low    |
-| `reviewer` | opus, high | opus, high     | sonnet, high   |
+| Role          | `large`    | `medium`       | `small`        |
+| ------------- | ---------- | -------------- | -------------- |
+| `planner`     | opus, high | opus, high     | sonnet, medium |
+| `builder`     | opus, high | sonnet, medium | sonnet, low    |
+| `reviewer`    | opus, high | opus, high     | sonnet, high   |
+| `builderHard` | opus, high | opus, high     | sonnet, high   |
+| `narrator`    | haiku, low | haiku, low     | haiku, low     |
 
 The script also checks the values above and prints each one the runner couldn't use as a
 problem (exit code 1). It never fixes them for you.

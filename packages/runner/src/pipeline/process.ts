@@ -140,8 +140,13 @@ export function createProcessRunner(): ProcessRunner {
           timedOut = true;
           killTree(child.pid, () => child.kill());
         }, spec.timeoutMs);
-        child.stdout.on("data", (d: Buffer) => (stdout += String(d)));
-        child.stderr.on("data", (d: Buffer) => (stderr += String(d)));
+        child.stdout.setEncoding("utf8").on("data", (d: string) => {
+          stdout += d;
+          spec.onStdout?.(d);
+        });
+        child.stderr.setEncoding("utf8").on("data", (d: string) => {
+          stderr += d;
+        });
         child.on("error", (e) => {
           stderr += e.message;
           finish(1);

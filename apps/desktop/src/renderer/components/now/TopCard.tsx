@@ -73,7 +73,9 @@ function Story({ story, now }: { story: RunMoment[]; now: number }) {
           <span aria-hidden className="mt-[3px]">
             {MARK[m.mark]}
           </span>
-          <span className="break-words">{m.text}</span>
+          <span className="break-words">
+            {m.doing ? `${m.text}: ${m.doing}` : m.text}
+          </span>
           <span className="text-sm font-normal leading-6 text-muted-foreground">
             {m.at &&
               (m.mark === "now"
@@ -107,8 +109,10 @@ function useAside(repoPath: string, card: NowCard, now: number): ReactNode {
       </pre>
     );
   const story = run?.story ?? [];
-  // One line on its own only repeats the headline.
-  return story.length > 1 ? <Story story={story} now={now} /> : null;
+  // One line on its own only repeats the headline, unless it says what the agent does.
+  return story.length > 1 || story[0]?.doing ? (
+    <Story story={story} now={now} />
+  ) : null;
 }
 
 /** The id pictures are kept under; an unreadable card has only its branch. */
@@ -351,6 +355,11 @@ function RunningCard(p: TopCardProps) {
       )}
       {!card.run && card.running?.lastCommitAt && (
         <p>Last commit {ago(card.running.lastCommitAt, now)}.</p>
+      )}
+      {card.run?.said && (
+        <p>
+          <b className="font-semibold">Last report:</b> {card.run.said}
+        </p>
       )}
       {card.run && !quiet && <p>There&apos;s nothing for you to do.</p>}
     </Frame>

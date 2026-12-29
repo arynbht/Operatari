@@ -21,7 +21,7 @@ const base = {
 describe("buildClaudeArgs", () => {
   it("fixes format, turns, model, effort, role text and deny rules", () => {
     const a = buildClaudeArgs(base);
-    expect(a).toContain("json");
+    expect(a).toContain("stream-json");
     expect(a[a.indexOf("--max-turns") + 1]).toBe("40");
     expect(a[a.indexOf("--model") + 1]).toBe("sonnet");
     expect(a[a.indexOf("--effort") + 1]).toBe("medium");

@@ -152,16 +152,25 @@ export function eventLine(
   return `${JSON.stringify({ t, run, type, ...(cardId ? { cardId } : {}), ...rest })}\n`;
 }
 
+/** live.json: what a card's agent is doing now. */
+export const liveJson = (cardId: string, text: string, at: string): string =>
+  JSON.stringify({ v: 1, run: RUN_ID, cards: { [cardId]: { text, at } } });
+
 /** Write the run's files, or (with null) take one away. */
 export function writeRun(
   repo: string,
-  files: { run?: string | null; events?: string | null },
+  files: {
+    run?: string | null;
+    events?: string | null;
+    live?: string | null;
+  },
 ): void {
   const dir = join(repo, ".rachetari");
   mkdirSync(dir, { recursive: true });
   for (const [name, text] of [
     ["run.json", files.run],
     ["events.ndjson", files.events],
+    ["live.json", files.live],
   ] as const) {
     if (text === null) rmSync(join(dir, name), { force: true });
     else if (text !== undefined) writeFileSync(join(dir, name), text);

@@ -9,6 +9,7 @@ import type {
 import type { PreflightInput } from "../preflight/types.js";
 import { runPreflight } from "../preflight/run.js";
 import { writeQuestions } from "./answers.js";
+import { countModel, stepIn } from "./how-it-went.js";
 import { MAX_LANES } from "./lanes.js";
 import {
   announceOutcome,
@@ -20,12 +21,38 @@ import { createRecords } from "./records.js";
 import { createMachineCare } from "./recovery.js";
 import { renderReport } from "./report.js";
 import { REPUSH_BRANCH } from "./repush.js";
-import type { CardState, LoopDeps, LoopInput, RunState } from "./types.js";
+import type {
+  CardState,
+  LoopDeps,
+  LoopInput,
+  RunState,
+  StepIn,
+} from "./types.js";
 
 const realWait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** What every part of one run shares: its state, how it is saved and told, and its machine. */
 export type RunContext = ReturnType<typeof createRunContext>;
+
+/** Puts the state of a new or resumed run in motion; how many cards go at once. */
+function setGoing(state: RunState, input: LoopInput): number {
+  state.status = "running";
+  const lanes = Math.min(
+    MAX_LANES,
+    Math.max(1, input.lanes ?? state.lanes ?? MAX_LANES),
+  );
+  state.lanes = lanes;
+  if (input.decisions?.length)
+    state.decisions = [
+      ...new Set([...(state.decisions ?? []), ...input.decisions]),
+    ];
+  if (input.config.agentMinutes) state.agentMinutes = input.config.agentMinutes;
+  else delete state.agentMinutes;
+  delete state.waitingFor;
+  delete state.stopReason;
+  delete state.stopDetail;
+  return lanes;
+}
 
 export function createRunContext(
   deps: LoopDeps,
@@ -40,22 +67,8 @@ export function createRunContext(
   const paths = loopPaths(input);
   const { statePath, reportPath, questionsPath } = paths;
   const state: RunState = resumeState ?? freshState(input, sessionStart);
-  state.status = "running";
-  const lanes = Math.min(
-    MAX_LANES,
-    Math.max(1, input.lanes ?? state.lanes ?? MAX_LANES),
-  );
-  state.lanes = lanes;
-  if (input.decisions?.length)
-    state.decisions = [
-      ...new Set([...(state.decisions ?? []), ...input.decisions]),
-    ];
-  if (input.config.agentMinutes) state.agentMinutes = input.config.agentMinutes;
-  else delete state.agentMinutes;
-  delete state.waitingFor;
+  const lanes = setGoing(state, input);
   const turns = createTurns();
-  delete state.stopReason;
-  delete state.stopDetail;
   const announce = (cardId: string, o: Outcome): void =>
     announceOutcome(emit, cardId, o);
   const records = createRecords({
@@ -65,8 +78,13 @@ export function createRunContext(
     now,
   });
   const emit = (event: RunEvent): void => {
+    countModel(state, event);
     emitSafely(deps.emit, event);
     records.event(event);
+  };
+  const steppedIn = (how: StepIn): void => {
+    stepIn(state, now(), how);
+    emit({ type: "stepped-in", ...how });
   };
   const note = (cardId: string, detail: string): void =>
     emit({ type: "note", cardId, detail });
@@ -92,9 +110,12 @@ export function createRunContext(
     save,
     turns,
   });
+  const asides: Array<Promise<void>> = [];
   const pipelineFor = (cs: CardState): PipelineDeps => ({
     ...deps.pipeline,
     proc: care.procFor(cs.card.cardId),
+    asideProc: care.procFor("(none)"),
+    aside: (work) => asides.push(work),
     emit,
     turns,
   });
@@ -119,6 +140,7 @@ export function createRunContext(
     care,
     emit,
     note,
+    steppedIn,
     announce,
     save,
     writeReport,
@@ -126,6 +148,8 @@ export function createRunContext(
     /** Time spent only waiting for the owner, which no time limit counts. */
     idle: { ms: 0 },
     pipelineFor,
+    /** Waits for the last cards' sentences, which no card waited for. */
+    settleAsides: () => Promise.all(asides),
     preflight,
     cardInput,
   };

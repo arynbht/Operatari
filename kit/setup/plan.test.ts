@@ -253,6 +253,7 @@ describe("renderPlan and the CLI", () => {
       card("T-0003", { priority: "could" }),
     ],
     questions: [{ card: "T-0002", text: "Which provider?", recommended: "none" }],
+    pushback: { none: "read the three files the cards name" },
   };
   it("shows the estimate, the cut, the questions and the risk", () => {
     const page = renderPlan(plan);
@@ -287,6 +288,47 @@ describe("renderPlan and the CLI", () => {
   });
 });
 
+describe("the pushback a plan has to carry", () => {
+  const objection = {
+    about: "T-0001",
+    problem: "the 400 kB target is a guess",
+    evidence: "`npm run build` prints 601 kB",
+    cost: "a card that can't pass",
+    instead: "a limit measured first",
+  };
+  const plan = (pushback?: unknown) => ({ date: "2026-12-27", cards: [card("T-0001")], pushback });
+  const run = (cmd: string, p: object, ...rest: string[]) => {
+    const file = join(mkdtempSync(join(tmpdir(), "plan-push-")), "plan.json");
+    writeFileSync(file, JSON.stringify(p));
+    return spawnSync(process.execPath, [script, cmd, file, ...rest], { encoding: "utf8" });
+  };
+
+  it.each([
+    ["nothing", undefined, 'no "pushback"'],
+    ["an empty list", [], 'no "pushback"'],
+    ["a none that names no check", { none: " " }, 'no "pushback"'],
+    ["an objection with no evidence", [{ ...objection, evidence: "" }], "pushback 1 has no evidence"],
+  ])("refuses to render or approve a plan with %s", (_, pushback, said) => {
+    for (const r of [run("render", plan(pushback)), run("approve", plan(pushback), "go")]) {
+      expect(r.status).toBe(1);
+      expect(r.stdout).toBe("");
+      expect(r.stderr).toContain(said);
+    }
+  });
+
+  it("puts each objection on the page, above the questions", () => {
+    const page = run("render", plan([objection])).stdout;
+    expect(page).toContain("- **T-0001**: the 400 kB target is a guess\n  - Evidence: `npm run build` prints 601 kB");
+    expect(page.indexOf("## Pushback")).toBeLessThan(page.indexOf("## Questions before starting"));
+  });
+
+  it("takes a plan with nothing to object to, and shows what was checked", () => {
+    const fine = plan({ none: "ran the build" });
+    expect(run("render", fine).stdout).toContain("Nothing. Checked: ran the build");
+    expect(run("approve", fine, "go").status).toBe(0);
+  });
+});
+
 describe("a look before UI cards", () => {
   const plan = {
     date: "2026-12-26",
@@ -294,6 +336,7 @@ describe("a look before UI cards", () => {
     deliver: "pr",
     cards: [card("T-0001"), card("T-0002", { ui: true, lines: 50 }), card("T-0003", { ui: true, priority: "could" })],
     questions: [{ card: "look", text: "Which look: 1 Ledger, 2 Poster, 3 Desk, or a mix?", recommended: "2" }],
+    pushback: { none: "read DESIGN.md" },
   };
   const repo = (design?: string) => {
     const dir = mkdtempSync(join(tmpdir(), "plan-look-"));

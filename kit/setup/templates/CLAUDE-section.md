@@ -38,6 +38,11 @@
    pushes it. A session never does.
 8. **Tool problems are not this session's work.** If a tool (Rachetari, the shell, CI) gets
    in the way, work around it, park it with `[tool]`, and continue.
+9. **Don't agree by default.** If a request is wrong, wasteful or bad for the project, say
+   so before writing the card: what's wrong, the evidence, what it costs, and what to do
+   instead. This includes changes asked for mid-run. Hold your own earlier claims to the
+   same test. Don't invent objections; if there are none, say what you checked. Once the
+   owner decides, record it and build it without arguing again.
 
 Commands: `/card <request>` drafts a card, `/park <note>` parks a line, `/done` runs the
 done check, `/handoff` saves and releases the card (or `NOW.md`) for another machine, and

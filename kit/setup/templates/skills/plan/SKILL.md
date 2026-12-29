@@ -165,5 +165,10 @@ Screens built without a look I picked come out bland, so I choose from real page
   page. I have to answer it in words: `approve` refuses a bare `go`. Never pick for me.
 - Only when `approve` accepts my reply, write the pick into `DESIGN.md`: the idea in a
   sentence, colours by what they mean, type, spacing, shape, motion, what this look never
-  does, and which page it came from, with the values that page uses. Commit it and
-  `design/directions/` with the plan.
+  does, and which page it came from, with the values that page uses. Save a picture of the
+  picked page at phone size beside it (`design/directions/<page>.png`), with the browser
+  the repo's own tests use, and name it in `DESIGN.md`: a run compares each built screen
+  with that picture. With no browser here, ask me for a screenshot of it. When `DESIGN.md` lets a screen
+  differ from that picture (a long list, large text, a small phone), list each case in the
+  plan's questions and get my yes: a review accepts what `DESIGN.md` allows. Commit it all with
+  the plan.

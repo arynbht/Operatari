@@ -31,6 +31,13 @@ export function noticeFor(e: RunEvent): Notice | undefined {
         title: "Rachetari: waiting for you",
         body: `Nothing is left to build until you answer ${e.cardIds.join(", ")}. The run stays open.`,
       };
+    case "full-check":
+      return e.result === "failed"
+        ? {
+            title: "Rachetari: the merged code is broken",
+            body: `The full check fails. Merged since ${e.passed ? "it last passed" : "the run began"}: ${e.cards.join(", ")}. What failed is in .rachetari/run-report.md.`,
+          }
+        : undefined;
     case "run-stopped":
       return {
         title: "Rachetari: run finished",

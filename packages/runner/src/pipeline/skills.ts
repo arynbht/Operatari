@@ -23,9 +23,11 @@ export interface CardHelp {
   skills: CardSkill[];
   /** The card has a `Redesign:` line under Constraints: a new composition, not new colours. */
   redesign: boolean;
+  /** It names DESIGN.md, or is a redesign: there is a look its screens have to match. */
+  look: boolean;
 }
 
-const NO_HELP: CardHelp = { skills: [], redesign: false };
+const NO_HELP: CardHelp = { skills: [], redesign: false, look: false };
 const SAFETY = /^(?:security|accessibility|legal|privacy)$/;
 const SAFETY_NAME = /security|accessib|a11y|privacy|legal/;
 
@@ -86,9 +88,11 @@ export async function readCardHelp(
       });
       break;
     }
+  const redesign = card.constraints.some((c) => /^\W*redesign:/i.test(c));
   return {
     skills,
-    redesign: card.constraints.some((c) => /^\W*redesign:/i.test(c)),
+    redesign,
+    look: redesign || skillNames(card.skills).includes("DESIGN.md"),
   };
 }
 

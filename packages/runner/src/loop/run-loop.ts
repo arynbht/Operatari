@@ -1,5 +1,6 @@
 import { dependencyProblem } from "./dependencies.js";
 import { createFinish, createRecover } from "./finish.js";
+import { createFullCheck } from "./full-check.js";
 import { createGate } from "./gate.js";
 import { createInbox, type Inbox, LOOK_MS, unanswered } from "./inbox.js";
 import { keptBack, summarize } from "./loop-helpers.js";
@@ -72,7 +73,8 @@ export async function runLoop(
   const ctx = createRunContext(deps, input, resumeState);
   const { state, lanes, base, save, writeReport, emit, records } = ctx;
   const inbox = createInbox(ctx);
-  const finish = createFinish(ctx);
+  const fullCheck = createFullCheck(ctx);
+  const finish = createFinish(ctx, fullCheck);
   const gate = createGate(ctx, finish);
   const steps: CardSteps = {
     state,
@@ -109,11 +111,13 @@ export async function runLoop(
     stop = await cards(steps);
     // Too much to read ends the cards that need reading, not a card an answer frees.
     if (stop && stop !== "review-budget") break;
+    fullCheck.idle();
     const said = await waitForOwner(ctx, inbox);
     if (said?.stop) stop = said.stop;
     if (!said || said.stop) break;
   }
 
+  await fullCheck.finish();
   state.status = stop ? "stopped" : "complete";
   if (stop) state.stopReason = stop;
   if (stop === "review-budget") state.stopDetail = keptBack(state);

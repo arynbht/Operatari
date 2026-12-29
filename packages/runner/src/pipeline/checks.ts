@@ -262,6 +262,29 @@ async function skippedTests(
   }));
 }
 
+/** Runs commands in order in `cwd`, stopping at the first that fails. */
+export async function runSteps(
+  deps: Pick<PipelineDeps, "proc" | "env">,
+  o: Pick<RunChecksOptions, "cwd" | "envPass" | "timeoutMs">,
+  steps: readonly (readonly string[])[],
+): Promise<{ ok: boolean; timedOut: boolean; tail: string }> {
+  const env = buildAgentEnv(deps.env, { pass: o.envPass });
+  for (const [bin, ...args] of steps) {
+    if (!bin) continue;
+    const { cwd, timeoutMs } = o;
+    const r = await deps.proc.run({ bin, args, cwd, env, timeoutMs });
+    if (r.code === 0 && !r.timedOut) continue;
+    const said = trimOutput(`${r.stdout}\n${r.stderr}`);
+    const late = `stopped after ${Math.round(timeoutMs / 60_000)} minutes`;
+    return {
+      ok: false,
+      timedOut: r.timedOut,
+      tail: `${[bin, ...args].join(" ")}\n${r.timedOut ? `${late}\n` : ""}${said}`,
+    };
+  }
+  return { ok: true, timedOut: false, tail: "" };
+}
+
 /** The setup steps in order, stopping at the first failure; undefined when none are set. */
 async function runSetup(
   commands: Partial<CheckCommands> | undefined,

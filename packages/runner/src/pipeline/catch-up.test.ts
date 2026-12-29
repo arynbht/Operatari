@@ -36,6 +36,7 @@ async function heldBehind(moved: string) {
   const repo = join(root, "app");
   git(repo, "config", "user.email", "t@t");
   git(repo, "config", "user.name", "t");
+  git(repo, "config", "core.autocrlf", "false");
   git(repo, "checkout", "-q", "-B", "develop");
   await commit(repo, "a.ts", "one\n");
   const wt = worktreePath(repo, "T-1");

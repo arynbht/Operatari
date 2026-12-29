@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import { fakeProc } from "../pipeline/fakes.js";
 import type { ProcessResult } from "../pipeline/types.js";
+import { worktreePath } from "../pipeline/worktree.js";
 import { ends, laneCard, laneInput, laneWorld, MIN } from "./lane-fakes.js";
 import { runLoop } from "./run-loop.js";
 import type { LoopInput } from "./types.js";
 
 // The repo's full check on the merged code: every few merges, and once at the end.
 
-const PLACE = "/r/app.wt/full-check";
+const PLACE = worktreePath("/r/app", "full-check");
 const ids = (n: number) =>
   Array.from({ length: n }, (_, i) => laneCard(`c${i + 1}`));
 

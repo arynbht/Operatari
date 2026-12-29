@@ -102,6 +102,12 @@ export function RunLine({
           itself, and uses no agent until then.
         </p>
       )}
+      {run.broken && (
+        <p className="text-need">
+          The merged code fails its full check. Merged since it last passed:{" "}
+          {run.broken.join(", ")}. The run report says what failed.
+        </p>
+      )}
       {quiet && (
         <p className="text-need">
           No word{heard ? ` for ${span(now - Date.parse(heard))}` : ""}, so it

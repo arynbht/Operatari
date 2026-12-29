@@ -17,6 +17,8 @@ async function runWith(o: {
   screenshots?: string[];
   built?: string;
   shots?: Partial<ProcessResult> | Error;
+  /** The card names DESIGN.md, which names a drawing. */
+  look?: boolean;
 }) {
   const { git } = fakeGit([
     [(a) => a[0] === "diff", ok("M\tsrc/a.ts")],
@@ -29,6 +31,8 @@ async function runWith(o: {
       return o.shots ?? {};
     }
     if (s.bin !== "claude") return {};
+    if (s.input?.includes("The approved drawing"))
+      return { stdout: claudeJson({ result: "- BIG | a.png | it differs" }) };
     const review = s.input?.includes("Commit to review") === true;
     const approve = JSON.stringify({ approved: true, findings: [] });
     return {
@@ -55,6 +59,17 @@ async function runWith(o: {
       ...deps,
       fs: {
         ...deps.fs,
+        ...(o.look
+          ? {
+              readText: (path: string) =>
+                path.endsWith("/CARD.md")
+                  ? Promise.resolve("## Skills\n\n- `DESIGN.md`: the look\n")
+                  : path.endsWith("/DESIGN.md")
+                    ? Promise.resolve("The drawing: design/look.png")
+                    : deps.fs.readText(path),
+              exists: () => Promise.resolve(true),
+            }
+          : {}),
         writeText: async (path, text) => void written.push([path, text]),
       },
       emit: (e) => void events.push(e),
@@ -67,6 +82,7 @@ async function runWith(o: {
     written,
     notes,
     shots: specs.filter((s) => s.bin === "npm"),
+    agents: specs.filter((s) => s.bin === "claude"),
   };
 }
 
@@ -92,6 +108,18 @@ describe("commands.screenshots", () => {
     });
     expect(r.written[0]?.[0]).toBe(`${dir}/taken.json`);
     expect(JSON.parse(r.written[0]?.[1] ?? "")).toMatchObject({ sha: "sha1" });
+  });
+
+  it("takes them before the review of a card with a look, for the reviewer to settle", async () => {
+    const r = await runWith({ screenshots: SHOTS, look: true });
+    const dirs = r.shots.map((s) => s.env?.RACHETARI_SHOTS_DIR);
+    const card = "/r/app/.rachetari/shots/T-1";
+    expect(dirs).toEqual([`${card}/review-sha1`, card]);
+    const [, looker, reviewer] = r.agents;
+    expect(looker?.cwd).toBe(`${card}/review-sha1`);
+    expect(looker?.input).not.toContain("CARD.md");
+    expect(reviewer?.input).toContain("- BIG | a.png | it differs");
+    expect(r.result.agents).toHaveLength(3);
   });
 
   it("takes them when a card stops with a question", async () => {

@@ -86,6 +86,17 @@ export interface CardState {
   sweep?: SweepResult;
 }
 
+/** Which merged cards the full check has covered, and how it last ended. */
+export interface FullCheckState {
+  /** Merged since the last check. */
+  unchecked: string[];
+  /** Merged since it last passed: one of them, or two together, broke it. */
+  suspects: string[];
+  /** The commit it last passed on in this run. */
+  passed?: string;
+  last?: { ok: boolean; sha: string; minutes: number; tail: string };
+}
+
 /** The content of `.rachetari/run.json`. Up to `lanes` cards are `running` at once. */
 export interface RunState {
   v: 1;
@@ -111,6 +122,8 @@ export interface RunState {
   waitingFor?: string[];
   /** Minutes one agent may take, when rachetari.json sets it. */
   agentMinutes?: number;
+  /** The full check on the merged code, when the repo has one. */
+  fullCheck?: FullCheckState;
   /** Stash entries the runner made of a dirty main checkout; listed for the owner. */
   stashes?: string[];
 }

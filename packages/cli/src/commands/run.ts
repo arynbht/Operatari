@@ -211,6 +211,32 @@ function renderPlan(p: Plan, go: boolean, failed: boolean): string {
   return `${l.join("\n")}\n`;
 }
 
+function fullCheckLine(e: Extract<RunEvent, { type: "full-check" }>): string {
+  const cards = e.cards.join(", ");
+  switch (e.result) {
+    case "started":
+      return `full check of the merged code started (${cards})`;
+    case "passed":
+      return `full check of the merged code passed (${cards})`;
+    case "failed":
+      return `FULL CHECK FAILED on the merged code; merged since ${e.passed ? "it last passed" : "the run began"}: ${cards}. What failed is in .rachetari/run-report.md`;
+    case "not-run":
+      return `full check could not run: ${(e.detail ?? "").split("\n")[0]}`;
+  }
+}
+
+/** An event of the run itself, not of one card. */
+function runLine(e: Exclude<RunEvent, { cardId: string }>): string {
+  switch (e.type) {
+    case "waiting":
+      return `waiting for your answer: ${e.cardIds.join(", ")}. Write it after "Answer:" in .rachetari/questions.md; this run picks it up by itself`;
+    case "full-check":
+      return fullCheckLine(e);
+    case "run-stopped":
+      return `run stopped: ${e.reason}`;
+  }
+}
+
 export function eventLine(e: RunEvent): string {
   switch (e.type) {
     case "card-started":
@@ -237,10 +263,8 @@ export function eventLine(e: RunEvent): string {
       return `${e.cardId}: note: ${e.detail}`;
     case "usage-warning":
       return `${e.cardId}: usage limit: ${e.detail}`;
-    case "waiting":
-      return `waiting for your answer: ${e.cardIds.join(", ")}. Write it after "Answer:" in .rachetari/questions.md; this run picks it up by itself`;
-    case "run-stopped":
-      return `run stopped: ${e.reason}`;
+    default:
+      return runLine(e);
   }
 }
 

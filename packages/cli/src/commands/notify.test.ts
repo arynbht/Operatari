@@ -36,6 +36,15 @@ describe("notifications (refit 4.20)", () => {
     expect(noticeFor(events[1]!)?.body).toBe("checks-failed-twice: tests");
   });
 
+  it("tells at once that the merged code is broken, and nothing about a check that passed", () => {
+    const check = { type: "full-check" as const, cards: ["T-1", "T-2"] };
+    expect(noticeFor({ ...check, result: "passed" })).toBeUndefined();
+    expect(noticeFor({ ...check, result: "started" })).toBeUndefined();
+    const failed = noticeFor({ ...check, result: "failed", passed: "abc" });
+    expect(failed?.title).toBe("Rachetari: the merged code is broken");
+    expect(failed?.body).toContain("Merged since it last passed: T-1, T-2");
+  });
+
   it("uses each OS's own notifier and keeps the text out of the command line", () => {
     const n = { title: "T; rm -rf", body: "$(boom)" };
     for (const platform of ["win32", "darwin", "linux"]) {

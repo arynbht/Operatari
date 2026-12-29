@@ -131,6 +131,8 @@ export interface CheckCommands {
   e2e?: string[];
   /** Saves pictures of a finished card (screenshots.ts). Never a check. Absent: not run. */
   screenshots?: string[];
+  /** The whole app's check, run on the merged code (loop/full-check.ts). Absent: not run. */
+  full?: string[];
 }
 
 export type Gate = "low" | "needs-you";
@@ -266,6 +268,8 @@ export interface CardRunInput {
     budget?: { cardUsd?: number };
     /** rachetari.json `agentMinutes`: how long one agent may take. Default 30. */
     agentMinutes?: number;
+    /** rachetari.json `fullCheckEvery`: merges between two full checks. Default 5. */
+    fullCheckEvery?: number;
     commands?: Partial<CheckCommands>;
     /** rachetari.json `agentPermissions` (see permissions.ts). */
     agentPermissions?: AgentPermissionsConfig;
@@ -327,4 +331,16 @@ export type RunEvent =
   | { type: "usage-warning"; cardId: string; detail: string }
   /** Nothing can go on until the owner answers these cards' questions. */
   | { type: "waiting"; cardIds: string[] }
+  /**
+   * The repo's full check on the merged code. `cards` are the ones merged since the last
+   * check, or since it last passed when it failed; `passed` is the commit it passed on.
+   */
+  | {
+      type: "full-check";
+      result: "started" | "passed" | "failed" | "not-run";
+      cards: string[];
+      sha?: string;
+      passed?: string;
+      detail?: string;
+    }
   | { type: "run-stopped"; reason: string };

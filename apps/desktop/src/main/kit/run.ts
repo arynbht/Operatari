@@ -31,6 +31,13 @@ const RunFile = z.object({
     .catch(undefined),
   waitingFor: z.array(z.string()).optional().catch(undefined),
   agentMinutes: number,
+  fullCheck: z
+    .object({
+      suspects: z.array(z.string()),
+      last: z.object({ ok: z.boolean() }).optional(),
+    })
+    .optional()
+    .catch(undefined),
   cards: z.array(z.unknown()),
 });
 
@@ -345,6 +352,17 @@ function whyEnded(
   return [said, detail].filter(Boolean).join(": ");
 }
 
+/** What the run itself needs the owner for, beside its cards. */
+function needsYou(
+  { waitingFor, fullCheck }: z.infer<typeof RunFile>,
+  ended: boolean,
+): Pick<RunView, "waitingFor" | "broken"> {
+  return {
+    ...(!ended && waitingFor?.length ? { waitingFor } : {}),
+    ...(fullCheck?.last?.ok === false ? { broken: fullCheck.suspects } : {}),
+  };
+}
+
 /**
  * The run the two files describe; null when run.json isn't one we know. `gone` is a
  * run that never said it ended and has no process left: it's shown as stopped.
@@ -357,7 +375,7 @@ export function parseRun(
   const file = RunFile.safeParse(run);
   if (!file.success) return null;
   const { runId, startedAt, status, stopReason, stopDetail, usage } = file.data;
-  const { waitingFor, agentMinutes } = file.data;
+  const { agentMinutes } = file.data;
   const events = eventsOf(ndjson, runId);
   const entries = file.data.cards.flatMap((c) => {
     const entry = CardEntry.safeParse(c);
@@ -383,7 +401,7 @@ export function parseRun(
     delivered: usage?.cards ?? 0,
     lines: usage?.reviewableLines ?? 0,
     costUsd: cards.reduce((n, c) => n + (c.costUsd ?? 0), 0),
-    ...(!ended && waitingFor?.length ? { waitingFor } : {}),
+    ...needsYou(file.data, ended),
     ...limit,
     cards,
   };

@@ -18,6 +18,12 @@ const MINUTE = 60_000;
 /** How long one agent may take, unless rachetari.json `agentMinutes` says otherwise. */
 export const AGENT_MINUTES = 30;
 
+/** An agent with a role of its own: its text, and the folder it starts in. */
+export interface AgentOver {
+  roleText: string;
+  cwd: string;
+}
+
 /** The outcome a finished agent leaves its card with, or undefined when the card goes on. */
 function outcomeOfAgent(
   input: CardRunInput,
@@ -65,6 +71,7 @@ export function createCardAgents(
     role: Role,
     brief: string,
     sized?: RoleModel,
+    over?: AgentOver,
   ): Promise<AgentResult> => {
     const roleModel =
       input.config.models?.roles?.[role] ?? sized ?? DEFAULT_ROLE_MODELS[role];
@@ -73,12 +80,12 @@ export function createCardAgents(
       type: "agent-started",
       cardId: input.cardId,
       role,
-      ...(skills.length > 0 ? help.record() : {}),
+      ...(skills.length > 0 && !over ? help.record() : {}),
     });
     const r = await invokeAgent({
       role,
-      cwd,
-      roleText: withFloor(role, await readRole(role)),
+      cwd: over?.cwd ?? cwd,
+      roleText: over?.roleText ?? withFloor(role, await readRole(role)),
       brief,
       roleModel,
       maxTurns: (input.maxTurns ?? DEFAULT_TURNS)[role],

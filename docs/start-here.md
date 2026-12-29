@@ -89,6 +89,13 @@ For one small change without a plan: `rachetari fast "fix the typo in the footer
 - `"agentMinutes": 45` in `rachetari.json` gives each agent that long, instead of 30 minutes.
   One that runs out of time is followed by one that carries on from its work.
 
+- Two settings catch what a card's own checks miss. `/setup` asks about both:
+  - `"commands": { "full": ["npm", "run", "e2e"] }` runs the whole app's check on the merged
+    code, every five merges and at the end. When it fails you are told at once, with the cards
+    merged since it last passed; the run goes on.
+  - `"commands": { "screenshots": [...] }` saves pictures of the screens. A card with a look
+    to match then has them compared with the drawing you picked, before its review ends.
+
 ## Before you launch
 
 `rachetari stranger` acts like someone who found your app and wants in. It only ever runs

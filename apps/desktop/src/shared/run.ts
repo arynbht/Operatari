@@ -48,6 +48,8 @@ export const RunCard = z.object({
   last: z.object({ at: z.string().nullable(), text: z.string() }).nullable(),
   /** What the owner wrote after "Answer:" in questions.md, on a builder's question. */
   answer: z.string().nullable().optional(),
+  /** Minutes one agent may take, when the repo sets its own limit. */
+  agentMinutes: z.number().optional(),
   /** What has happened to it, oldest first. The reader always sets it. */
   story: z.array(RunMoment).optional(),
 });
@@ -67,6 +69,10 @@ export const RunView = z.object({
   delivered: z.number(),
   lines: z.number(),
   costUsd: z.number(),
+  /** Nothing can go on until these cards' questions are answered; the run stays open. */
+  waitingFor: z.array(z.string()).optional(),
+  /** Minutes one agent may take, when the repo sets its own limit. */
+  agentMinutes: z.number().optional(),
   cards: z.array(RunCard),
 });
 export type RunView = z.infer<typeof RunView>;

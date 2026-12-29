@@ -31,6 +31,7 @@ import { diffHold } from "./diff-hold.js";
 import { takeScreenshots } from "./screenshots.js";
 import {
   answersBrief,
+  carryOnBrief,
   conflictBrief,
   decisionsBrief,
   openWorktree,
@@ -96,8 +97,8 @@ const defaultReadRole =
 /**
  * One card, start to outcome. Stages:
  * worktree -> fresh builder -> checks -> (one check fix round, fresh builder) -> fresh
- * reviewer bound to the commit -> (on a block, one review fix round, then a fresh
- * reviewer) -> merge the base in, and re-check unless nothing changed -> deliver: a
+ * reviewer bound to the commit -> (on a block, a review fix round and a fresh reviewer,
+ * twice at most) -> merge the base in, and re-check unless nothing changed -> deliver: a
  * needs-you card (or any card with `deliver: "pr"`, or any card on a base that is not the
  * integration branch, or built on an unmerged one) opens a PR, a low card merges --no-ff and pushes. Never throws for
  * an expected failure; the outcome says why.
@@ -156,6 +157,15 @@ export async function attachCard(
   const wt = await attachedWorktree(deps.git, input.repoPath, input.cardId);
   return wt && openSession(deps, input, readRole, wt, deps.now()).session;
 }
+
+/** Fix rounds a card's reviews may ask for; the review after the last one decides. */
+const REVIEW_FIXES = 2;
+
+/** What earlier reviews blocked on, for the next one, which still reads the whole diff. */
+const earlierFindings = (earlier: string[]): string =>
+  earlier.length === 0
+    ? ""
+    : `\nEarlier reviews of this card blocked on the findings below. Check that each is fixed, then review the whole diff as you would any other: a fix can break something else.\n${earlier.join("\n")}`;
 
 function openSession(
   deps: PipelineDeps,
@@ -243,7 +253,11 @@ function openSession(
     });
     const b = await agent(
       "builder",
-      await brief("builder", "whole", conflictBrief(wt.conflicts, base)),
+      await brief(
+        "builder",
+        "whole",
+        carryOnBrief(input) + conflictBrief(wt.conflicts, base),
+      ),
     );
     const stop = agentStop(b);
     if (stop) return done(stop);
@@ -275,6 +289,7 @@ function openSession(
     gate = fastGate.gate;
     if (fastGate.note) notes.push(fastGate.note);
     const sized = sizedReviewer(size);
+    const earlier: string[] = [];
     for (;;) {
       const sha = await head();
       const r = await agent(
@@ -282,7 +297,7 @@ function openSession(
         await brief(
           "reviewer",
           sized ? "safety" : "whole",
-          `\nCommit to review: ${sha}`,
+          `\nCommit to review: ${sha}${earlierFindings(earlier)}`,
           against,
         ),
         sized,
@@ -319,12 +334,17 @@ function openSession(
       );
       if (verdict.approved) return { sha };
       const findings = blocking.map(describeFinding).join("\n");
-      if (fixRoundKinds.includes("review"))
+      if (earlier.length >= REVIEW_FIXES)
         return { outcome: held("review-blocked", findings) };
       const o = await fixRound(
         "review",
-        `the reviewer blocked commit ${sha}. Fix these findings, and only these:\n${findings}`,
+        `the reviewer blocked commit ${sha}. Fix these findings, and only these:\n${findings}${
+          earlier.length > 0
+            ? `\nAn earlier round fixed these, so don't undo it:\n${earlier.join("\n")}`
+            : ""
+        }`,
       );
+      earlier.push(findings);
       if (o) return { outcome: o };
     }
   };

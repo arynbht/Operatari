@@ -26,6 +26,11 @@ export function noticeFor(e: RunEvent): Notice | undefined {
         title: `Rachetari: ${e.cardId} needs you`,
         body: first(e.detail),
       };
+    case "waiting":
+      return {
+        title: "Rachetari: waiting for you",
+        body: `Nothing is left to build until you answer ${e.cardIds.join(", ")}. The run stays open.`,
+      };
     case "run-stopped":
       return {
         title: "Rachetari: run finished",

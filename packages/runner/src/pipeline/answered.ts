@@ -9,18 +9,20 @@ import {
 } from "./worktree.js";
 
 /**
- * Where the card is built: a new worktree and branch from the base, or, for a card whose
- * question the owner answered, the ones it stopped in, brought up to the newest base. A fast-lane card is committed on a
- * new branch only; the branch it stopped on has it already.
+ * Where the card is built: a new worktree and branch from the base. A card whose question
+ * the owner answered, or whose agent ran out of time, gets the ones it stopped in, brought
+ * up to the newest base. A fast-lane card is committed on a new branch only; the branch it
+ * stopped on has it already.
  */
 export async function openWorktree(
   deps: PipelineDeps,
   input: CardRunInput,
 ): Promise<WorktreeResult> {
   const { repoPath, cardId } = input;
-  const left = input.answers?.length
-    ? await reopenWorktree(deps.git, repoPath, cardId)
-    : undefined;
+  const left =
+    input.carryOn || input.answers?.length
+      ? await reopenWorktree(deps.git, repoPath, cardId)
+      : undefined;
   if (left && !left.ok) return left;
   if (left) {
     const conflicts = await catchUp(deps.git, {
@@ -36,6 +38,12 @@ export async function openWorktree(
   const failed = await seedFastCard(deps, input, wt.path);
   return failed ? { ok: false, error: failed } : wt;
 }
+
+/** What a builder is told when the one before it ran out of time. */
+export const carryOnBrief = (input: Pick<CardRunInput, "carryOn">): string =>
+  input.carryOn
+    ? "\nAn earlier builder ran out of time on this card. Its commits and unsaved files are in this worktree: read `git log` and `git diff` first, keep what is right, and finish the rest. Commit often."
+    : "";
 
 /** What the builder settles before anything else, when the newest base conflicts. */
 export function conflictBrief(files: string[] | undefined, base: string) {

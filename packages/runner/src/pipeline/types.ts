@@ -253,12 +253,19 @@ export interface CardRunInput {
    * card then carries on in the worktree and branch it stopped in.
    */
   answers?: OwnerAnswer[];
+  /**
+   * Set when the card's last agent ran out of time: it carries on from the commits and
+   * files that one left, instead of from nothing.
+   */
+  carryOn?: true;
   /** What the owner decided for every card of this run, in their own words. */
   decisions?: string[];
   config: Pick<RachetariJson, "riskPaths" | "integration" | "agentEnv"> & {
     models?: { roles?: Partial<Record<Role, RoleModel>> };
     /** rachetari.json `budget`: a card whose agents cost more than `cardUsd` holds. */
     budget?: { cardUsd?: number };
+    /** rachetari.json `agentMinutes`: how long one agent may take. Default 30. */
+    agentMinutes?: number;
     commands?: Partial<CheckCommands>;
     /** rachetari.json `agentPermissions` (see permissions.ts). */
     agentPermissions?: AgentPermissionsConfig;
@@ -281,6 +288,7 @@ export interface CardRunInput {
   /** `pr`: a reviewed low card opens a PR instead of merging. Default `merge`. */
   deliver?: "merge" | "pr";
   maxTurns?: { builder: number; reviewer: number };
+  /** Over `config.agentMinutes`, for tests. */
   agentTimeoutMs?: number;
   checkTimeoutMs?: number;
 }
@@ -317,4 +325,6 @@ export type RunEvent =
   | { type: "cleanup"; cardId: string; status: string; detail: string }
   | { type: "note"; cardId: string; detail: string }
   | { type: "usage-warning"; cardId: string; detail: string }
+  /** Nothing can go on until the owner answers these cards' questions. */
+  | { type: "waiting"; cardIds: string[] }
   | { type: "run-stopped"; reason: string };

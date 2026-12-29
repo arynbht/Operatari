@@ -142,6 +142,7 @@ export function cardRunInput(
     ...(cs.costUsd ? { spentUsd: cs.costUsd } : {}),
     ...(cs.card.fast ? { fast: { cardText: cs.card.cardText } } : {}),
     ...(cs.answers ? { answers: cs.answers } : {}),
+    ...(cs.carryOn ? { carryOn: cs.carryOn } : {}),
     ...(decisions?.length ? { decisions } : {}),
     config: input.config,
     base,

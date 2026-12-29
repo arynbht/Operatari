@@ -1,10 +1,11 @@
 // Answering a builder's question from the shell: the answer goes into
-// .rachetari/questions.md under its card, where `rachetari run --resume` reads it.
+// .rachetari/questions.md under its card, where a run that is going, or `rachetari run --resume`, reads it.
 // The runner's own code reads and writes that file here too, so the two can't
 // drift. It's a local file, kept out of git; nothing is committed or started.
 import { join } from "node:path";
 
 import {
+  askRun,
   createFileStore,
   parseRunState,
   readAnswers,
@@ -50,6 +51,9 @@ export async function saveRunAnswer(
   if ([...answers].some(([id, a]) => back.get(id) !== a))
     return no('the answer has a line the runner reads as a heading ("## ...")');
   await store.writeAtomic(path, text);
+  // A run that is still going takes it at its next look, instead of a minute later.
+  if (state.status === "running")
+    await askRun(store, repo, state.runId, { type: "answered", cardId });
   return { ok: true };
 }
 

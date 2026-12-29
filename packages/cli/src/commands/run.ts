@@ -56,6 +56,11 @@ export interface RunFlags {
   lanes?: string;
   /** What the owner decided for every card of the run; may be given more than once. */
   decide?: string[];
+  /**
+   * Read answers and requests while the run is going, and stay open while a question waits;
+   * `--no-wait` ends the run then. Absent (the fast lane): neither.
+   */
+  wait?: boolean;
   /** Actually run. Without it, print the plan. */
   go?: boolean;
   /**
@@ -99,7 +104,13 @@ export interface RunEnv {
   >;
 }
 
-const OK_STOPS = new Set(["complete", "card-cap", "time-cap", "review-budget"]);
+const OK_STOPS = new Set([
+  "complete",
+  "asked",
+  "card-cap",
+  "time-cap",
+  "review-budget",
+]);
 /**
  * Preflight failures that are the same for every card: nothing could run. Anything else
  * (a refused card, a dirty checkout, low RAM) is the loop's to hold or recover per card.
@@ -226,6 +237,8 @@ export function eventLine(e: RunEvent): string {
       return `${e.cardId}: note: ${e.detail}`;
     case "usage-warning":
       return `${e.cardId}: usage limit: ${e.detail}`;
+    case "waiting":
+      return `waiting for your answer: ${e.cardIds.join(", ")}. Write it after "Answer:" in .rachetari/questions.md; this run picks it up by itself`;
     case "run-stopped":
       return `run stopped: ${e.reason}`;
   }
@@ -354,6 +367,9 @@ const decisionsOf = (flags: RunFlags, { state }: SavedRun): string[] => [
     ...(flags.decide ?? []),
   ]),
 ];
+
+const liveOf = ({ wait }: RunFlags): Pick<LoopInput, "live"> =>
+  wait === undefined ? {} : { live: { stayOpen: wait } };
 
 function summaryText(summary: RunSummary, json: boolean | undefined): string {
   const detail = summary.state.stopDetail;
@@ -519,6 +535,7 @@ export async function runRun(
         validator: cardPackageValidator,
         lanes,
         decisions: plan.decisions,
+        ...liveOf(flags),
         ...(Object.keys(limits).length ? { limits } : {}),
       },
     });

@@ -32,7 +32,9 @@ export type StopReason =
   /** Cards in a row failed on their own; the next ones likely would too. */
   | "failing"
   /** Develop diverged from origin, or resume found a merge it may not safely push. */
-  | "develop-hold";
+  | "develop-hold"
+  /** The owner asked it to finish the cards being worked on and stop. */
+  | "asked";
 
 /** One approved card, in run order. `cardText` is kept so a resume can re-run preflight. */
 export interface LoopCard {
@@ -71,6 +73,10 @@ export interface CardState {
   stackedOn?: StackedOn;
   /** Builder's questions the owner answered; the card carries on in its own branch. */
   answers?: OwnerAnswer[];
+  /** Its agent ran out of time: the next one carries on from the work it left. */
+  carryOn?: true;
+  /** Added while the run was going, to start once the cards it had then have finished. */
+  afterOthers?: true;
   /** Pipeline retries after infrastructure trouble (at most one; preflight recovers once on its own). */
   retries?: number;
   /** What the loop did to recover from infrastructure trouble, in order. */
@@ -99,6 +105,12 @@ export interface RunState {
   cards: CardState[];
   /** What the owner decided for every card (`--decide`); a resume keeps and adds to it. */
   decisions?: string[];
+  /** Lines of `requests.ndjson` this run has read. */
+  requestsRead?: number;
+  /** Set while nothing can go on until the owner answers these cards' questions. */
+  waitingFor?: string[];
+  /** Minutes one agent may take, when rachetari.json sets it. */
+  agentMinutes?: number;
   /** Stash entries the runner made of a dirty main checkout; listed for the owner. */
   stashes?: string[];
 }
@@ -132,6 +144,11 @@ export interface LoopInput {
   limits?: { maxCards?: number; maxMinutes?: number };
   /** Decisions for every card of the run, added to the ones a resumed run has. */
   decisions?: string[];
+  /**
+   * Read the owner's answers and requests while the run is going. With `stayOpen` it also
+   * waits, using no agent, when all that is left needs an answer. Absent: do neither.
+   */
+  live?: { stayOpen: boolean };
   /** The most cards at once, 1 to 3. Default: a resumed run's own, else 3. */
   lanes?: number;
   validator?: CardValidator;

@@ -1,7 +1,7 @@
 // What the runner's current or last run asks of the owner: the cards it held,
 // a builder's question, and the PRs it opened. A card held only because one it
 // depends on is held asks nothing itself: the one it waits on says so.
-import { RETRIED_ON_RESUME } from "@arynbht/rachetari-runner";
+import { RETRIED_ON_RESUME } from "@arynbht/operatari-runner";
 
 import type { KitSnapshot } from "../kit/watch";
 import type { NeedsYouItem } from "../../shared/ipc";
@@ -23,14 +23,14 @@ function behind(run: RunView, id: string): string[] {
   return [...found].sort();
 }
 
-const REPORT = ".rachetari/run-report.md";
+const REPORT = ".operatari/run-report.md";
 
 /** What settles a hold, by the runner's reason for it. */
 function heldTodo(id: string, reason: string): string {
-  const again = `run it again with \`rachetari run --cards ${id} --go\``;
+  const again = `run it again with \`operatari run --cards ${id} --go\``;
   switch (reason) {
     case "builder-question":
-      return `Answer it on Now, or after "Answer:" under ${id} in .rachetari/questions.md. A run that is still going carries on by itself; otherwise run \`rachetari run --resume --go\`.`;
+      return `Answer it on Now, or after "Answer:" under ${id} in .operatari/questions.md. A run that is still going carries on by itself; otherwise run \`operatari run --resume --go\`.`;
     case "out-of-scope":
       return `Add those files to "Files in scope" in the card if they belong to it, or give them a card of their own, then ${again}.`;
     case "stop-and-ask":
@@ -38,10 +38,10 @@ function heldTodo(id: string, reason: string): string {
     case "card-refused":
       return `Fix what it names in cards/${id}.md, or do the card in a session of your own, then ${again}.`;
     case "usage-limit":
-      return "Once the usage limit resets, resume the run on Now, or with `rachetari run --resume --go`.";
+      return "Once the usage limit resets, resume the run on Now, or with `operatari run --resume --go`.";
     default:
       if (RETRIED_ON_RESUME.has(reason))
-        return "Fix what it names, then resume the run on Now, or with `rachetari run --resume --go`. Nothing is built twice.";
+        return "Fix what it names, then resume the run on Now, or with `operatari run --resume --go`. Nothing is built twice.";
       return `Read ${id} in ${REPORT}, fix the cause, then ${again}.`;
   }
 }
@@ -94,7 +94,7 @@ export function runNeeds(snapshot: KitSnapshot): NeedsYouItem[] {
         kind: reason === "builder-question" ? "question" : "run-held",
         why: heldWhy(run, card, reason, detail),
         todo: answered
-          ? "It has your answer. Resume the run on Now, or with `rachetari run --resume --go`."
+          ? "It has your answer. Resume the run on Now, or with `operatari run --resume --go`."
           : heldTodo(card.id, reason),
         ...(answered && { answered }),
       },

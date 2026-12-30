@@ -1,4 +1,4 @@
-// The shell starts, carries on and stops real runs: Rachetari's own command, real
+// The shell starts, carries on and stops real runs: Operatari's own command, real
 // git, and a stand-in for `claude` (test/real-run-fixture.ts), so nothing is spent.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -37,7 +37,7 @@ const until = async (what: () => Promise<boolean>) => {
   for (const end = Date.now() + 40_000; !(await what());) {
     if (Date.now() > end)
       throw new Error(
-        `never happened; the run said: ${readFileSync(join(w.repo, ".rachetari/shell-run.log"), "utf8")}`,
+        `never happened; the run said: ${readFileSync(join(w.repo, ".operatari/shell-run.log"), "utf8")}`,
       );
     await new Promise((r) => setTimeout(r, 100));
   }
@@ -79,7 +79,7 @@ describe.skipIf(process.platform === "win32")(
           { id: B.id, title: B.title, delivers: "merge", after: ["T-0001"] },
         ],
       });
-      expect(existsSync(join(w.repo, ".rachetari/run.json"))).toBe(false);
+      expect(existsSync(join(w.repo, ".operatari/run.json"))).toBe(false);
 
       expect(await runs.start(w.repo, plan)).toEqual({ ok: true });
       await finished();
@@ -101,7 +101,7 @@ if (["T-0001", "T-0002"].every((id) => existsSync("src/" + id + ".ts"))) {
   process.exit(1);
 }`,
       );
-      const path = join(w.repo, "rachetari.json");
+      const path = join(w.repo, "operatari.json");
       const config = JSON.parse(readFileSync(path, "utf8")) as {
         commands: object;
       };
@@ -123,7 +123,7 @@ if (["T-0001", "T-0002"].every((id) => existsSync("src/" + id + ".ts"))) {
       expect(run?.cards.map((c) => c.step)).toEqual(["merged", "merged"]);
       expect(run?.broken).toContain("T-0002");
       const report = readFileSync(
-        join(w.repo, ".rachetari/run-report.md"),
+        join(w.repo, ".operatari/run-report.md"),
         "utf8",
       );
       expect(report).toContain("Full check on the merged code: FAILED");
@@ -218,7 +218,7 @@ if (["T-0001", "T-0002"].every((id) => existsSync("src/" + id + ".ts"))) {
         ok: false,
         plan: { cards: [{ id: "T-0001" }, { id: "T-0002" }] },
       });
-      expect(existsSync(join(w.repo, ".rachetari/run.json"))).toBe(false);
+      expect(existsSync(join(w.repo, ".operatari/run.json"))).toBe(false);
     });
 
     it("says why there is no plan", async () => {

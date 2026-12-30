@@ -44,7 +44,7 @@ Request: $ARGUMENTS
 
 ## Bugs from a run
 
-`.rachetari/bugs.md` lists what the agents noticed and left alone, on this machine only.
+`.operatari/bugs.md` lists what the agents noticed and left alone, on this machine only.
 I write `fix`, `keep` or `drop` after each "Decision:".
 
 1. If nothing on the list is decided, show me what is there, crashes and lost data first,
@@ -58,5 +58,5 @@ I write `fix`, `keep` or `drop` after each "Decision:".
 3. On the card's branch, make sure each `keep` has its line under "Parked" in
    `BACKLOG.md`, and take the line of each `fix` and `drop` out of there. The runner may
    have put it there already. With nothing to fix, do this on a branch of its own.
-4. Once that is pushed, take the decided ones out of `.rachetari/bugs.md`. Leave the rest
+4. Once that is pushed, take the decided ones out of `.operatari/bugs.md`. Leave the rest
    as they are.

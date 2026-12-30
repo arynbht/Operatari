@@ -1,5 +1,5 @@
 // The owner's answer to a builder's question, as the runner reads it from
-// .rachetari/questions.md: free text, and a line of its own that names any more
+// .operatari/questions.md: free text, and a line of its own that names any more
 // files the card may change. Pure and import-free, so main and the window share it.
 
 export interface RunAnswer {

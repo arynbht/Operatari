@@ -3,7 +3,7 @@ import type { LoopCard, RunState, StateStore } from "./types.js";
 /**
  * What the owner asks of a run that is going: more cards (`now` puts them before the ones
  * waiting; without it they start after those have finished), or to finish the cards being
- * worked on and stop; the shell also tells it that an answer is ready. One line of JSON each in `.rachetari/requests.ndjson`, only ever
+ * worked on and stop; the shell also tells it that an answer is ready. One line of JSON each in `.operatari/requests.ndjson`, only ever
  * added to, so the command that asks and the run that reads can't undo each other.
  */
 export type RunRequest =
@@ -13,7 +13,7 @@ export type RunRequest =
   | { type: "answered"; cardId: string };
 
 export const requestsPath = (repoPath: string): string =>
-  `${repoPath}/.rachetari/requests.ndjson`;
+  `${repoPath}/.operatari/requests.ndjson`;
 
 export async function askRun(
   store: StateStore,

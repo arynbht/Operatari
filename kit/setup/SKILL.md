@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Install the direction kit into this repo. By default a minimal kit (the CLAUDE.md section, the card template, the commands, the runner's role files, rachetari.json, the ignore lines) and the safety floor (the checklist and the CI scans); branches, CD and the rest are opt-ins offered in one question. Use when the user types /setup, in a new or existing repo. Safe to re-run.
+description: Install the direction kit into this repo. By default a minimal kit (the CLAUDE.md section, the card template, the commands, the runner's role files, operatari.json, the ignore lines) and the safety floor (the checklist and the CI scans); branches, CD and the rest are opt-ins offered in one question. Use when the user types /setup, in a new or existing repo. Safe to re-run.
 disable-model-invocation: true
 ---
 
@@ -16,7 +16,7 @@ Notes from me: $ARGUMENTS
   commands from the repo's own scripts and CI. Run each and record the result; a missing
   one is recorded as missing, not guessed.
 - Note what exists: `CLAUDE.md`, `AGENTS.md`, `BACKLOG.md`, `CARD.md`, `CHECKLIST.md`,
-  `DESIGN.md`, `CONSTRAINTS.md`, `rachetari.json`, `.claude/`, CI workflows, a spec or
+  `DESIGN.md`, `CONSTRAINTS.md`, `operatari.json`, `.claude/`, CI workflows, a spec or
   roadmap. When my notes say `--update`, do "Re-runs and `--update`" first.
 
 ## 2. Write the kit, overwriting nothing
@@ -29,7 +29,7 @@ Notes from me: $ARGUMENTS
 - Copy from `${CLAUDE_SKILL_DIR}/templates/` (the `templates/...` paths below), never from
   memory, in the repo's line endings as `${CLAUDE_SKILL_DIR}/eol.mjs` finds them.
 - The "How work is done here" section of `CLAUDE.md`, from `templates/CLAUDE-section.md`
-  exactly. If `CLAUDE.md` has a "start every task with /rivetari" line, tell me.
+  exactly. If `CLAUDE.md` has a "start every task with /rachetari" line, tell me.
 - `cards/TEMPLATE.md` (from `templates/CARD.md`), `cards/done/`, `BACKLOG.md`, and
   `BACKLOG.md merge=union` in `.gitattributes`, so the lines the merger appends from each
   card's "Parked" merge without conflict. No example lines in either file.
@@ -43,10 +43,10 @@ Notes from me: $ARGUMENTS
   indent style and size, final newline, trailing whitespace, and the line endings
   `eol.mjs` finds. Leave out any setting the files disagree on, and reformat nothing.
 - The runner's role files, `templates/agents/<role>.md` to
-  `.claude/agents/rachetari-<role>.md`, for `builder` and `reviewer`.
-- From the repo root run `node ${CLAUDE_SKILL_DIR}/rachetari-json.mjs`. Don't edit
-  `rachetari.json` yourself but for the branch flow below; its options are in
-  `${CLAUDE_SKILL_DIR}/rachetari-json.md`. Exit 1 lists problems; 2 wrote nothing: say why.
+  `.claude/agents/operatari-<role>.md`, for `builder` and `reviewer`.
+- From the repo root run `node ${CLAUDE_SKILL_DIR}/operatari-json.mjs`. Don't edit
+  `operatari.json` yourself but for the branch flow below; its options are in
+  `${CLAUDE_SKILL_DIR}/operatari-json.md`. Exit 1 lists problems; 2 wrote nothing: say why.
   Its `check` lines are what the runner will run on every card. Where one differs from what
   you ran in step 1, or nothing was found (another stack), run it again with
   `--command lint="<command>"`, `typecheck=` or `tests=`; `off` for a check the repo
@@ -54,14 +54,14 @@ Notes from me: $ARGUMENTS
   that doesn't at the top of your report.
 - Branch flow: ask me "develop flow" (cards integrate into `develop`, then `staging` and
   `main`) or "trunk" (cards integrate into `main`, each as a PR I merge: the runner never
-  merges into `main` itself). Skip the question when `rachetari.json`
+  merges into `main` itself). Skip the question when `operatari.json`
   has `integration`; with nobody to answer, take the develop flow.
-  - Trunk: add `"integration": "main"` to `rachetari.json` and set `branches.staging` to
+  - Trunk: add `"integration": "main"` to `operatari.json` and set `branches.staging` to
     `false` (re-runs keep both). Create no `develop` or `staging`.
   - Develop flow: leave `integration` out (the runner defaults to `develop`). When
     `develop` is missing, mark the branches opt-in as needed in step 3.
 - Run `node ${CLAUDE_SKILL_DIR}/worktrees.mjs --dry-run`, then without `--dry-run`: it adds
-  `.rachetari/` to `.gitignore` and `.claude/worktrees/` to `.prettierignore`
+  `.operatari/` to `.gitignore` and `.claude/worktrees/` to `.prettierignore`
   (`${CLAUDE_SKILL_DIR}/worktrees.md`). Keep its `checklist (hygiene):` line; 2: say why.
 
 ## 3. Offer the opt-ins
@@ -97,20 +97,20 @@ Commit everything as one commit, `chore(kit): set up the direction kit`. Never p
 
 Tell me: the branch and commit; the stack and commands found; files written and files
 placed beside existing ones; commands skipped and why; repo role files that differ from
-the kit's (`rachetari run` reads those); what each script printed; whether
-`rachetari check-card`, which `/plan` runs, is on the path; the branch flow; the opt-ins
+the kit's (`operatari run` reads those); what each script printed; whether
+`operatari check-card`, which `/plan` runs, is on the path; the branch flow; the opt-ins
 picked and not picked; the first three items in "Next up". Then stop. I decide what
 becomes a card.
 
 ## The safety floor
 
 Always, after the opt-ins, because the checklist reads what they printed: "CI template",
-then "Checklist and stage". Its third part needs nothing here: `rachetari run` gives its
+then "Checklist and stage". Its third part needs nothing here: `operatari run` gives its
 reviewer a fixed list of problems that always block a merge.
 
 Tell the owner about the last part, for the day the project goes live: run
-`rachetari stranger --init`, fill in `stranger.json` (it holds names of variables, never
-secrets), then `rachetari stranger`. It tries what a stranger would: another person's data,
+`operatari stranger --init`, fill in `stranger.json` (it holds names of variables, never
+secrets), then `operatari stranger`. It tries what a stranger would: another person's data,
 a fake payment, the site by keyboard only. Nothing in its report may say "broke in".
 
 ### CI template
@@ -225,8 +225,8 @@ checklist was picked, add this line under `cicd`:
 ### Machine baseline
 
 Run `node ${CLAUDE_SKILL_DIR}/baseline.mjs --if-missing`. It measures this machine into
-`~/.rachetari/machine.json` only when that file is missing (`${CLAUDE_SKILL_DIR}/machine.md`);
-report what it printed, and say in the report that this writes `~/.rachetari/machine.json`,
+`~/.operatari/machine.json` only when that file is missing (`${CLAUDE_SKILL_DIR}/machine.md`);
+report what it printed, and say in the report that this writes `~/.operatari/machine.json`,
 a file outside the repo in my home folder that is never committed (`baseline.mjs --help`
 lists its options).
 
@@ -279,16 +279,16 @@ change a section whose heading is already there.
 
 Off unless I pick it, because it takes time on every card. When a card merges, opens a PR
 or stops for me, the runner runs one command that saves pictures of the screens, and the
-shell shows them. They stay on this machine, in `.rachetari/shots/<card>/`.
+shell shows them. They stay on this machine, in `.operatari/shots/<card>/`.
 
 - Use the repo's own screenshot command when it has one that can write its `.png` files to
-  the folder named by `RACHETARI_SHOTS_DIR`. Otherwise, when the repo already has
+  the folder named by `OPERATARI_SHOTS_DIR`. Otherwise, when the repo already has
   Playwright, write a short `scripts/card-shots.mjs`: it starts the app on test data, opens
   the main screens at the size the app is made for, and saves one named picture of each.
   Without Playwright, leave this off and say what is missing. Never add a dependency for it.
-- Run it once with `RACHETARI_SHOTS_DIR` set to a temporary folder. Tell me how long it
+- Run it once with `OPERATARI_SHOTS_DIR` set to a temporary folder. Tell me how long it
   took and show me the pictures before you turn it on.
-- Turn it on with `node ${CLAUDE_SKILL_DIR}/rachetari-json.mjs --screenshots "<command>"`,
+- Turn it on with `node ${CLAUDE_SKILL_DIR}/operatari-json.mjs --screenshots "<command>"`,
   and tell me that `--screenshots off` turns it off.
 
 ### Full check
@@ -301,7 +301,7 @@ the end, and tells me at once when it fails.
   there is none, leave this off and say so. Never write one here: that is a card.
 - Run it once. It has to pass, start and stop what it needs by itself, and end within 20
   minutes. Tell me how long it took. If it fails today, show me what fails and leave it off.
-- Turn it on with `node ${CLAUDE_SKILL_DIR}/rachetari-json.mjs --full-check "<command>"`,
+- Turn it on with `node ${CLAUDE_SKILL_DIR}/operatari-json.mjs --full-check "<command>"`,
   and tell me that `--full-check off` turns it off.
 
 ### Day and night folders

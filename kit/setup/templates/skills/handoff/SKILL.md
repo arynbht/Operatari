@@ -67,7 +67,7 @@ List anything that will not travel, as above.
 
 After the push, run `node "${CLAUDE_SKILL_DIR}/../pickup/branch-age.mjs"` (the helper
 ships with `/pickup`). Exit 1 means it printed a `WARNING` line: the branch is more than
-a day old or about 10 commits ahead of the integration branch (`rachetari.json`
+a day old or about 10 commits ahead of the integration branch (`operatari.json`
 `integration`, else `develop`, else the default branch), with no open PR. Pass the line
 on word for word and suggest opening a draft PR now, so the work merges small. Exit 2 or
 a missing script: say the check didn't run, and why. The check never undoes or blocks

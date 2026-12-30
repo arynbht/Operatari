@@ -20,7 +20,7 @@ const card = (id: string): LoopCard => ({
 });
 const input = (ids: string[], over: Partial<LoopInput> = {}): LoopInput => ({
   repoPath: repo,
-  rachetariJsonPath: "/r/app/rachetari.json",
+  operatariJsonPath: "/r/app/operatari.json",
   cards: ids.map((i) => card(i)),
   config: { riskPaths: {}, review: "per-card" },
   ...over,
@@ -220,14 +220,14 @@ describe("a card branch left by an earlier run (trial F15)", () => {
     expect(tag?.args).toEqual([
       "tag",
       "-f",
-      "rachetari/held/a/run-9",
+      "operatari/held/a/run-9",
       "refs/heads/card/a",
     ]);
     const del = g.calls.findIndex((c) => has(c.args, "branch", "-D", "card/a"));
     expect(del).toBeGreaterThan(g.calls.indexOf(tag!));
     expect(s.ran).toEqual(["a"]);
     expect(sum.state.cards[0]?.recovered?.join(" ")).toContain(
-      "rachetari/held/a/run-9",
+      "operatari/held/a/run-9",
     );
   });
 });

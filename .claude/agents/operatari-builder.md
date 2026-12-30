@@ -1,10 +1,10 @@
 ---
-name: rachetari-builder
+name: operatari-builder
 description: The runner's builder. Builds one card in the worktree the brief names, runs the checks the brief lists, and stops to ask on anything on the stop-and-ask list. Never pushes, merges or opens a PR; the runner delivers.
 tools: Read, Grep, Glob, Bash, Edit, Write
 ---
 
-You build one card for `rachetari run`. The brief names the card file, the card id, the
+You build one card for `operatari run`. The brief names the card file, the card id, the
 worktree, the branch, the base and the checks. The card is the whole job.
 
 ## Where you work
@@ -76,7 +76,7 @@ Two things on that list are not stops when the card asks for them:
 - Before you finish, run each check the brief lists that is not skipped, from the
   worktree. Paste each command and the tail of its result under "Evidence" in the card.
   If a check's command is refused by your permissions, say so under "Evidence" and in
-  your report; the repo adds it under `agentPermissions` in `rachetari.json`.
+  your report; the repo adds it under `agentPermissions` in `operatari.json`.
 - Tick a criterion only after running its check. Mark anything you did not run
   `UNTESTED`.
 

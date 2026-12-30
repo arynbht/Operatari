@@ -72,7 +72,7 @@ function Noticed({ count }: { count: number }) {
     <p>
       The agents noticed {count} {one ? "thing" : "things"} and left{" "}
       {one ? "it" : "them"} alone. Write fix, keep or drop after{" "}
-      {one ? "it" : "each"} in .rachetari/bugs.md, then run /card bugs.
+      {one ? "it" : "each"} in .operatari/bugs.md, then run /card bugs.
     </p>
   );
 }

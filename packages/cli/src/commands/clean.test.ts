@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { LoopInput, PullRef } from "@arynbht/rachetari-runner";
+import type { LoopInput, PullRef } from "@arynbht/operatari-runner";
 
 import { type CleanEnv, runClean, sweepMergedCards } from "./clean.js";
 

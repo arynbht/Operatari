@@ -6,7 +6,7 @@ import {
   type Issue,
   parseCard,
   validateCard,
-} from "@arynbht/rachetari-card";
+} from "@arynbht/operatari-card";
 
 export interface CheckCardFlags {
   json?: boolean;
@@ -39,7 +39,7 @@ export function renderCheck(label: string, r: CheckResult): string {
 }
 
 /**
- * `rachetari check-card <path|->`: the card package's `checkCard` on a file, or on stdin
+ * `operatari check-card <path|->`: the card package's `checkCard` on a file, or on stdin
  * for `-`. Exit 0 when there are no errors (warnings don't fail a card), 1 otherwise.
  */
 export function runCheckCard(
@@ -57,7 +57,7 @@ export function runCheckCard(
     // A path: checkCard reads it, and a missing file is one error. A path holding a
     // newline would be read as text by checkCard, so it is refused here.
     if (target.includes("\n")) {
-      io.err("rachetari check-card: pass a file path or -, not card text.\n");
+      io.err("operatari check-card: pass a file path or -, not card text.\n");
       return 1;
     }
     result = checkCard(target);

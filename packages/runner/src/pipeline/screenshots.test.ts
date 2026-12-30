@@ -98,13 +98,13 @@ describe("commands.screenshots", () => {
 
   it("runs the command once for a merged card, with the folder to write to", async () => {
     const r = await runWith({ screenshots: SHOTS });
-    const dir = "/r/app/.rachetari/shots/T-1";
+    const dir = "/r/app/.operatari/shots/T-1";
     expect(r.result.outcome.kind).toBe("merged");
     expect(r.shots).toHaveLength(1);
     expect(r.shots[0]?.args).toEqual(["run", "shots"]);
     expect(r.shots[0]?.env).toMatchObject({
-      RACHETARI_SHOTS_DIR: dir,
-      RACHETARI_CARD_ID: "T-1",
+      OPERATARI_SHOTS_DIR: dir,
+      OPERATARI_CARD_ID: "T-1",
     });
     expect(r.written[0]?.[0]).toBe(`${dir}/taken.json`);
     expect(JSON.parse(r.written[0]?.[1] ?? "")).toMatchObject({ sha: "sha1" });
@@ -112,8 +112,8 @@ describe("commands.screenshots", () => {
 
   it("takes them before the review of a card with a look, for the reviewer to settle", async () => {
     const r = await runWith({ screenshots: SHOTS, look: true });
-    const dirs = r.shots.map((s) => s.env?.RACHETARI_SHOTS_DIR);
-    const card = "/r/app/.rachetari/shots/T-1";
+    const dirs = r.shots.map((s) => s.env?.OPERATARI_SHOTS_DIR);
+    const card = "/r/app/.operatari/shots/T-1";
     expect(dirs).toEqual([`${card}/review-sha1`, card]);
     const [, looker, reviewer] = r.agents;
     expect(looker?.cwd).toBe(`${card}/review-sha1`);

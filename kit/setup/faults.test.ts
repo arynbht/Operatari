@@ -96,7 +96,7 @@ describe("a plan checked against the repo", () => {
       writeFileSync(join(dir, f), text);
     };
     for (const [f, text] of Object.entries(repo)) put(f, text);
-    put("rachetari.json", JSON.stringify({ riskPaths: { dependencies: ["**/package.json"] } }));
+    put("operatari.json", JSON.stringify({ riskPaths: { dependencies: ["**/package.json"] } }));
     put("cards/T-1.md", renderCard({ id: "T-1", title: "t", why: "w", files: ["old"] }, { date: "d" }) as string);
     put("cards/T-2.md", renderCard({ id: "T-2", title: "t", why: "w", files: ["src/a.ts"] }, { date: "d" }) as string);
     for (const args of [["init", "-q"], ["add", "-A"]]) spawnSync("git", args, { cwd: dir });

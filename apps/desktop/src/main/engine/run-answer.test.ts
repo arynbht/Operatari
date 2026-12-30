@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { applyAnswers, parseRunState } from "@arynbht/rachetari-runner";
+import { applyAnswers, parseRunState } from "@arynbht/operatari-runner";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { runJson, writeRun } from "../../../test/run-fixture";
@@ -22,13 +22,13 @@ const yes = { text: "Yes.", files: ["e2e/totals.mjs"] };
 
 let repo: string;
 const questions = () =>
-  readFileSync(join(repo, ".rachetari/questions.md"), "utf8");
-const run = () => readFileSync(join(repo, ".rachetari/run.json"), "utf8");
+  readFileSync(join(repo, ".operatari/questions.md"), "utf8");
+const run = () => readFileSync(join(repo, ".operatari/run.json"), "utf8");
 const save = (cardId: string, answer = yes, question = ASK) =>
   saveRunAnswer(repo, { cardId, question, answer });
 
 beforeEach(() => {
-  repo = mkdtempSync(join(tmpdir(), "rachetari-answer-"));
+  repo = mkdtempSync(join(tmpdir(), "operatari-answer-"));
   writeRun(repo, {
     run: runJson([held("T-0201"), held("T-0202", "Which one?")]),
   });
@@ -100,7 +100,7 @@ describe("saveRunAnswer", () => {
   it("an answer from another run isn't this one's", async () => {
     await save("T-0201");
     writeFileSync(
-      join(repo, ".rachetari/questions.md"),
+      join(repo, ".operatari/questions.md"),
       questions().replace("run run-1", "run run-0"),
     );
     expect((await readRun(repo))?.cards[0]?.answer).toBeUndefined();

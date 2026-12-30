@@ -16,7 +16,7 @@ import type {
   DiffFinding,
   PipelineDeps,
 } from "./types.js";
-import type { RachetariJson } from "../preflight/types.js";
+import type { OperatariJson } from "../preflight/types.js";
 import { shellForm } from "./permissions.js";
 
 /**
@@ -40,7 +40,7 @@ export function defaultCommands(
 /**
  * One line per check for the agents' brief, so role files can stay neutral: they say
  * "run the checks the brief lists" instead of naming a package manager (trial F28).
- * `setup` and `e2e` are listed only when rachetari.json configures them.
+ * `setup` and `e2e` are listed only when operatari.json configures them.
  */
 export function describeChecks(
   platform: string,
@@ -64,7 +64,7 @@ export function describeChecks(
   ].join("\n");
 }
 
-/** rachetari.json `commands.setup`, or none. */
+/** operatari.json `commands.setup`, or none. */
 const setupSteps = (
   commands: Partial<CheckCommands> | undefined,
 ): readonly string[][] =>
@@ -99,9 +99,9 @@ export interface RunChecksOptions {
   cwd: string;
   base: string;
   filesInScope: string[];
-  riskPaths: RachetariJson["riskPaths"];
+  riskPaths: OperatariJson["riskPaths"];
   commands?: Partial<CheckCommands> | undefined;
-  /** rachetari.json `agentEnv.pass`: test-scoped variables the commands get. */
+  /** operatari.json `agentEnv.pass`: test-scoped variables the commands get. */
   envPass?: readonly string[] | undefined;
   platform: string;
   timeoutMs: number;

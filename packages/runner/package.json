@@ -1,5 +1,5 @@
 {
-  "name": "@arynbht/rachetari-runner",
+  "name": "@arynbht/operatari-runner",
   "version": "0.0.0",
   "private": true,
   "description": "The runner: unattended execution of approved cards. Preflight first (refit plan 4.1).",
@@ -18,7 +18,7 @@
   ],
   "scripts": {},
   "dependencies": {
-    "@arynbht/rachetari-card": "workspace:*",
+    "@arynbht/operatari-card": "workspace:*",
     "picomatch": "^4.0.7"
   },
   "devDependencies": {

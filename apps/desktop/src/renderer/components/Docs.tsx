@@ -17,7 +17,7 @@ export function Docs({ repoPath }: { repoPath: string }) {
     setSelected(null);
     setHtml("");
     setError(null);
-    window.rachetari.docs.list(repoPath).then(
+    window.operatari.docs.list(repoPath).then(
       (list) => {
         setDocs(list);
         setSelected(list[0]?.path ?? null);
@@ -29,7 +29,7 @@ export function Docs({ repoPath }: { repoPath: string }) {
   useEffect(() => {
     if (!selected) return;
     let active = true;
-    window.rachetari.docs.read(repoPath, selected).then(
+    window.operatari.docs.read(repoPath, selected).then(
       (doc) => active && setHtml(renderMarkdown(doc.markdown)),
       (err: unknown) => active && setError(errorMessage(err)),
     );
@@ -54,7 +54,7 @@ export function Docs({ repoPath }: { repoPath: string }) {
       >
         {(docs ?? []).length === 0 ? (
           <p className="px-2 py-2 text-xs text-muted-foreground">
-            No Markdown docs found under docs/, .rachetari/ or .rivetari/.
+            No Markdown docs found under docs/, .operatari/ or .rachetari/.
           </p>
         ) : (
           (docs ?? []).map((doc) => (

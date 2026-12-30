@@ -1,4 +1,4 @@
-// Starting, carrying on and stopping a run from the shell. It runs Rachetari's own
+// Starting, carrying on and stopping a run from the shell. It runs Operatari's own
 // command: without `--go`, which only prints the plan, and then with it. The run is
 // a process of its own, so closing the window doesn't end it. Nothing here merges,
 // pushes or readies a PR: that's the run's, under the rules it always has.
@@ -12,7 +12,7 @@ import {
   askRun,
   createFileStore,
   parseRunState,
-} from "@arynbht/rachetari-runner";
+} from "@arynbht/operatari-runner";
 import { z } from "zod";
 
 import { IpcChannel } from "../../shared/ipc";
@@ -30,7 +30,7 @@ import { killTree } from "../kit/git-run";
 import { parseCard } from "../kit/parse";
 import type { RunProcesses } from "../kit/run-process";
 
-/** `rachetari run --json`, as far as the shell shows it. */
+/** `operatari run --json`, as far as the shell shows it. */
 const Printed = z.object({
   refused: z.boolean(),
   base: z.string(),
@@ -68,7 +68,7 @@ const no = (reason: string) => ({ ok: false as const, reason });
 const ended = (s: string) => s.trim().replace(/\.$/, "");
 
 /** What the window's own launch put in the environment, which a run mustn't see. */
-const SHELLS_OWN = /^(ELECTRON_|NODE_ENV|VITE_|npm_|RACHETARI_E2E$)/i;
+const SHELLS_OWN = /^(ELECTRON_|NODE_ENV|VITE_|npm_|OPERATARI_E2E$)/i;
 
 export const runEnv = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv =>
   Object.fromEntries(
@@ -76,13 +76,13 @@ export const runEnv = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv =>
   );
 
 /**
- * Rachetari's command, from the checkout this shell runs in, so the two are the same
- * version. Under E2E it's RACHETARI_CLI (a JSON argument array), or none at all, so
+ * Operatari's command, from the checkout this shell runs in, so the two are the same
+ * version. Under E2E it's OPERATARI_CLI (a JSON argument array), or none at all, so
  * no e2e ever starts a real run.
  */
 export function runCommand(e2e: boolean, appPath: string): string[] | null {
   if (e2e) {
-    const set = process.env.RACHETARI_CLI;
+    const set = process.env.OPERATARI_CLI;
     return set ? z.array(z.string()).parse(JSON.parse(set)) : null;
   }
   const script = resolve(appPath, "../../packages/cli/dist/bin.js");
@@ -90,15 +90,15 @@ export function runCommand(e2e: boolean, appPath: string): string[] | null {
 }
 
 const NO_COMMAND =
-  "Rachetari's command isn't built. Run `pnpm build` in Rachetari's folder, then try again";
+  "Operatari's command isn't built. Run `pnpm build` in Operatari's folder, then try again";
 
 /** The command's own words for a refusal, without its name in front. */
 const refusal = (stderr: string): string => {
   const line = stderr
     .split(/\r?\n/)
-    .findLast((l) => l.startsWith("rachetari run: "));
+    .findLast((l) => l.startsWith("operatari run: "));
   return ended(
-    line?.slice("rachetari run: ".length) ??
+    line?.slice("operatari run: ".length) ??
       stderr.trim().split(/\r?\n/).at(-1) ??
       "",
   );
@@ -172,7 +172,7 @@ const markOf = (p: Printed, resume: boolean): string =>
 /** Cards held on a question in the saved run, which a fresh start would replace. */
 async function heldOnQuestion(repo: string): Promise<string[]> {
   const state = parseRunState(
-    await createFileStore().readText(join(repo, ".rachetari", "run.json")),
+    await createFileStore().readText(join(repo, ".operatari", "run.json")),
   );
   return (state?.cards ?? []).flatMap(({ card, outcome }) =>
     outcome?.kind === "held" && outcome.reason === "builder-question"
@@ -255,7 +255,7 @@ export class RunStarter {
   private async finish(repo: string): Promise<RunStopResult> {
     const store = createFileStore();
     const state = parseRunState(
-      await store.readText(join(repo, ".rachetari", "run.json")),
+      await store.readText(join(repo, ".operatari", "run.json")),
     );
     if (state?.status !== "running") return no("no run is going here");
     await askRun(store, repo, state.runId, { type: "finish" });
@@ -265,14 +265,14 @@ export class RunStarter {
   /** run.json says a run is going, and there is a run's process on the machine. */
   private async going(repo: string): Promise<boolean> {
     const state = parseRunState(
-      await createFileStore().readText(join(repo, ".rachetari", "run.json")),
+      await createFileStore().readText(join(repo, ".operatari", "run.json")),
     );
     return state?.status === "running" && (await this.processes.going(repo));
   }
 
   private async launch(repo: string, plan: RunPlan): Promise<RunStartResult> {
     const [bin = "", ...first] = this.command ?? [];
-    const dir = join(repo, ".rachetari");
+    const dir = join(repo, ".operatari");
     await mkdir(dir, { recursive: true });
     const said = join(dir, "shell-run.log");
     const log = await open(said, "w");

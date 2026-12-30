@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-import type { ProcessSpec, RunState } from "@arynbht/rachetari-runner";
+import type { ProcessSpec, RunState } from "@arynbht/operatari-runner";
 
 import { card } from "./fixtures.js";
 import { type RunEnv, type RunFlags, runRun } from "./run.js";
@@ -38,7 +38,7 @@ const laneCard = (id: string, scope: string, dependsOn?: string) =>
 const OTHERS_MS = 20_000;
 
 async function world(cards: Record<string, string>, review?: "per-card") {
-  const root = await mkdtemp(join(tmpdir(), "rachetari-lanes-"));
+  const root = await mkdtemp(join(tmpdir(), "operatari-lanes-"));
   roots.push(root);
   const repo = join(root, "app");
   git(root, "init", "-q", "--bare", "-b", "develop", "origin.git");
@@ -51,7 +51,7 @@ async function world(cards: Record<string, string>, review?: "per-card") {
   ] as const)
     git(repo, "config", k, v);
   put(
-    join(repo, "rachetari.json"),
+    join(repo, "operatari.json"),
     JSON.stringify({
       version: 1,
       riskPaths: {},
@@ -63,9 +63,9 @@ async function world(cards: Record<string, string>, review?: "per-card") {
       },
     }),
   );
-  put(join(repo, ".gitignore"), ".rachetari/\n");
+  put(join(repo, ".gitignore"), ".operatari/\n");
   for (const role of ["builder", "reviewer"])
-    put(join(repo, `.claude/agents/rachetari-${role}.md`), "Role rules.\n");
+    put(join(repo, `.claude/agents/operatari-${role}.md`), "Role rules.\n");
   put(join(repo, "cards/TEMPLATE.md"), "template\n");
   for (const [id, text] of Object.entries(cards))
     put(join(repo, `cards/${id}.md`), text);
@@ -136,7 +136,7 @@ async function world(cards: Record<string, string>, review?: "per-card") {
     },
     state: async () =>
       JSON.parse(
-        await readFile(join(repo, ".rachetari", "run.json"), "utf8"),
+        await readFile(join(repo, ".operatari", "run.json"), "utf8"),
       ) as RunState,
     files: (ref: string) =>
       git(repo, "ls-tree", "-r", "--name-only", ref, "src/").split("\n"),
@@ -148,7 +148,7 @@ const together = (a: { from: number; to: number }, b: typeof a) =>
   a.from < b.to && b.from < a.to;
 
 describe(
-  "rachetari run with three lanes, on real git",
+  "operatari run with three lanes, on real git",
   { timeout: 90_000 },
   () => {
     it.each([undefined, "per-card"] as const)(

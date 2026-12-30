@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Writes or refreshes a repo's rachetari.json for /setup (refit work package 3.1).
+// Writes or refreshes a repo's operatari.json for /setup (refit work package 3.1).
 // A missing file gets the kit's defaults. On a re-run, a value is replaced only
 // when it equals a default some kit generation wrote; a value the owner changed,
 // and every key the kit doesn't know, is kept as it is.
@@ -9,7 +9,7 @@
 //   --budget lines=400,cards=3,minutes=45   sets reviewBudget (any of the three)
 //   --note <text>            (repeatable) adds a line to `notes`
 //   --command tests="npm test"   (repeatable) sets a check command; "off" skips the check
-// Usage: node rachetari-json.mjs [<repo dir>] [--dry-run] [options above]
+// Usage: node operatari-json.mjs [<repo dir>] [--dry-run] [options above]
 // Exit: 0 written or unchanged; 1 written, with problems to fix by hand;
 //       2 nothing written (unreadable file, or a newer format than this kit).
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -19,6 +19,7 @@ import { isDeepStrictEqual, parseArgs } from "node:util";
 
 import { describeCommands, findCheckCommands } from "./check-commands.mjs";
 import { detectEol, withEol } from "./eol.mjs";
+import { configPath, renameOldConfig } from "./old-name.mjs";
 import { setPlanner } from "./planner-model.mjs";
 import {
   BUDGET_LEVELS,
@@ -31,9 +32,9 @@ import {
   GENERATIONS,
   KIT_VERSION,
   currentDefaults,
-} from "./rachetari-defaults.mjs";
+} from "./operatari-defaults.mjs";
 
-export const FILE = "rachetari.json";
+export const FILE = "operatari.json";
 
 const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 const get = (obj, path) =>
@@ -182,7 +183,7 @@ const isArgv = (v) => Array.isArray(v) && v.every((a) => typeof a === "string");
 const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 // Billed per token; never passed through agentEnv (agent-env.ts AGENT_ENV_API_KEY).
 const API_KEY_NAMES = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL"];
-// Same rule as `rachetari run` (packages/cli/src/commands/run.ts isBranchName).
+// Same rule as `operatari run` (packages/cli/src/commands/run.ts isBranchName).
 const isBranchName = (v) =>
   typeof v === "string" && /^[A-Za-z0-9._/-]+$/.test(v) && !v.startsWith("-") && !v.includes("..");
 
@@ -324,13 +325,14 @@ function readExisting(file) {
   return { before, existing };
 }
 
-/** Reads, merges and (unless dryRun) writes `<dir>/rachetari.json`. */
+/** Reads, merges and (unless dryRun) writes `<dir>/operatari.json`. */
 export function run(dir, { dryRun = false, options } = {}) {
   const edits = parseOptions(options);
   if (edits.problems.length) return { status: "error", lines: edits.problems };
-  const file = join(dir, FILE);
-  const { before, existing, error } = readExisting(file);
+  const { before, existing, error } = readExisting(configPath(dir));
   if (error) return { status: "error", lines: [error] };
+  const renamed = renameOldConfig(dir, { dryRun });
+  const file = join(dir, FILE);
 
   const { config, report } = mergeConfig(withEdits(existing, edits));
   const filled = fillCommands(dir, config);
@@ -342,6 +344,7 @@ export function run(dir, { dryRun = false, options } = {}) {
   const problems = checkConfig(config);
   const list = (label, keys) => (keys.length ? [`${label}: ${keys.join(", ")}`] : []);
   const lines = [
+    ...(renamed ? [renamed] : []),
     `${FILE} ${dryRun && state !== "unchanged" ? `would be ${state}` : state} (format ${FORMAT_VERSION}, kit ${KIT_VERSION})`,
     ...(before === undefined ? [] : list("added", report.added)),
     ...list("replaced kit defaults", report.updated),

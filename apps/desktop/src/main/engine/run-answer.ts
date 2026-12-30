@@ -1,5 +1,5 @@
 // Answering a builder's question from the shell: the answer goes into
-// .rachetari/questions.md under its card, where a run that is going, or `rachetari run --resume`, reads it.
+// .operatari/questions.md under its card, where a run that is going, or `operatari run --resume`, reads it.
 // The runner's own code reads and writes that file here too, so the two can't
 // drift. It's a local file, kept out of git; nothing is committed or started.
 import { join } from "node:path";
@@ -10,7 +10,7 @@ import {
   parseRunState,
   readAnswers,
   renderQuestions,
-} from "@arynbht/rachetari-runner";
+} from "@arynbht/operatari-runner";
 
 import {
   IpcChannel,
@@ -29,9 +29,9 @@ export async function saveRunAnswer(
   const bad = answer.files.map(fileProblem).find(Boolean);
   if (bad) return no(bad);
   const store = createFileStore();
-  const path = join(repo, ".rachetari", "questions.md");
+  const path = join(repo, ".operatari", "questions.md");
   const state = parseRunState(
-    await store.readText(join(repo, ".rachetari", "run.json")),
+    await store.readText(join(repo, ".operatari", "run.json")),
   );
   if (!state) return no("the run's file can't be read just now, try again");
   const held = state.cards.find((c) => c.card.cardId === cardId)?.outcome;

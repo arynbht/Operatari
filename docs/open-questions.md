@@ -2,9 +2,9 @@
 
 ## T-0067 · feat(kit): an installer, a version stamp and an update mode
 
-Installing Rachetari today means copying `kit/setup` into `~/.claude/skills/setup` by hand on each machine; that copy goes stale and nothing records which kit version a repo got. T-0067 (part 1 of 4) adds `kit/install.mjs` (installs or replaces the machine's copy and stamps it with `.kit-version`; `--check` reports a stale copy), a `pnpm kit:install` script, its tests (temp HOME) and the README. It writes into `~/.claude` (agent config), so it needs you. Parts 2–4 are queued in Next up: the kit's Rivetari wording, `/setup`'s repo stamp and update mode, and `/setup`'s gaps from the pilot.
+Installing Operatari today means copying `kit/setup` into `~/.claude/skills/setup` by hand on each machine; that copy goes stale and nothing records which kit version a repo got. T-0067 (part 1 of 4) adds `kit/install.mjs` (installs or replaces the machine's copy and stamps it with `.kit-version`; `--check` reports a stale copy), a `pnpm kit:install` script, its tests (temp HOME) and the README. It writes into `~/.claude` (agent config), so it needs you. Parts 2–4 are queued in Next up: the kit's Rivetari wording, `/setup`'s repo stamp and update mode, and `/setup`'s gaps from the pilot.
 
-1. (answer individually) How should Rachetari install on a machine? — Recommended: a `pnpm kit:install` script now, since it's small, tested and needs nothing new; a Claude Code plugin can come later once its format is checked. Other options: a Claude Code plugin now; both.
+1. (answer individually) How should Operatari install on a machine? — Recommended: a `pnpm kit:install` script now, since it's small, tested and needs nothing new; a Claude Code plugin can come later once its format is checked. Other options: a Claude Code plugin now; both.
 
 Answer: the recommended (owner, 2026-12-02): `pnpm kit:install` first, then the plugin. It is built as refit work package 3.7 in `docs/refit-plan.md`, not as card T-0067, because the line is frozen until Phase 8.
 
@@ -34,13 +34,13 @@ Not marked ready (2026-12-02): the line is frozen until Phase 8 of `docs/refit-p
 
 PR 1 of the six in the dinner-test task. A held card no longer stops the run. Every hold has a class: infra, check, review, scope, question or blocked. A real run on a throwaway WorkStep clone passed. Four choices in it are yours; the PR waits for your review.
 
-1. When the main checkout is dirty, the runner stashes the changes under a named entry (`rachetari <run> before <card>`) and retries. Nothing is lost, but if another session works in that checkout, its changes vanish into the stash until popped. Keep it? — Recommended: keep the stash, and list it in the question list so you see it on return. Other options: hold the card as infra without touching the checkout; stash only files the runner itself wrote.
+1. When the main checkout is dirty, the runner stashes the changes under a named entry (`operatari <run> before <card>`) and retries. Nothing is lost, but if another session works in that checkout, its changes vanish into the stash until popped. Keep it? — Recommended: keep the stash, and list it in the question list so you see it on return. Other options: hold the card as infra without touching the checkout; stash only files the runner itself wrote.
 
 Answer: the recommended (owner, 2026-12-21): keep the stash, and list it in the question list so it's seen on return.
 
-2. Evidence and screenshot folders that are always in a card's scope are a fixed list in code (`**/evidence/**`, `**/screenshots/**`, `**/ui-shots/**`, `**/shots/**`). Make it a `rachetari.json` field? — Recommended: keep the fixed list for now and add the field in PR 2 with the kit's validator. Other options: add the field now (schema change); leave it fixed for good.
+2. Evidence and screenshot folders that are always in a card's scope are a fixed list in code (`**/evidence/**`, `**/screenshots/**`, `**/ui-shots/**`, `**/shots/**`). Make it a `operatari.json` field? — Recommended: keep the fixed list for now and add the field in PR 2 with the kit's validator. Other options: add the field now (schema change); leave it fixed for good.
 
-Answer: the recommended (owner, 2026-12-21): keep the fixed list for now; the `rachetari.json` field comes with PR 2 and the kit's validator.
+Answer: the recommended (owner, 2026-12-21): keep the fixed list for now; the `operatari.json` field comes with PR 2 and the kit's validator.
 
 3. A merge conflict with develop is classed as infra: drop the card's work and rebuild from a fresh develop, once. Decided for you. Keep it? — Recommended: keep it; in one lane a conflict means develop moved under the card. Other options: class it as check (a fix round resolves the conflict in place).
 

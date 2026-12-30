@@ -237,7 +237,7 @@ export function TaskRecord({
 
   useEffect(() => {
     let live = true;
-    window.rachetari.tasks.detail(repoPath, item.key).then(
+    window.operatari.tasks.detail(repoPath, item.key).then(
       (next) => {
         if (!live) return;
         setDetail(next);

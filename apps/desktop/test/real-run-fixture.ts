@@ -1,5 +1,5 @@
-// A small repo that Rachetari's own command can really run: real git, a real
-// `rachetari run`, and stand-ins for `claude` and `gh`, so no agent is ever called,
+// A small repo that Operatari's own command can really run: real git, a real
+// `operatari run`, and stand-ins for `claude` and `gh`, so no agent is ever called,
 // nothing is spent and nothing leaves the machine. They come first on PATH; not for
 // Windows.
 import { execFileSync } from "node:child_process";
@@ -138,7 +138,7 @@ export interface RealRun {
 
 export function realRun(cards: RealCard[]): RealRun {
   if (!existsSync(CLI)) throw new Error(`run \`pnpm build\` first: no ${CLI}`);
-  const root = mkdtempSync(join(tmpdir(), "rachetari-real-run-"));
+  const root = mkdtempSync(join(tmpdir(), "operatari-real-run-"));
   const repo = join(root, "app");
   const bin = join(root, "bin");
   const home = join(root, "home");
@@ -187,15 +187,15 @@ export function realRun(cards: RealCard[]): RealRun {
     ["commit.gpgsign", "false"],
   ] as const)
     git("config", k, v);
-  file("rachetari.json", {
+  file("operatari.json", {
     version: 1,
     riskPaths: {},
     reviewBudget: { linesPerRun: 1500, cardsPerRun: 5 },
     commands: { lint: [], typecheck: [], tests: [] },
   });
-  file(".gitignore", ".rachetari/\nnode_modules/\n");
+  file(".gitignore", ".operatari/\nnode_modules/\n");
   for (const role of ["builder", "reviewer"])
-    file(`.claude/agents/rachetari-${role}.md`, "Role rules.\n");
+    file(`.claude/agents/operatari-${role}.md`, "Role rules.\n");
   for (const c of cards) file(`cards/${c.id}.md`, card(c));
   git("add", "-A");
   git("commit", "-q", "-m", "chore: base");
@@ -206,7 +206,7 @@ export function realRun(cards: RealCard[]): RealRun {
     repo,
     env: {
       PATH: `${bin}${delimiter}${process.env.PATH ?? ""}`,
-      RACHETARI_HOME: home,
+      OPERATARI_HOME: home,
     },
     tell(what, on = true) {
       if (on) writeFileSync(join(bin, what), "");

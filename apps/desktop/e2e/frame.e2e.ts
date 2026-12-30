@@ -21,7 +21,7 @@ let repo: string;
 let launched: LaunchedApp;
 
 test.beforeEach(async () => {
-  repo = mkdtempSync(join(tmpdir(), "rachetari-frame-"));
+  repo = mkdtempSync(join(tmpdir(), "operatari-frame-"));
   launched = await launchApp({ repos: [{ path: repo, name: "frame-repo" }] });
 });
 
@@ -104,7 +104,7 @@ test("a second shell shows the first one and closes", async () => {
   const { stderr } = await promisify(execFile)(
     electron,
     [APP_MAIN, `--user-data-dir=${userDataDir}`, "--no-sandbox"],
-    { env: { ...process.env, RACHETARI_E2E: "1" }, timeout: 20_000 },
+    { env: { ...process.env, OPERATARI_E2E: "1" }, timeout: 20_000 },
   );
   expect(stderr).toContain("the shell is already open");
   const windows = await app.evaluate(({ BrowserWindow }) =>

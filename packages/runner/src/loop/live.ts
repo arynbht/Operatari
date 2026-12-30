@@ -11,10 +11,10 @@ export interface CardLive {
 }
 
 export const livePath = (repoPath: string): string =>
-  join(repoPath, ".rachetari", "live.json");
+  join(repoPath, ".operatari", "live.json");
 
 /**
- * `.rachetari/live.json`: what each card's agent is doing now, for the shell and `status`.
+ * `.operatari/live.json`: what each card's agent is doing now, for the shell and `status`.
  * It is written over each time, not added to: hundreds of small steps would push a run's
  * real events out of the part of the log the shell reads.
  */

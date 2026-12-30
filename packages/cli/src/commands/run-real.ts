@@ -22,7 +22,7 @@ import {
   createProcessRunner,
   createProcessTable,
   listPullRefs,
-} from "@arynbht/rachetari-runner";
+} from "@arynbht/operatari-runner";
 
 import type { RunEnv } from "./run.js";
 
@@ -46,7 +46,7 @@ async function cpuPercent(): Promise<number> {
   return total <= 0 ? 0 : Math.round(100 * (1 - (b.idle - a.idle) / total));
 }
 
-/** The real set: real git, `claude -p` spawner, `gh`, files in `.rachetari/`. */
+/** The real set: real git, `claude -p` spawner, `gh`, files in `.operatari/`. */
 export function createRealRunEnv(): RunEnv {
   const proc = createProcessRunner();
   return {

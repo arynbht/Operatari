@@ -4,13 +4,13 @@ import {
   AiError,
   createAiClient,
   githubToken,
-} from "@arynbht/rachetari-engine";
+} from "@arynbht/operatari-engine";
 import {
   JUDGE_DEFAULT_MODEL,
   type ReviewOutcome,
   reviewLocal,
   reviewPullRequest,
-} from "@arynbht/rachetari-runtime";
+} from "@arynbht/operatari-runtime";
 
 export interface ReviewFlags {
   pr?: string;
@@ -26,7 +26,7 @@ export interface ReviewFlags {
 const EXIT = { approve: 0, "request-changes": 1, "needs-human": 2 } as const;
 
 /**
- * `rachetari review`: judge tier 2. With `--pr <n>`, reviews that pull request and
+ * `operatari review`: judge tier 2. With `--pr <n>`, reviews that pull request and
  * posts one review (unless `--dry-run`); otherwise reviews the local change
  * from `--base` (default origin/main) to `--head` and prints it.
  */
@@ -55,14 +55,14 @@ export async function runReview(
     if (flags.pr) {
       if (!/^[1-9]\d*$/.test(flags.pr)) {
         console.error(
-          `rachetari review: --pr takes a PR number, not "${flags.pr}".`,
+          `operatari review: --pr takes a PR number, not "${flags.pr}".`,
         );
         return 1;
       }
       const token = (await githubToken(repo, flags.token))?.token;
       if (!token) {
         console.error(
-          "rachetari review: --pr needs GitHub: --token, GITHUB_TOKEN, GH_TOKEN, or `gh auth login`.",
+          "operatari review: --pr needs GitHub: --token, GITHUB_TOKEN, GH_TOKEN, or `gh auth login`.",
         );
         return 1;
       }
@@ -82,7 +82,7 @@ export async function runReview(
     }
   } catch (err) {
     console.error(
-      `rachetari review: ${err instanceof AiError ? err.message : (err as Error).message}`,
+      `operatari review: ${err instanceof AiError ? err.message : (err as Error).message}`,
     );
     return 1;
   }

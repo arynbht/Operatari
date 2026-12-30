@@ -169,7 +169,7 @@ describe("stopEarlierRun", () => {
 
 describe("a crashed run's record (real processes)", () => {
   it("names the running builder while it runs, and the next run stops it", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "rachetari-procs-"));
+    const dir = await mkdtemp(join(tmpdir(), "operatari-procs-"));
     const store = createFileStore();
     const runner = spawn(process.execPath, ["-e", ""]);
     const gone = { pid: runner.pid!, at: Date.now() };

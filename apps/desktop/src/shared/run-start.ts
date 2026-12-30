@@ -1,6 +1,6 @@
 // Starting a run from the shell: a plan first, then a second click that starts
-// exactly that plan. The shell runs Rachetari's own command for both, so a run
-// started here is the one `rachetari run` starts in a terminal.
+// exactly that plan. The shell runs Operatari's own command for both, so a run
+// started here is the one `operatari run` starts in a terminal.
 import { z } from "zod";
 
 export const RunPlanRequest = z.object({

@@ -4,7 +4,7 @@
 // never inside the repo. Claude Code's own `.claude/worktrees/` goes in the ignore
 // lists of prettier, eslint and vitest. Plain ignore files are appended to; code
 // configs (eslint.config.*, vitest.config.*) are never edited: a missing entry is
-// named on a checklist line for the owner. The runner's state folder `.rachetari/` goes
+// named on a checklist line for the owner. The runner's state folder `.operatari/` goes
 // in `.gitignore` (trial F7). Described in worktrees.md beside this file.
 // Usage: node worktrees.mjs [<repo dir>] [--dry-run]
 //        node worktrees.mjs [<repo dir>] --path <card-id>   (prints the worktree path)
@@ -81,9 +81,9 @@ function ensureLine(file, dryRun, entry = IGNORE_ENTRY) {
 }
 
 /** The runner's state folder (run.json, reports, events): never committed (trial F7). */
-export const STATE_ENTRY = ".rachetari/";
+export const STATE_ENTRY = ".operatari/";
 
-/** Adds `.rachetari/` to the repo's `.gitignore` (creating it); true when it wrote. */
+/** Adds `.operatari/` to the repo's `.gitignore` (creating it); true when it wrote. */
 export function ignoreRunnerState(dir, { dryRun = false } = {}) {
   return ensureLine(join(dir, ".gitignore"), dryRun, STATE_ENTRY);
 }

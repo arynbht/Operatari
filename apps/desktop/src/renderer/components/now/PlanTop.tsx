@@ -140,7 +140,7 @@ function usePlan(repoPath: string, resume: boolean, onStarted: () => void) {
   const read = useCallback(async () => {
     set({ at: "reading" });
     try {
-      const r = await window.rachetari.run.plan(repoPath, resume);
+      const r = await window.operatari.run.plan(repoPath, resume);
       set(
         r.ok
           ? { at: "plan", plan: r.plan, starting: false, problem: null }
@@ -163,7 +163,7 @@ function usePlan(repoPath: string, resume: boolean, onStarted: () => void) {
     const stay = (next: RunPlan, problem: string) =>
       set({ at: "plan", plan: next, starting: false, problem });
     try {
-      const r = await window.rachetari.run.start(repoPath, plan);
+      const r = await window.operatari.run.start(repoPath, plan);
       if (!r.ok) stay(r.plan ?? plan, r.reason);
       else if (open.current) onStarted();
     } catch (err) {

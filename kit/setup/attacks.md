@@ -8,7 +8,7 @@ says what looks for each one:
   merge (`packages/runner/src/pipeline/floor.ts`).
 - **scan**: a scan in the project's CI: gitleaks for secrets, the package audit, and the
   code scan (`templates/semgrep.yml`).
-- **stranger**: `rachetari stranger` tries it on the running app before launch.
+- **stranger**: `operatari stranger` tries it on the running app before launch.
 - **person**: no tool here can settle it. A person looks, and `CHECKLIST.md` keeps asking.
 
 Only ever try these on a project you own or have written permission to test.

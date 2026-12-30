@@ -18,7 +18,7 @@ import type {
 
 const DEFAULT_TURNS = { builder: 60, reviewer: 30 };
 const MINUTE = 60_000;
-/** How long one agent may take, unless rachetari.json `agentMinutes` says otherwise. */
+/** How long one agent may take, unless operatari.json `agentMinutes` says otherwise. */
 export const AGENT_MINUTES = 30;
 
 /** An agent with a role of its own: its text, and the folder it starts in. */

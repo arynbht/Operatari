@@ -10,7 +10,7 @@ watch `FreeVirtualMemory`, the commit headroom.
   the live shell in dev mode, and leftover node, electron, git or grep processes. Kill
   nothing of the owner's without asking.
 
-Enforced for `rachetari run` by its preflight free-RAM check; nothing enforces it in a
+Enforced for `operatari run` by its preflight free-RAM check; nothing enforces it in a
 session.
 
 Why: on 2026-11-25 the line ran more than the machine could hold. The cause seen then was

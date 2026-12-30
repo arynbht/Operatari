@@ -11,7 +11,7 @@
 //   empty:    README only at first; a tiny node project is added after /setup, then the
 //             CI template is run again (an empty repo has no stack, so no CI before that)
 //   existing: README plus a tiny node project from the start
-// RACHETARI_HOME points into the scratch folder, so ~/.rachetari is never written.
+// OPERATARI_HOME points into the scratch folder, so ~/.operatari is never written.
 // Prints each step's output and the PR URL; measure the CI run afterwards with
 //   node scripts/ci-minutes.mjs <owner/repo> --run <id>
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
@@ -35,12 +35,12 @@ const code = (dir) => {
   write(dir, "src/index.test.js", 'import test from "node:test";\nimport assert from "node:assert";\nimport { add } from "./index.js";\ntest("add", () => assert.equal(add(1, 2), 3));\n');
 };
 
-const root = mkdtempSync(join(tmpdir(), "rachetari-smoke-gh-"));
+const root = mkdtempSync(join(tmpdir(), "operatari-smoke-gh-"));
 const repo = join(root, "repo");
 const home = join(root, "home");
 mkdirSync(repo);
 mkdirSync(home);
-const env = { RACHETARI_HOME: home };
+const env = { OPERATARI_HOME: home };
 const git = (...a) => sh("git", a, repo, env);
 const say = (label, r) => console.log(`$ ${label}  (exit ${r.code})\n${r.out}`);
 const started = Date.now();

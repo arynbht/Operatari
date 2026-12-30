@@ -7,7 +7,7 @@ repo's stack and type, and writes each one as a line that leads with the control
 
 Twenty-one lines were added on 2026-12-25, after a search of the list for the mistakes that
 lead to fines and breaches found most of them missing. Their "Detect" says `floor` when the
-runner's reviewer blocks a card over it, `stranger` when `rachetari stranger` tries it on
+runner's reviewer blocks a card over it, `stranger` when `operatari stranger` tries it on
 the running app, and `manual` when a person has to look.
 
 Only the list came over. Each row holds a control's id, its title as the catalog wrote

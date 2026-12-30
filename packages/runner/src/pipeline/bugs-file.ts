@@ -1,7 +1,7 @@
 import { join } from "node:path";
 
 export const bugsPath = (repoPath: string): string =>
-  join(repoPath, ".rachetari", "bugs.md");
+  join(repoPath, ".operatari", "bugs.md");
 
 /** One line however it was written, and never longer than anyone would read. */
 export const oneLine = (text: string): string => {

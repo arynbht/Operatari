@@ -4,7 +4,7 @@ import type { Turns } from "./turns.js";
 import type {
   GitResult,
   GitRunner,
-  RachetariJson,
+  OperatariJson,
 } from "../preflight/types.js";
 
 export type ProcessResult = GitResult;
@@ -35,7 +35,7 @@ export interface RoleModel {
   effort: string;
 }
 
-/** rachetari.json `models.roles`. */
+/** operatari.json `models.roles`. */
 export type RoleModels = Partial<
   Record<
     | Role
@@ -136,7 +136,7 @@ export interface ChecksReport {
   outOfScope: DiffFinding[];
 }
 
-/** Check commands as argv; each may be overridden from rachetari.json. */
+/** Check commands as argv; each may be overridden from operatari.json. */
 export interface CheckCommands {
   lint: string[];
   typecheck: string[];
@@ -282,20 +282,20 @@ export interface CardRunInput {
   carryOn?: true;
   /** What the owner decided for every card of this run, in their own words. */
   decisions?: string[];
-  config: Pick<RachetariJson, "riskPaths" | "integration" | "agentEnv"> & {
+  config: Pick<OperatariJson, "riskPaths" | "integration" | "agentEnv"> & {
     models?: { roles?: RoleModels };
-    /** rachetari.json `budget`: a card whose agents cost more than `cardUsd` holds. */
+    /** operatari.json `budget`: a card whose agents cost more than `cardUsd` holds. */
     budget?: { cardUsd?: number };
-    /** rachetari.json `agentMinutes`: how long one agent may take. Default 30. */
+    /** operatari.json `agentMinutes`: how long one agent may take. Default 30. */
     agentMinutes?: number;
-    /** rachetari.json `fullCheckEvery`: merges between two full checks. Default 5. */
+    /** operatari.json `fullCheckEvery`: merges between two full checks. Default 5. */
     fullCheckEvery?: number;
     commands?: Partial<CheckCommands>;
-    /** rachetari.json `agentPermissions` (see permissions.ts). */
+    /** operatari.json `agentPermissions` (see permissions.ts). */
     agentPermissions?: AgentPermissionsConfig;
-    /** rachetari.json `deliver`. */
+    /** operatari.json `deliver`. */
     deliver?: "merge" | "pr";
-    /** rachetari.json `review`: each card judged as soon as it is built (default), or all at the end. */
+    /** operatari.json `review`: each card judged as soon as it is built (default), or all at the end. */
     review?: "end" | "per-card";
   };
   platform?: string;
@@ -361,7 +361,7 @@ export type RunEvent =
       cardId: string;
       ok: boolean;
       failed: string[];
-      /** Checks the repo skipped on purpose (`[]` in rachetari.json); absent when none. */
+      /** Checks the repo skipped on purpose (`[]` in operatari.json); absent when none. */
       skipped?: string[];
     }
   | {

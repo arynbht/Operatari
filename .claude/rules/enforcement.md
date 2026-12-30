@@ -22,5 +22,5 @@ once its mistake can't happen. (Taken from pstack's `correct` and
 | One test run at a time (`test-runs.md`) | `hooks/guard-commands.mjs` refuses a vitest start while one runs |
 | Free-memory limits (`memory-limits.md`) | the runner's preflight free-RAM check for runs (`checkSlots`); nothing for sessions |
 | The repo's commands and CLAUDE.md match the kit | `kit/repo-sync.test.ts` |
-| No `.rachetari/` state in git | `.gitignore` (written by `/setup`, `worktrees.mjs`) |
+| No `.operatari/` state in git | `.gitignore` (written by `/setup`, `worktrees.mjs`) |
 | Owner rulings are quoted word for word | nothing; `/handoff` asks for it |

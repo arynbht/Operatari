@@ -5,7 +5,7 @@ import {
   createProcessRunner,
   createProcessTable,
   type ProcessTable,
-} from "@arynbht/rachetari-runner";
+} from "@arynbht/operatari-runner";
 
 /**
  * A command line that is a run: node, then the command or its script, then `run` or
@@ -15,7 +15,7 @@ import {
 const RUN_COMMAND = new RegExp(
   [
     /^(?:"[^"]*[\\/]node(?:\.exe)?"|(?:\S*[\\/])?node(?:\.exe)?)\s+/,
-    /"?(?:(?! -)[^"])*?(?:\brachetari(?:\.js)?|[\\/]dist[\\/]bin\.js)"?/,
+    /"?(?:(?! -)[^"])*?(?:\boperatari(?:\.js)?|[\\/]dist[\\/]bin\.js)"?/,
     /\s+(?:run|fast)\s(?:.*\s)?--go\b/,
   ]
     .map((part) => part.source)

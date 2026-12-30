@@ -397,7 +397,7 @@ const api = {
   },
 };
 
-/** The shape exposed as `window.rachetari` in the renderer. */
-export type RachetariApi = typeof api;
+/** The shape exposed as `window.operatari` in the renderer. */
+export type OperatariApi = typeof api;
 
-contextBridge.exposeInMainWorld("rachetari", api);
+contextBridge.exposeInMainWorld("operatari", api);

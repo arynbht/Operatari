@@ -23,7 +23,7 @@ export interface SweepItem {
 
 export interface SweepInput {
   repoPath: string;
-  /** rachetari.json `integration`. */
+  /** operatari.json `integration`. */
   integration: string;
   prs: readonly PullRef[];
   remote?: string;

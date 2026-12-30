@@ -40,7 +40,7 @@ export async function startBrowser(
 ): Promise<Browser> {
   const path = findBrowser(env);
   if (!path) throw new CantTry(NO_BROWSER);
-  const profile = await mkdtemp(join(tmpdir(), "rachetari-stranger-"));
+  const profile = await mkdtemp(join(tmpdir(), "operatari-stranger-"));
   const child = spawn(
     path,
     [...FLAGS, ...asRoot(), `--user-data-dir=${profile}`, "about:blank"],

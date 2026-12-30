@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-import type { ProcessSpec, RunState } from "@arynbht/rachetari-runner";
+import type { ProcessSpec, RunState } from "@arynbht/operatari-runner";
 
 import { runFast } from "./fast.js";
 import { card } from "./fixtures.js";
@@ -44,7 +44,7 @@ const finishes: Builder = (cwd) => {
 };
 
 async function world(builders: Builder[], cards: Record<string, string> = {}) {
-  const root = await mkdtemp(join(tmpdir(), "rachetari-answers-"));
+  const root = await mkdtemp(join(tmpdir(), "operatari-answers-"));
   roots.push(root);
   const repo = join(root, "app");
   git(root, "init", "-q", "--bare", "-b", "develop", "origin.git");
@@ -57,7 +57,7 @@ async function world(builders: Builder[], cards: Record<string, string> = {}) {
   ] as const)
     git(repo, "config", k, v);
   await writeFile(
-    join(repo, "rachetari.json"),
+    join(repo, "operatari.json"),
     JSON.stringify({
       version: 1,
       riskPaths: {},
@@ -68,11 +68,11 @@ async function world(builders: Builder[], cards: Record<string, string> = {}) {
       },
     }),
   );
-  await writeFile(join(repo, ".gitignore"), ".rachetari/\n");
+  await writeFile(join(repo, ".gitignore"), ".operatari/\n");
   mkdirSync(join(repo, ".claude", "agents"), { recursive: true });
   for (const role of ["builder", "reviewer"])
     await writeFile(
-      join(repo, ".claude", "agents", `rachetari-${role}.md`),
+      join(repo, ".claude", "agents", `operatari-${role}.md`),
       "Role rules.\n",
     );
   mkdirSync(join(repo, "cards"));
@@ -123,7 +123,7 @@ async function world(builders: Builder[], cards: Record<string, string> = {}) {
     seams: { preflightFn: () => Promise.resolve({ ok: true, results: [] }) },
   };
   delete env.procs;
-  const at = (name: string) => join(repo, ".rachetari", name);
+  const at = (name: string) => join(repo, ".operatari", name);
   const questions = () => readFile(at("questions.md"), "utf8");
   return {
     repo,
@@ -158,7 +158,7 @@ async function world(builders: Builder[], cards: Record<string, string> = {}) {
 
 // Each test drives dozens of real git calls, about 15 s each on a loaded Windows machine.
 describe(
-  "answering a held card's question, then rachetari run --resume",
+  "answering a held card's question, then operatari run --resume",
   { timeout: 90_000 },
   () => {
     it("carries a fast-lane card on from its own branch and worktree, with the question and the answer", async () => {

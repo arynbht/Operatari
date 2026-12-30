@@ -12,7 +12,7 @@ export function StopRun({ repoPath }: { repoPath: string }) {
   const stop = async (finish: boolean) => {
     setStopping(true);
     try {
-      const r = await window.rachetari.run.stop(repoPath, finish);
+      const r = await window.operatari.run.stop(repoPath, finish);
       setProblem(r.ok ? null : r.reason);
       if (r.ok && finish) setFinishing(true);
     } catch (err) {

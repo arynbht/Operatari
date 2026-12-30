@@ -96,7 +96,7 @@ export function Header({
   return (
     <header className="flex h-16 shrink-0 items-center gap-4 px-9">
       <h1 className="shrink-0 text-[21px] font-bold tracking-[-0.025em]">
-        Rachetari
+        Operatari
       </h1>
       {repoName !== null && <TabBar view={view} onSelect={onSelect} />}
       <div className="ml-auto flex min-w-0 items-center gap-2">

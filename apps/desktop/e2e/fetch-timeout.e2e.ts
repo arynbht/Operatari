@@ -85,7 +85,7 @@ function hangingRepo(): KitFixture {
 async function launch(repos: { path: string; name: string }[]) {
   launched = await launchApp({
     repos,
-    env: { RACHETARI_GIT_FETCH_LIMIT_MS: String(LIMIT_MS) },
+    env: { OPERATARI_GIT_FETCH_LIMIT_MS: String(LIMIT_MS) },
   });
   return launched.page;
 }

@@ -5,7 +5,7 @@ import {
   readLive,
   type RunEvent,
   type RunState,
-} from "@arynbht/rachetari-runner";
+} from "@arynbht/operatari-runner";
 import { join } from "node:path";
 
 import { eventLine } from "./run.js";
@@ -54,7 +54,7 @@ function outcomeText(c: RunState["cards"][number]): string {
 
 /**
  * One line per card of the current or last run (refit 4.20): id, where it is, the PR or
- * merge, cost, and its last event, from `.rachetari/run.json` and `events.ndjson`.
+ * merge, cost, and its last event, from `.operatari/run.json` and `events.ndjson`.
  * `crashed` is the pid of its runner when that is gone without ending the run.
  */
 export function statusText(
@@ -64,12 +64,12 @@ export function statusText(
   crashed?: number,
   liveText?: string,
 ): string {
-  if (!state) return "no run yet (.rachetari/run.json is missing)\n";
+  if (!state) return "no run yet (.operatari/run.json is missing)\n";
   const mins = Math.max(0, Math.round((now - state.startedAt) / 60_000));
   const status =
     crashed === undefined
       ? state.status
-      : `crashed (its runner, pid ${crashed}, is gone; pick it up with rachetari run --resume --go)`;
+      : `crashed (its runner, pid ${crashed}, is gone; pick it up with operatari run --resume --go)`;
   const waiting = crashed === undefined ? state.waitingFor : undefined;
   const head = `run ${state.runId}: ${status}${state.stopReason ? ` (${state.stopReason})` : ""}, started ${mins} min ago, ${state.usage.cards} delivered, ${state.usage.reviewableLines} lines`;
   const last = lastEvents(eventsText, state.runId);
@@ -92,25 +92,25 @@ export function statusText(
   });
   const needs = waiting?.length
     ? [
-        `waiting for your answer: ${waiting.join(", ")} (.rachetari/questions.md)`,
+        `waiting for your answer: ${waiting.join(", ")} (.operatari/questions.md)`,
       ]
     : [];
   const broken =
     state.fullCheck?.last?.ok === false
       ? [
-          `the full check fails on the merged code; merged since it last passed: ${state.fullCheck.suspects.join(", ")} (.rachetari/run-report.md)`,
+          `the full check fails on the merged code; merged since it last passed: ${state.fullCheck.suspects.join(", ")} (.operatari/run-report.md)`,
         ]
       : [];
   return `${[head, ...needs, ...broken, ...rows].join("\n")}\n`;
 }
 
-/** `rachetari status [path] [--watch]`. With --watch, redraws on change until the run ends. */
+/** `operatari status [path] [--watch]`. With --watch, redraws on change until the run ends. */
 export async function runStatus(
   path: string,
   flags: StatusFlags,
   env: StatusEnv & { now(): number },
 ): Promise<number> {
-  const dir = join(repoDir(path), ".rachetari");
+  const dir = join(repoDir(path), ".operatari");
   const read = async () => {
     const state = parseRunState(await env.readText(join(dir, "run.json")));
     const events = await env.readText(join(dir, "events.ndjson"));

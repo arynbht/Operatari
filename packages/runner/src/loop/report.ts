@@ -110,7 +110,7 @@ const RECOMMENDED: Record<string, string> = {
   "stop-and-ask":
     "Read that part of the diff first. Approve only what the card asked for.",
   "builder-question":
-    "Fill in the Answer line below, then run `rachetari run --resume` for the plan, and add `--go` to start. The card carries on from its branch. If your answer lets it change more files, name them on a line of their own under the answer: `Allow files: src/a.ts, src/b.ts`.",
+    "Fill in the Answer line below, then run `operatari run --resume` for the plan, and add `--go` to start. The card carries on from its branch. If your answer lets it change more files, name them on a line of their own under the answer: `Allow files: src/a.ts, src/b.ts`.",
   "card-refused":
     "Keep the risk path for a manual session, unless you approve it for this card by name.",
 };
@@ -171,7 +171,7 @@ export function renderQuestions(
   const head = `# Questions from run ${state.runId}\n\n${lead}${
     entries.length === 0
       ? ""
-      : ` Answer under each. A run that is still going reads the answer to a builder-question about a minute after you stop typing; after it has ended, \`rachetari run --resume\` does. Settle the other kinds in the card, then \`rachetari add <id> --go\` tries it again, or finish it on its branch.`
+      : ` Answer under each. A run that is still going reads the answer to a builder-question about a minute after you stop typing; after it has ended, \`operatari run --resume\` does. Settle the other kinds in the card, then \`operatari add <id> --go\` tries it again, or finish it on its branch.`
   }`;
   // Owner decision 2026-12-21 (PR #128, Q1): a stash of the main checkout is kept, and
   // listed here so it is seen on return.

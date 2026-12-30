@@ -19,7 +19,7 @@ test.beforeEach(async () => {
     join(fx.repo, "floorplan", "index.html"),
     '<!doctype html><title>map</title><h1>The map</h1><img alt="" src="https://example.com/beacon.png">\n',
   );
-  bare = mkdtempSync(join(tmpdir(), "rachetari-no-map-"));
+  bare = mkdtempSync(join(tmpdir(), "operatari-no-map-"));
   launched = await launchApp({
     repos: [
       { path: fx.repo, name: "kit-repo" },

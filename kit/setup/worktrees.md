@@ -26,7 +26,7 @@ vitest.
   doesn't mention `.claude/worktrees`, the script prints a failing `hygiene` checklist
   line naming it, and exits 1. The owner adds the entry (eslint: `ignores`; vitest:
   `test.exclude`).
-- `.gitignore`: the line `.rachetari/` is appended if missing (or the file is created). It
+- `.gitignore`: the line `.operatari/` is appended if missing (or the file is created). It
   holds the runner's state (`run.json`, reports, questions) and is never committed (trial
   F7).
 - Re-runs change nothing once the entries are there. `--dry-run` writes nothing.

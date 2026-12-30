@@ -43,9 +43,9 @@ function toneSetters(set: Dispatch<SetStateAction<Tones>>) {
 }
 
 export function App() {
-  // The preload exposes `window.rachetari`; if it failed to load, surface a clear
+  // The preload exposes `window.operatari`; if it failed to load, surface a clear
   // message instead of letting every handler throw into a blank screen.
-  const bridgeReady = typeof window.rachetari !== "undefined";
+  const bridgeReady = typeof window.operatari !== "undefined";
   const [repos, setRepos] = useState<RepoEntry[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -100,11 +100,11 @@ export function App() {
 
   useEffect(() => {
     if (!bridgeReady) return;
-    window.rachetari.repos.list().then(setRepos, (err: unknown) => {
+    window.operatari.repos.list().then(setRepos, (err: unknown) => {
       setError(errorMessage(err));
     });
     // Apply the saved theme as early as possible (index.html defaults to dark).
-    window.rachetari.settings.load().then(
+    window.operatari.settings.load().then(
       (s) => {
         setTheme(s.theme);
         applyTheme(s.theme);
@@ -118,7 +118,7 @@ export function App() {
   // Main reads the repo on show more often than the others.
   useEffect(() => {
     if (!bridgeReady) return;
-    window.rachetari.now.select(selected).catch((err: unknown) => {
+    window.operatari.now.select(selected).catch((err: unknown) => {
       setError(errorMessage(err));
     });
   }, [bridgeReady, selected]);
@@ -127,14 +127,14 @@ export function App() {
   useEffect(() => {
     if (!bridgeReady) return;
     let active = true;
-    const offBadges = window.rachetari.now.onBadges(
+    const offBadges = window.operatari.now.onBadges(
       (next) => active && setBadges(next),
     );
-    window.rachetari.now.badges().then(
+    window.operatari.now.badges().then(
       (next) => active && setBadges(next),
       (err: unknown) => active && setError(errorMessage(err)),
     );
-    const offFocus = window.rachetari.now.onFocus((focus) =>
+    const offFocus = window.operatari.now.onFocus((focus) =>
       onFocusRef.current(focus),
     );
     return () => {
@@ -157,7 +157,7 @@ export function App() {
   async function handleAdd(): Promise<void> {
     setError(null);
     try {
-      setRepos(await window.rachetari.repos.add());
+      setRepos(await window.operatari.repos.add());
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -166,7 +166,7 @@ export function App() {
   async function handleRemove(path: string): Promise<void> {
     setError(null);
     try {
-      setRepos(await window.rachetari.repos.remove(path));
+      setRepos(await window.operatari.repos.remove(path));
       if (selected === path) setSelected(null);
     } catch (err) {
       setError(errorMessage(err));
@@ -189,7 +189,7 @@ export function App() {
     // A fetch can fail late (it may run up to its time limit): by then another
     // repo, or this one again, may have been opened, so a stale failure is dropped.
     const seq = ++fetchSeq.current;
-    window.rachetari.repos.fetch(path).catch((err: unknown) => {
+    window.operatari.repos.fetch(path).catch((err: unknown) => {
       if (seq !== fetchSeq.current) return;
       setError(`Couldn't fetch this repo: ${errorMessage(err)}`);
     });

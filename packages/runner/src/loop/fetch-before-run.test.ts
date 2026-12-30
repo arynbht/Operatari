@@ -50,7 +50,7 @@ function run(rules: Rule[], base?: string) {
   });
   const input: LoopInput = {
     repoPath: "/r/app",
-    rachetariJsonPath: "/r/app/rachetari.json",
+    operatariJsonPath: "/r/app/operatari.json",
     cards: [card("a"), card("b")],
     config: { riskPaths: {}, review: "per-card" },
     ...(base ? { base } : {}),

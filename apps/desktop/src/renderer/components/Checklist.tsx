@@ -62,7 +62,7 @@ export function Checklist({
     const seq = ++loadSeq.current;
     const active = () => seq === loadSeq.current;
     setLoading(true);
-    window.rachetari.checklist.get(repoPath).then(
+    window.operatari.checklist.get(repoPath).then(
       (next) => {
         if (!active()) return;
         setView(next);

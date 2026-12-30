@@ -11,9 +11,9 @@
 //
 // plan.json:
 //   { "date": "2026-12-09",
-//     "budget": { "lines": 1500, "cards": 5, "minutes": 45 },   // rachetari.json reviewBudget, or the day doc's
-//     "deliver": "merge",                                        // rachetari.json deliver; "pr": I read every card
-//     "riskPaths": { "auth": ["**/auth/**"] },                   // rachetari.json riskPaths
+//     "budget": { "lines": 1500, "cards": 5, "minutes": 45 },   // operatari.json reviewBudget, or the day doc's
+//     "deliver": "merge",                                        // operatari.json deliver; "pr": I read every card
+//     "riskPaths": { "auth": ["**/auth/**"] },                   // operatari.json riskPaths
 //     "cards": [{ "id": "T-0101", "title": "feat(x): ...", "why": "...",
 //                 "priority": "must|should|could", "dependsOn": ["T-0100"],
 //                 "files": ["src/a.ts"], "criteria": [{ "text": "...", "check": "pnpm test" }],
@@ -155,6 +155,7 @@ const STEERS_AGENTS = [
   "**/CLAUDE.local.md",
   "**/AGENTS.md",
   "**/.mcp.json",
+  "**/operatari.json",
   "**/rachetari.json",
 ];
 
@@ -166,7 +167,7 @@ export const refusedByRun = (plan) => (card) => {
 
 /**
  * Whether I read a card's pull request: it touches a risk path, or every card opens one
- * (rachetari.json `deliver: "pr"`). The others merge by themselves or are refused, and
+ * (operatari.json `deliver: "pr"`). The others merge by themselves or are refused, and
  * cost no reading.
  */
 export const readByMe = (plan) => (card) =>

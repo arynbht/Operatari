@@ -25,7 +25,7 @@ async function mergedHead(): Promise<{
   merge: string;
   tree: string;
 }> {
-  const dir = await mkdtemp(join(tmpdir(), "rachetari-r28-"));
+  const dir = await mkdtemp(join(tmpdir(), "operatari-r28-"));
   made.push(dir);
   const git = simpleGit(dir);
   await git.init(["-b", "main"]);
@@ -90,7 +90,7 @@ describe(
       // Reviews from before the marker had them: the heading still says the verdict.
       expect(
         readMarker(
-          "<!-- rivetari-judge-review round=2 -->\n### Rivetari judge · round 2 · 1 blocking",
+          "<!-- rachetari-judge-review round=2 -->\n### Rachetari judge · round 2 · 1 blocking",
         ),
       ).toMatchObject({ round: 2, verdict: "request-changes", tree: null });
     });
@@ -128,7 +128,7 @@ describe(
     it("matches an older marker without a tree by the reviewed commit's tree", async () => {
       const { dir, judged, merge, tree } = await mergedHead();
       const old =
-        "<!-- rivetari-judge-review round=1 -->\n### Rivetari judge · round 1 · approve";
+        "<!-- rachetari-judge-review round=1 -->\n### Rachetari judge · round 1 · approve";
       const carried = await carriedFor(
         { repoPath: dir, ai: {} as never },
         [

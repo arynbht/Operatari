@@ -5,7 +5,7 @@ import {
   parseNameStatus,
 } from "../../packages/runner/src/pipeline/diff.js";
 
-import { currentDefaults } from "./rachetari-defaults.mjs";
+import { currentDefaults } from "./operatari-defaults.mjs";
 import { steersAgents } from "../../packages/runner/src/preflight/steers.js";
 import { refusedByRun, riskTier } from "./templates/skills/plan/plan.mjs";
 
@@ -48,7 +48,7 @@ describe("the default auth risk path", () => {
 
 describe("what steers the agents", () => {
   const plan = { riskPaths: { all: ["**"] } };
-  it.each([".claude/settings.json", "app/.claude/agents/a.md", "CLAUDE.md", "AGENTS.md", ".mcp.json", "rachetari.json"])(
+  it.each([".claude/settings.json", "app/.claude/agents/a.md", "CLAUDE.md", "AGENTS.md", ".mcp.json", "operatari.json"])(
     "is refused by the runner and named by /plan: %s",
     (path) => {
       expect(steersAgents(path)).toBe(true);

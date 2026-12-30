@@ -15,7 +15,7 @@ afterEach(() => {
 
 /** A real repo on `develop` with one commit; `git` runs in it. */
 function repo() {
-  const dir = mkdtempSync(join(tmpdir(), "rachetari-merged-"));
+  const dir = mkdtempSync(join(tmpdir(), "operatari-merged-"));
   dirs.push(dir);
   const git = (...args: string[]) =>
     execFileSync(

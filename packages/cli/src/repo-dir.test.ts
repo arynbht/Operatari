@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { repoDir } from "./repo-dir.js";
 
-const root = mkdtempSync(join(tmpdir(), "rachetari-dir-"));
+const root = mkdtempSync(join(tmpdir(), "operatari-dir-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 describe("repoDir", () => {

@@ -66,7 +66,7 @@ function readConfig(dir: string, url: string | undefined): StrangerConfig {
     return url
       ? {}
       : refuse(
-          `there is no ${FILE} here. Write one with "rachetari stranger --init", or give an address with --url.`,
+          `there is no ${FILE} here. Write one with "operatari stranger --init", or give an address with --url.`,
         );
   const { config, problems } = parseConfig(readFileSync(path, "utf8"));
   if (problems.length > 0)
@@ -122,7 +122,7 @@ async function writeExample(
     refuse(`${FILE} is already there; delete it first to write a new one.`);
   await writeFile(path, exampleConfig(dir, flags.url), "utf8");
   io.out(
-    `wrote ${FILE}. Fill in every <...> in it, set the variables it names, then run "rachetari stranger".\n`,
+    `wrote ${FILE}. Fill in every <...> in it, set the variables it names, then run "operatari stranger".\n`,
   );
   return 0;
 }
@@ -175,7 +175,7 @@ async function test(
     io.out(
       flags.json
         ? `${JSON.stringify(report, null, 2)}\n`
-        : consoleText(report, ".rachetari/stranger-report.md"),
+        : consoleText(report, ".operatari/stranger-report.md"),
     );
     return findings.some((f) => f.result === "broke in") ? 1 : 0;
   } finally {
@@ -185,7 +185,7 @@ async function test(
 }
 
 async function writeReport(dir: string, report: Report): Promise<void> {
-  const at = join(dir, ".rachetari");
+  const at = join(dir, ".operatari");
   await mkdir(at, { recursive: true });
   await writeFile(join(at, "stranger-report.md"), markdown(report), "utf8");
   await writeFile(
@@ -196,7 +196,7 @@ async function writeReport(dir: string, report: Report): Promise<void> {
 }
 
 /**
- * `rachetari stranger [path]`: tries on the running app what an outsider would, and walks
+ * `operatari stranger [path]`: tries on the running app what an outsider would, and walks
  * its pages by keyboard. Exit: 0 nothing got in, 1 something did, 2 it could not run.
  */
 export async function runStranger(
@@ -208,7 +208,7 @@ export async function runStranger(
   try {
     return await (flags.init ? writeExample : test)(dir, flags, io);
   } catch (e) {
-    io.err(`rachetari stranger: ${(e as Error).message}\n`);
+    io.err(`operatari stranger: ${(e as Error).message}\n`);
     return COULD_NOT_RUN;
   }
 }

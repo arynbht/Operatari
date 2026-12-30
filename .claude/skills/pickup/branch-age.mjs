@@ -4,7 +4,7 @@
 // no open PR. Used by /pickup and /handoff. Reads git, and asks `gh` for an open PR
 // unless --no-gh; writes nothing and fetches nothing.
 // Usage: node branch-age.mjs [<repo dir>] [--no-gh]
-// The integration branch is rachetari.json `integration` when set, else `develop` if it
+// The integration branch is operatari.json `integration` when set, else `develop` if it
 // exists, else the remote's default branch (origin/HEAD), else main or master.
 // Exit: 0 nothing to warn about; 1 a warning was printed; 2 not a git repo or no
 // integration branch found.
@@ -36,8 +36,9 @@ function resolveBranch(cwd, name, remote) {
 }
 
 function configuredIntegration(cwd) {
-  const file = join(cwd, "rachetari.json");
-  if (!existsSync(file)) return undefined;
+  // The second is the name before the system was renamed.
+  const file = ["operatari.json", "rachetari.json"].map((name) => join(cwd, name)).find((f) => existsSync(f));
+  if (!file) return undefined;
   try {
     const value = JSON.parse(readFileSync(file, "utf8"))?.integration;
     return typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
@@ -51,7 +52,7 @@ export function integrationBranch(cwd, remote = "origin") {
   const configured = configuredIntegration(cwd);
   if (configured) {
     const ref = resolveBranch(cwd, configured, remote);
-    return ref ? { name: configured, ref, source: "rachetari.json" } : undefined;
+    return ref ? { name: configured, ref, source: "operatari.json" } : undefined;
   }
   const develop = resolveBranch(cwd, "develop", remote);
   if (develop) return { name: "develop", ref: develop, source: "develop" };
@@ -124,7 +125,7 @@ if (isMain) {
     process.exit(2);
   }
   if (!age.integration) {
-    console.error("branch-age: no integration branch found (rachetari.json integration, develop, origin/HEAD, main, master)");
+    console.error("branch-age: no integration branch found (operatari.json integration, develop, origin/HEAD, main, master)");
     process.exit(2);
   }
   const hasPr = args.includes("--no-gh") || !age.branch ? undefined : openPr(root, age.branch);

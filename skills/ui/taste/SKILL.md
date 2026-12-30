@@ -6,7 +6,7 @@ description: >-
   Includes brief-specific art direction, plain language and a local responsive browser check.
 ---
 
-> **Rachetari copy.** The Stop hook, scripts and assets were left out, with the references
+> **Operatari copy.** The Stop hook, scripts and assets were left out, with the references
 > that need them (`skills/INDEX.md` lists the changes). Skip every step that runs a
 > `.mjs` file or links a kit file, and take the numbers and rules as they stand: write the
 > markup and CSS yourself. A link to `assets/` or to a reference that isn't here is one that

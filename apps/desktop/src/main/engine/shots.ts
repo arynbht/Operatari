@@ -1,5 +1,5 @@
-// The pictures the runner saved of a card (rachetari.json `commands.screenshots`):
-// .rachetari/shots/<card>/*.png, on this machine only. `taken.json` beside them says
+// The pictures the runner saved of a card (operatari.json `commands.screenshots`):
+// .operatari/shots/<card>/*.png, on this machine only. `taken.json` beside them says
 // when the last ones were taken; a picture older than that is left from before.
 import { lstat, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -35,7 +35,7 @@ async function takenAt(dir: string): Promise<number> {
 }
 
 export async function readShots(repo: string, cardId: string): Promise<Shot[]> {
-  const dir = join(repo, ".rachetari", "shots", cardId);
+  const dir = join(repo, ".operatari", "shots", cardId);
   const files = await readdir(dir).catch(() => []);
   const since = (await takenAt(dir)) - SLACK_MS;
   const shots: Shot[] = [];

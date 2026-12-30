@@ -16,7 +16,7 @@ export function useShots(
     let live = true;
     setShots([]);
     if (cardId !== null)
-      window.rachetari.shots.get(repoPath, cardId).then(
+      window.operatari.shots.get(repoPath, cardId).then(
         (next) => live && setShots(next),
         // No pictures is the usual case, and the card is told without them.
         () => undefined,

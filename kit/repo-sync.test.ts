@@ -25,7 +25,7 @@ describe("the repo runs the kit's own copies", () => {
   });
 
   it.each(["builder", "reviewer"])("the runner's %s role file matches kit/setup/templates/agents", (role) => {
-    expect(read(root, ".claude", "agents", `rachetari-${role}.md`)).toBe(read(templates, "agents", `${role}.md`));
+    expect(read(root, ".claude", "agents", `operatari-${role}.md`)).toBe(read(templates, "agents", `${role}.md`));
   });
 
   it("CLAUDE.md starts with the kit's CLAUDE section, then only this repo's own sections", () => {

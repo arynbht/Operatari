@@ -1,4 +1,4 @@
-import type { RunSummary } from "@arynbht/rachetari-runner";
+import type { RunSummary } from "@arynbht/operatari-runner";
 import { expect, it } from "vitest";
 
 import { bugLines, summaryText } from "./run-summary.js";

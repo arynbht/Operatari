@@ -35,9 +35,9 @@
 7. **Never merge, never push to the integration branch or the default branch.** The
    integration branch is `develop` (or its like) when the repo has one, else the default
    branch. Cut the card's branch from it and open a draft PR against it. The one
-   exception is `rachetari run`: it merges low-risk cards into the integration branch and
+   exception is `operatari run`: it merges low-risk cards into the integration branch and
    pushes it. A session never does.
-8. **Tool problems are not this session's work.** If a tool (Rachetari, the shell, CI) gets
+8. **Tool problems are not this session's work.** If a tool (Operatari, the shell, CI) gets
    in the way, work around it, park it with `[tool]`, and continue.
 9. **Don't agree by default.** If a request is wrong, wasteful or bad for the project, say
    so before writing the card: what's wrong, the evidence, what it costs, and what to do

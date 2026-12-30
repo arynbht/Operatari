@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { findCheckCommands } from "./check-commands.mjs";
-import { run } from "./rachetari-json.mjs";
+import { run } from "./operatari-json.mjs";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -19,7 +19,7 @@ const repo = (pkg?: object, ...files: string[]): string => {
   return dir;
 };
 const commandsIn = (dir: string) =>
-  JSON.parse(readFileSync(join(dir, "rachetari.json"), "utf8")).commands;
+  JSON.parse(readFileSync(join(dir, "operatari.json"), "utf8")).commands;
 
 describe("findCheckCommands", () => {
   it("leaves out what the runner's defaults cover: pnpm scripts and vitest", () => {
@@ -63,7 +63,7 @@ describe("findCheckCommands", () => {
   });
 });
 
-describe("rachetari.json commands", () => {
+describe("operatari.json commands", () => {
   const npm = { scripts: { lint: "eslint .", test: "jest" } };
 
   it("are filled in when the file names none, and never over the owner's", () => {
@@ -74,7 +74,7 @@ describe("rachetari.json commands", () => {
     expect(run(dir).lines[0]).toContain("unchanged");
 
     const mine = repo(npm);
-    writeFileSync(join(mine, "rachetari.json"), '{"version":1,"commands":{"lint":[]}}');
+    writeFileSync(join(mine, "operatari.json"), '{"version":1,"commands":{"lint":[]}}');
     run(mine);
     expect(commandsIn(mine)).toEqual({ lint: [] });
   });

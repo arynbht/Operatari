@@ -29,7 +29,7 @@ async function commit(cwd: string, file: string): Promise<void> {
 
 /** Two copies of one repo, as two runners have: `mine` holds the card, `other` moves develop. */
 async function twoRunners() {
-  const root = await mkdtemp(join(tmpdir(), "rachetari-base-"));
+  const root = await mkdtemp(join(tmpdir(), "operatari-base-"));
   dirs.push(root);
   const mine = join(root, "mine");
   const other = join(root, "other");

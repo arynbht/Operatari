@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // `pnpm kit:install` (refit work package 3.7, step 1): installs or replaces this
 // machine's copy of the setup kit and stamps it with `.kit-version`.
-// The target defaults to ~/.claude; override with --target <dir> or RACHETARI_KIT_TARGET.
+// The target defaults to ~/.claude; override with --target <dir> or OPERATARI_KIT_TARGET.
 // The copy goes to <target>/skills/setup. Test files are not copied.
 // The command skills (card, park, done, handoff, pickup, no-comments, plan) are also copied, each to
 // <target>/skills/<name>/ and stamped the same way, so a repo that gitignores
@@ -55,10 +55,10 @@ export const FILE_TEMPLATES = [
   ["skills/plan/looks.mjs", ".claude/skills/plan/looks.mjs"],
   ["skills/plan/faults.mjs", ".claude/skills/plan/faults.mjs"],
   // The runner's role files (trial F6, F28): project-neutral, the commands come from the
-  // brief, which the runner fills from rachetari.json.
+  // brief, which the runner fills from operatari.json.
   // Prefixed, so a repo's own builder.md or reviewer.md is left alone.
-  ["agents/builder.md", ".claude/agents/rachetari-builder.md"],
-  ["agents/reviewer.md", ".claude/agents/rachetari-reviewer.md"],
+  ["agents/builder.md", ".claude/agents/operatari-builder.md"],
+  ["agents/reviewer.md", ".claude/agents/operatari-reviewer.md"],
 ];
 
 /** The command skills that are also installed at user level, from templates/skills/<name>. */
@@ -114,7 +114,7 @@ export function foreignWarning({ target = defaultTarget(), commands = [], librar
 export const kitName = (rel) => rel.replace(/(\.[^./]+)$/, ".kit$1");
 
 export const defaultTarget = (env = process.env) =>
-  env.RACHETARI_KIT_TARGET || join(homedir(), ".claude");
+  env.OPERATARI_KIT_TARGET || env.RACHETARI_KIT_TARGET || join(homedir(), ".claude");
 export const installDir = (target) => join(resolve(target), "skills", "setup");
 
 const shipped = (rel) => !rel.endsWith(".test.ts") && rel !== STAMP;

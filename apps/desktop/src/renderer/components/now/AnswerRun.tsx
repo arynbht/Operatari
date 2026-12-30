@@ -186,7 +186,7 @@ export function AnswerRun({
   const save = async (): Promise<string | null> => {
     if (!draft) return null;
     try {
-      const saved = await window.rachetari.run.answer({
+      const saved = await window.operatari.run.answer({
         repoPath,
         cardId,
         question,

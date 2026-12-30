@@ -143,7 +143,7 @@ describe("copying them in", () => {
   it("CLI: picks into the plan, copies, and says when a skill is nowhere", () => {
     const plan = join(repo, "plan.json");
     write(plan, JSON.stringify({ cards: [card({ why: "The password is shown." })] }));
-    const env = { ...process.env, RACHETARI_KIT_TARGET: join(dir, "claude") };
+    const env = { ...process.env, OPERATARI_KIT_TARGET: join(dir, "claude") };
     const run = (cmd: string) =>
       spawnSync(process.execPath, [script, cmd, plan], { cwd: repo, env, encoding: "utf8" });
     expect(run("pick").stdout).toContain('+ security/hardening ("password")');

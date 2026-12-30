@@ -27,7 +27,7 @@ Day doc: $ARGUMENTS
    piece of work. Query before reading code. Never write floorplan's files yourself.
 
 1. Read the day doc (if the argument is empty, the newest file in `days/`), then
-   `DESIGN.md`, `CONSTRAINTS.md`, `CHECKLIST.md` and `BACKLOG.md`, and `rachetari.json`
+   `DESIGN.md`, `CONSTRAINTS.md`, `CHECKLIST.md` and `BACKLOG.md`, and `operatari.json`
    for `riskPaths`, `reviewBudget` and `deliver`. Read code only to name files, after the map. If
    the doc has no "Must" item or its sections are still placeholders, stop and say so.
    Then write, for the top of your reply in step 6, two or three sentences on what I want
@@ -58,7 +58,7 @@ Day doc: $ARGUMENTS
    every approved card. The budget is my reading, so only cards that end in a pull request
    count (a risk path, or every card with `deliver: "pr"`), so keep risky files in as few
    cards as you can. A run refuses a card that changes `.claude/`, `CLAUDE.md`, `AGENTS.md`
-   or `rachetari.json`, and stops one that needs a new package: tell me which those are. A must over the budget stays in
+   or `operatari.json`, and stops one that needs a new package: tell me which those are. A must over the budget stays in
    the plan, approved with the rest, and the next run starts it.
 3. Give each card an `Assumptions` list (or `none`), its dependencies, its priority
    (must, should, could) and an estimate of lines changed. List the questions that would
@@ -124,7 +124,7 @@ Day doc: $ARGUMENTS
      the builder may update that one.
    Shape of `plan.json`, budget, cards and questions: see the header of `plan.mjs`.
 5. Write the page to `days/<date>-plan.md`. Write each kept and later card in format v2 (the
-   helper's `renderCard`), and check it with `rachetari check-card <path>`; fix a card
+   helper's `renderCard`), and check it with `operatari check-card <path>`; fix a card
    that has errors.
    Do not create branches: the runner does.
 6. Show me the plan page, its "Pushback" in your reply before the questions, and say which map it was planned from: fresh, refreshed, a
@@ -137,12 +137,12 @@ Day doc: $ARGUMENTS
    them, and delete no others. Run `node "${CLAUDE_SKILL_DIR}/skills.mjs" add <plan.json>`,
    which copies the skills the cards name into the repo's `skills/`. Then commit the day
    doc, the plan files, the cards, `skills/` and a changed `.prettierignore` on
-   the integration branch (`rachetari.json` `integration`, default `develop`), and only
+   the integration branch (`operatari.json` `integration`, default `develop`), and only
    those: `docs(plan): <date>, <n> cards`. A run reads the cards from that branch and
    won't start over uncommitted files. Never push it: the runner does. On another branch,
    don't switch; say that the cards have to reach the integration branch first.
-   End with how to start: "Start a run" on the shell's Now, or `rachetari run` to see the
-   plan and `rachetari run --go` to start it. Don't start it yourself. When a card changes
+   End with how to start: "Start a run" on the shell's Now, or `operatari run` to see the
+   plan and `operatari run --go` to start it. Don't start it yourself. When a card changes
    a screen, add what to look at after the run: each page, at phone and desktop width, and
    what should be true of it.
 

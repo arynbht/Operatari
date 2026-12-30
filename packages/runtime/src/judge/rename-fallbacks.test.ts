@@ -20,34 +20,34 @@ const list = (id: string) =>
     ],
   });
 
-describe("the Rivetari → Rachetari rename", () => {
+describe("the Rachetari → Operatari rename", () => {
   it("writes the new review marker and still reads the old one", () => {
-    expect(REVIEW_MARKER).toBe("<!-- rachetari-judge-review");
+    expect(REVIEW_MARKER).toBe("<!-- operatari-judge-review");
     expect(
-      readMarker("<!-- rivetari-judge-review round=2 verdict=approve -->"),
+      readMarker("<!-- rachetari-judge-review round=2 verdict=approve -->"),
     ).toMatchObject({ round: 2, verdict: "approve" });
     expect(
-      readMarker("<!-- rachetari-judge-review round=3 verdict=needs-human -->"),
+      readMarker("<!-- operatari-judge-review round=3 verdict=needs-human -->"),
     ).toMatchObject({ round: 3, verdict: "needs-human" });
   });
 
-  it("reads the banned list from .rachetari/, else from .rivetari/", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "rachetari-rename-"));
+  it("reads the banned list from .operatari/, else from .rachetari/", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "operatari-rename-"));
     dirs.push(dir);
-    await mkdir(join(dir, ".rivetari"), { recursive: true });
+    await mkdir(join(dir, ".rachetari"), { recursive: true });
     await writeFile(join(dir, OLD_BANNED_PATH), list("old"));
     expect((await loadBanned(dir)).patterns.map((p) => p.id)).toEqual(["old"]);
-    await mkdir(join(dir, ".rachetari"), { recursive: true });
+    await mkdir(join(dir, ".operatari"), { recursive: true });
     await writeFile(join(dir, BANNED_PATH), list("new"));
     expect((await loadBanned(dir)).patterns.map((p) => p.id)).toEqual(["new"]);
   });
 
   it("protects both state folders", () => {
-    for (const path of [".rachetari/banned.json", ".rivetari/banned.json"])
+    for (const path of [".operatari/banned.json", ".rachetari/banned.json"])
       expect(
         findProtected([{ status: "M", path }], new Map(), false).map(
           (f) => f.reason,
         ),
-      ).toEqual(["rachetari-state"]);
+      ).toEqual(["operatari-state"]);
   });
 });

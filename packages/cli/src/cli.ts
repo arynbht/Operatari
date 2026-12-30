@@ -1,3 +1,4 @@
+import { adoptOldState } from "@arynbht/operatari-runner";
 import { Command } from "commander";
 import { readFile } from "node:fs/promises";
 
@@ -145,8 +146,16 @@ export function buildProgram(): Command {
   const program = new Command();
 
   program
-    .name("rachetari")
-    .description("Builds approved cards and shows how they stand");
+    .name("operatari")
+    .description("Builds approved cards and shows how they stand")
+    .hook("preAction", (_program, command) => {
+      const at = command.registeredArguments.findIndex(
+        (a) => a.name() === "path" && a.defaultValue === ".",
+      );
+      if (at < 0) return;
+      const problem = adoptOldState(repoDir(String(command.processedArgs[at])));
+      if (problem) command.error(problem);
+    });
 
   addReviewCommand(program);
 
@@ -185,7 +194,7 @@ export function buildProgram(): Command {
     .option("--go", "actually run (default: print the plan)")
     .option(
       "--resume",
-      "pick up .rachetari/run.json where it stopped, with the cards whose questions you answered in .rachetari/questions.md",
+      "pick up .operatari/run.json where it stopped, with the cards whose questions you answered in .operatari/questions.md",
     )
     .option("--cards <ids>", "run only these card ids, in order (T-1,T-2)")
     .option(
@@ -202,7 +211,7 @@ export function buildProgram(): Command {
     .option("--lanes <n>", "cards at once, at most 3 (a resume keeps its own)")
     .option(
       "--base <branch>",
-      "the branch cards are built on (default: rachetari.json integration, else develop; any other base gets PRs only)",
+      "the branch cards are built on (default: operatari.json integration, else develop; any other base gets PRs only)",
     )
     .option("--json", "output JSON")
     .action(async (path: string, flags: RunFlags) => {

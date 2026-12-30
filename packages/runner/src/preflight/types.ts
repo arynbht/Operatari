@@ -38,7 +38,7 @@ export interface PreflightDeps {
   env: Readonly<Record<string, string | undefined>>;
 }
 
-/** The parts of `~/.rachetari/machine.json` the runner reads (kit/setup/machine.md). */
+/** The parts of `~/.operatari/machine.json` the runner reads (kit/setup/machine.md). */
 export interface MachineJson {
   version: number;
   slots: number;
@@ -46,8 +46,8 @@ export interface MachineJson {
   agent: { cpuPercent: number; ramGb: number };
 }
 
-/** The parts of `rachetari.json` the runner reads (kit/setup/rachetari-json.md). */
-export interface RachetariJson {
+/** The parts of `operatari.json` the runner reads (kit/setup/operatari-json.md). */
+export interface OperatariJson {
   version: number;
   reviewBudget: {
     linesPerRun: number;
@@ -93,12 +93,12 @@ export interface CardValidator {
 
 export interface PreflightInput {
   repoPath: string;
-  /** Path to the committed rachetari.json. */
-  rachetariJsonPath: string;
+  /** Path to the committed operatari.json. */
+  operatariJsonPath: string;
   cardText: string;
   usage: RunUsage;
   validator?: CardValidator;
-  /** Overrides `<home>/.rachetari/machine.json`. */
+  /** Overrides `<home>/.operatari/machine.json`. */
   machineJsonPath?: string;
 }
 

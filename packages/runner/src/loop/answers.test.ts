@@ -182,7 +182,7 @@ describe("applyAnswers", () => {
 });
 
 describe("resuming an answered card", () => {
-  const QUESTIONS = "/r/app/.rachetari/questions.md";
+  const QUESTIONS = "/r/app/.operatari/questions.md";
   function setup(outcomes: Outcome[], rules: GitRule[] = []) {
     const g = fakeGit([
       ...rules,
@@ -216,7 +216,7 @@ describe("resuming an answered card", () => {
     };
     const input: LoopInput = {
       repoPath: "/r/app",
-      rachetariJsonPath: "/r/app/rachetari.json",
+      operatariJsonPath: "/r/app/operatari.json",
       cards: [],
       config: { riskPaths: {}, review: "per-card" },
     };
@@ -264,7 +264,7 @@ describe("resuming an answered card", () => {
     const s = setup([{ kind: "stopped", reason: "usage-limit", detail: "l" }]);
     s.files.set(QUESTIONS, filled(state, { a: "Answer: yes" }));
     await s.go(state);
-    const saved = parseRunState(s.files.get("/r/app/.rachetari/run.json"))!;
+    const saved = parseRunState(s.files.get("/r/app/.operatari/run.json"))!;
     await s.go(saved);
     expect(s.ran.map((i) => i.answers)).toEqual([given, given]);
     expect(s.dropped()).toBe(0);
@@ -275,7 +275,7 @@ describe("resuming an answered card", () => {
     s.files.set(QUESTIONS, filled(state, { a: "Answer: yes" }));
     const sum = await s.go(state);
     const cmds = s.calls.map((c) => c.args.join(" "));
-    const tag = cmds.indexOf("tag -f rachetari/held/a/r1 refs/heads/card/a");
+    const tag = cmds.indexOf("tag -f operatari/held/a/r1 refs/heads/card/a");
     expect(tag).toBeGreaterThan(-1);
     expect(cmds.indexOf("branch -D card/a")).toBeGreaterThan(tag);
     expect(s.ran.map((i) => i.answers)).toEqual([given, given]);

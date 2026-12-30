@@ -7,7 +7,7 @@ import type { CardRunInput, Gate, PipelineDeps, RoleModel } from "./types.js";
 export const FAST_LANE = { lines: 50, files: 2 };
 
 /**
- * A diff this small gets a lighter reviewer, unless rachetari.json names a reviewer model:
+ * A diff this small gets a lighter reviewer, unless operatari.json names a reviewer model:
  * a high-effort review of a few lines costs more than it finds (evaluation 2026-12-21).
  */
 export const SMALL_DIFF_LINES = 50;

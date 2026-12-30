@@ -1,17 +1,17 @@
-# `rachetari.json`
+# `operatari.json`
 
 The repo's committed settings for the line: how much a run may hand you to review,
 which paths always need you, which model and effort each role runs at, and the CI and
 branch policy. `/setup` writes it with
-`node ${CLAUDE_SKILL_DIR}/rachetari-json.mjs` (refit plan section 3, work package 3.1).
-Per-device settings live in `~/.rachetari/machine.json` instead, never here.
+`node ${CLAUDE_SKILL_DIR}/operatari-json.mjs` (refit plan section 3, work package 3.1).
+Per-device settings live in `~/.operatari/machine.json` instead, never here.
 
 ## Format, version 1
 
 ```json
 {
   "version": 1,
-  "kit": "0.3.0",
+  "kit": "0.4.0",
   "reviewBudget": { "linesPerRun": 1500, "cardsPerRun": 5, "minutesPerDay": 45 },
   "riskPaths": { "auth": ["**/auth/**", "**/oauth/**", "**/auth.*", "..."], "...": [] },
   "models": {
@@ -53,7 +53,7 @@ Per-device settings live in `~/.rachetari/machine.json` instead, never here.
 | `models.roles.narrator`     | `{ model, effort }`                    | haiku, low                  | Turns what an agent reported into one plain sentence on the card. It has no tools and decides nothing. Without it, there is no sentence. |
 | `ci.policy`                 | string                                 | `cheap`                     | Section 3's CI table: nothing on drafts, one Ubuntu job on ready PRs, the full matrix on `staging`.                             |
 | `branches.staging`          | boolean                                | `true`                      | Whether the repo uses a `staging` branch between `develop` and `main`.                                                          |
-| `integration`               | branch name                            | `"develop"`                 | The integration branch: the only branch the runner merges reviewed `low` cards into locally and pushes. A trunk-based repo sets `"main"`; `main`, `master` and `staging` are never merged into locally, so there every card opens a PR you merge. `rachetari run` builds on it unless `--base` names another existing local branch (`main`, `staging`, `hotfix/x`); on any other base every card opens a PR and nothing is merged into or pushed to that base. A base that isn't a local branch is refused. |
+| `integration`               | branch name                            | `"develop"`                 | The integration branch: the only branch the runner merges reviewed `low` cards into locally and pushes. A trunk-based repo sets `"main"`; `main`, `master` and `staging` are never merged into locally, so there every card opens a PR you merge. `operatari run` builds on it unless `--base` names another existing local branch (`main`, `staging`, `hotfix/x`); on any other base every card opens a PR and nothing is merged into or pushed to that base. A base that isn't a local branch is refused. |
 | `deliver` | `"merge"` or `"pr"` | not written (runner default `"merge"`) | What a reviewed `low` card does: merge into `develop`, or open a PR like a `needs-you` card so nothing lands unseen (refit 4.15). |
 | `review` | `"end"` or `"per-card"` | not written (runner default `"per-card"`) | When the judge runs. `"end"`: every runnable card is built and pre-checked first, then all are reviewed in one batch, then delivered; dependent cards follow in the next wave (refit 4.18). `"per-card"`: each card is built, reviewed and delivered without waiting for the others. |
 | `agentPermissions.mode`     | permission mode                        | `acceptEdits`               | The runner's headless permission mode. A bypass mode (`bypassPermissions`, `dangerously-skip-permissions`) is a problem and is refused by the runner. |
@@ -61,13 +61,13 @@ Per-device settings live in `~/.rachetari/machine.json` instead, never here.
 | `commands`                  | object of argv lists                   | what `package.json` has     | The commands that check each card: any of `lint`, `typecheck`, `tests`, each an argv list such as `["npm", "run", "lint"]`. When the file names none of them, `/setup` finds them in `package.json` (`check-commands.mjs`); a key left out means the runner's built-in command (`pnpm lint`, `pnpm typecheck`, affected `vitest`), and a run is refused when that can't work in the repo. An explicitly empty list (`"lint": []`) means skipped on purpose: the check counts as passed, its tail reads "skipped (not configured)", and the run output and events list it as skipped. Set with `--command`. |
 | `commands.setup`            | list of argv lists                     | not written                 | Steps run in order in the card worktree before lint, typecheck and tests, such as `[["docker", "compose", "up", "-d"], ["pnpm", "db:migrate:test"]]`. A failing step fails the checks with its output tail, and the other checks don't run. They run before every check pass (after the build, after a fix round, after the base is merged in), so each must be safe to repeat. The brief lists them, so the builder runs them too. Add by hand. |
 | `commands.e2e`              | argv list                              | not written (not run)       | One end-to-end command (Playwright, Cypress) run after tests, and only when the other checks passed. Absent: not run, so existing repos are unaffected. `[]` means skipped on purpose. Add by hand. |
-| `commands.screenshots`      | argv list                              | not written (off)           | Saves pictures of each finished card for the shell. The runner runs it once, in the card's worktree, when the card merges, opens a PR or stops for you. The command must write its `.png` files into the folder named by `RACHETARI_SHOTS_DIR` (`.rachetari/shots/<card>`), and nowhere else. For a card with a look to match (it names `DESIGN.md`, or is a redesign) it also runs before each review, into `.rachetari/shots/<card>/review-<commit>`, so the reviewer sees the screens beside the drawing. It never fails or holds a card, and stops after 5 minutes. `[]` means off. Set with `--screenshots`; `/setup` asks. |
+| `commands.screenshots`      | argv list                              | not written (off)           | Saves pictures of each finished card for the shell. The runner runs it once, in the card's worktree, when the card merges, opens a PR or stops for you. The command must write its `.png` files into the folder named by `OPERATARI_SHOTS_DIR` (`.operatari/shots/<card>`), and nowhere else. For a card with a look to match (it names `DESIGN.md`, or is a redesign) it also runs before each review, into `.operatari/shots/<card>/review-<commit>`, so the reviewer sees the screens beside the drawing. It never fails or holds a card, and stops after 5 minutes. `[]` means off. Set with `--screenshots`; `/setup` asks. |
 | `commands.full`             | argv list                              | not written (off)           | The whole app's check, such as every end-to-end test. A card is checked for what it changes, so one that breaks a screen it never names can pass; this finds it. A run runs it on the merged integration branch, in a worktree of its own beside the cards, after every `fullCheckEvery` merges and at the end. When it fails twice in a row the run tells you at once, names the cards merged since it last passed, and goes on. It never holds a card, and stops after 20 minutes. `commands.setup` runs before it. `[]` means off. Set with `--full-check`; `/setup` asks. |
 | `fullCheckEvery`            | whole number, 1 to 50                  | not written (runner default 5) | How many cards merge between two full checks. Add by hand. |
 | `agentMinutes`              | whole number, 1 to 240                 | not written (runner default 30) | How long one agent may take before the run stops it and hands its work to a fresh one. Add by hand. |
 | `agentEnv.pass`             | list of variable names                 | not written                 | Variables passed from the runner's own environment to agents and to the check commands, such as `["DATABASE_URL_TEST"]`. By default every database, deploy, cloud and secret variable is dropped. Exact names only (letters, digits and `_`): no wildcards or patterns, and never `ANTHROPIC_API_KEY` and its kin. **Only test-scoped values belong here** (a test database, a sandbox key): every agent can read them. Agents still can't read `.env` files. Add by hand. |
 | `budget.cardUsd`            | dollars above 0                        | not written                 | A card whose agents cost more than this in one run holds as `over-budget`, its work kept on its branch (refit 4.19). Add by hand. |
-| `notify.url`                | an `https://` URL                      | not written                 | A private topic (for example an ntfy topic) that `rachetari run` POSTs each notice to: the run starting, a card held or asking, a crash or lost data an agent saw, the run ending. In a cloud session it is the only way a notice reaches you. Desktop notifications need no setting (refit 4.20). Add by hand. |
+| `notify.url`                | an `https://` URL                      | not written                 | A private topic (for example an ntfy topic) that `operatari run` POSTs each notice to: the run starting, a card held or asking, a crash or lost data an agent saw, the run ending. In a cloud session it is the only way a notice reaches you. Desktop notifications need no setting (refit 4.20). Add by hand. |
 | `userOwned`                 | list of key paths                      | not written until an option is used | Keys set by the options below. A re-run keeps them even when they equal a kit default. |
 | `notes`                     | list of text                           | not written                 | Free notes added with `--note`. The kit never reads them.                                                                      |
 | `riskPaths.custom`          | glob list                              | not written                 | Your own risk paths, added with `--add-risk-path`. Counts as a risk path like the others.                                      |
@@ -108,13 +108,13 @@ nothing (exit code 2).
   off.
 - `--full-check "npm run e2e"`: sets `commands.full`, split at spaces. `off` turns it off.
 
-For example: `node rachetari-json.mjs --add-risk-path "src/billing/**" --budget lines=400`.
+For example: `node operatari-json.mjs --add-risk-path "src/billing/**" --budget lines=400`.
 Keys the options don't cover (`agentPermissions`, `commands.setup`, `commands.e2e`, roles) are edited by hand;
 the script keeps whatever you put there and checks it.
 
 ## Re-runs replace only the defaults they recognise
 
-Every default the kit has ever written is kept in `rachetari-defaults.mjs`, one
+Every default the kit has ever written is kept in `operatari-defaults.mjs`, one
 generation per kit version. On a re-run, for each key the kit knows:
 
 - **Missing:** added with today's default.
@@ -136,8 +136,8 @@ writing.
 
 ## Adding keys (later work packages)
 
-- Add the key to the **last** generation's `values` in `rachetari-defaults.mjs`, add
-  its check to `checkConfig` in `rachetari-json.mjs`, and add its row to the table
+- Add the key to the **last** generation's `values` in `operatari-defaults.mjs`, add
+  its check to `checkConfig` in `operatari-json.mjs`, and add its row to the table
   above. A test fails if a key `/setup` writes isn't named here.
 - Group keys under one top-level object per area (`branches`, `ci`, `worktrees`,
   `cd`, ...). Objects merge key by key; anything else (number, string, list) is

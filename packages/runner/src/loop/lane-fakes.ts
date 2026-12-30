@@ -161,7 +161,7 @@ export const laneInput = (
   over: Partial<LoopInput> = {},
 ): LoopInput => ({
   repoPath: "/r/app",
-  rachetariJsonPath: "/r/app/rachetari.json",
+  operatariJsonPath: "/r/app/operatari.json",
   cards,
   config: { riskPaths: {}, review: "per-card" },
   ...over,

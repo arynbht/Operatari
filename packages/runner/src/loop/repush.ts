@@ -4,7 +4,7 @@ import type { GitRunner } from "../preflight/types.js";
 /**
  * Resume re-push (refit 4.9, owner decision 2026-12-08): a crash between the local
  * `merge --no-ff` into the integration branch and the push leaves a merge no remote has.
- * On resume the runner may push it, but ONLY the integration branch (rachetari.json
+ * On resume the runner may push it, but ONLY the integration branch (operatari.json
  * `integration`, default `develop`), ONLY as a fast-forward of its remote branch, with a
  * plain `git push origin <branch>` (never --force). The git runner supplies the timeout
  * and GIT_TERMINAL_PROMPT=0 (preflight/git.ts). Anything else is a hold: nothing is
@@ -34,7 +34,7 @@ export interface RepushInput {
   /** The `merge --no-ff` commit to be on the remote integration branch. */
   mergeSha: string;
   remote?: string;
-  /** rachetari.json `integration`; default `develop`. */
+  /** operatari.json `integration`; default `develop`. */
   integration?: string;
 }
 
@@ -155,7 +155,7 @@ export async function syncDevelop(
     base: string;
     remote?: string;
     fastForward?: boolean;
-    /** rachetari.json `integration`; default `develop`. */
+    /** operatari.json `integration`; default `develop`. */
     integration?: string;
   },
 ): Promise<DevelopSync> {

@@ -7,7 +7,7 @@ metadata:
   version: "1.0.0"
 ---
 
-> **Rachetari copy.** The compiled document (`REFERENCE.md`, every rule in one file) is left
+> **Operatari copy.** The compiled document (`REFERENCE.md`, every rule in one file) is left
 > out: open only the rules the card needs, in `rules/`.
 
 # Vercel React Best Practices

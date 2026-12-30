@@ -3,7 +3,7 @@ name: accessibility-engineering
 description: Audits existing interfaces for WCAG 2.2 AA conformance and remediates the violations found. Use when auditing a page or component for accessibility, running axe-core or pa11y, triaging a11y violations, or checking screen reader and contrast issues before shipping.
 ---
 
-> **Rachetari copy.** `scripts/audit-a11y.sh` was left out (`skills/INDEX.md` lists the change).
+> **Operatari copy.** `scripts/audit-a11y.sh` was left out (`skills/INDEX.md` lists the change).
 > Skip a step that runs it, and don't fetch a tool with `npx`: use the checks the repo
 > already has, and mark what you couldn't look at `UNTESTED`.
 

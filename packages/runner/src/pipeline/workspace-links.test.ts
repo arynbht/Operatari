@@ -75,7 +75,7 @@ const runWeb = (at: string) =>
   }).trim();
 
 beforeEach(async () => {
-  root = await realpath(await mkdtemp(join(tmpdir(), "rachetari-ws-")));
+  root = await realpath(await mkdtemp(join(tmpdir(), "operatari-ws-")));
   repo = join(root, "app");
   wt = join(root, "wt");
   const store = join(repo, "node_modules/.pnpm/left/node_modules/left");

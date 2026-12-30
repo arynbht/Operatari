@@ -424,3 +424,20 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
 - **Numbers:** a run's report opens with how many cards finished with nobody stepping in,
   how often someone did, the working time and the cost of each model.
 - **Reverse:** remove `builderHard` and `narrator` from `rachetari.json`.
+
+## D-31 · owner, 2026-12-30 · Rachetari becomes Operatari
+
+- **Question:** "Ratchet has a negative connotation, i need another name to rename
+  ratchetari to". Fabricari was looked at first: a developer already uses it on GitHub, a
+  product with nearly the same name also builds apps with AI, and "fabricate" can mean
+  making things up.
+- **Chose:** the owner: "yes, rename it to Operatari". npm, PyPI and GitHub showed nobody
+  using it. Trademarks and web domains were not checked.
+- **Renamed:** the command, the packages, the desktop app, `operatari.json`, `.operatari/`,
+  `OPERATARI_*`, the role files and the living documents.
+- **Old projects keep working:** `rachetari.json` is read until `/setup` renames it;
+  `.rachetari/` moves to `.operatari/` the first time a command or the desktop app opens
+  the project; a repo's own screenshot command gets both sets of variables.
+- **Dropped:** reading the names from before Rachetari (D-22).
+- **Left alone:** dated records keep the name they were written with.
+- **Reverse:** revert the pull request; `.operatari/` has to be renamed back by hand.

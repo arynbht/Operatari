@@ -1,6 +1,6 @@
 // What /plan and the runner leave in a repo, on top of the kit fixture: v2
 // cards in cards/ on develop, one of them merged, one on its own branch, and
-// the runner's .rachetari/run.json and events.ndjson.
+// the runner's .operatari/run.json and events.ndjson.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -165,7 +165,7 @@ export function writeRun(
     live?: string | null;
   },
 ): void {
-  const dir = join(repo, ".rachetari");
+  const dir = join(repo, ".operatari");
   mkdirSync(dir, { recursive: true });
   for (const [name, text] of [
     ["run.json", files.run],

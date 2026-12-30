@@ -1,5 +1,5 @@
 {
-  "name": "@arynbht/rachetari-card",
+  "name": "@arynbht/operatari-card",
   "version": "0.0.0",
   "private": true,
   "description": "Card format v2: one parser and a validator (refit plan 5.4). No runtime dependencies.",

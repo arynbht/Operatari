@@ -36,7 +36,7 @@ export type {
   PreflightDeps,
   PreflightInput,
   PreflightReport,
-  RachetariJson,
+  OperatariJson,
   RunUsage,
 } from "./preflight/types.js";
 export {
@@ -147,6 +147,7 @@ export {
   orderByDependencies,
   waitsOnOrigin,
 } from "./loop/dependencies.js";
+export { adoptOldState, configPath } from "./old-name.js";
 export { MAX_LANES, scopesOverlap } from "./loop/lanes.js";
 export { askRun, type RunRequest } from "./loop/requests.js";
 export { resume, runLoop } from "./loop/run-loop.js";

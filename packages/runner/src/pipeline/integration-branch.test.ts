@@ -14,7 +14,7 @@ import { runCard } from "./run-card.js";
 import type { CardRunInput, PrOpener, ProcessSpec } from "./types.js";
 import { assertNotProtected } from "./worktree.js";
 
-// rachetari.json `integration` (evaluation 2026-12-21, change 2): low cards merge locally
+// operatari.json `integration` (evaluation 2026-12-21, change 2): low cards merge locally
 // only into the integration branch; any other base gets a PR, never a merge or a push.
 
 const input: CardRunInput = {

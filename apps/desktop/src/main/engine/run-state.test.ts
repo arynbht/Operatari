@@ -145,12 +145,12 @@ describe("a run in progress", { timeout: 30_000 }, () => {
     ]);
     const [asked, broke] = mine;
     expect(asked?.why).toBe("Round up or down?");
-    expect(asked?.todo).toContain(".rachetari/questions.md");
-    expect(asked?.todo).toContain("rachetari run --resume");
+    expect(asked?.todo).toContain(".operatari/questions.md");
+    expect(asked?.todo).toContain("operatari run --resume");
     expect(broke?.why).toContain("checks failed twice: tests failed");
     expect(broke?.why).not.toContain("log tail");
     expect(broke?.why).toContain("T-0203 waits on it");
-    expect(broke?.todo).toContain(".rachetari/run-report.md");
+    expect(broke?.todo).toContain(".operatari/run-report.md");
     expect(item(s, "T-0201")).toMatchObject({
       column: "blocked",
       needs: [{ kind: "question", label: "Builder's question" }],
@@ -182,13 +182,13 @@ describe("a run in progress", { timeout: 30_000 }, () => {
       {
         kind: "question",
         answered: true,
-        todo: expect.stringContaining("rachetari run --resume --go"),
+        todo: expect.stringContaining("operatari run --resume --go"),
       },
     ]);
     expect(item(ended, "T-0201")?.needs[0]?.label).toBe(
       "Answered: resume the run",
     );
-    rmSync(join(fx.repo, ".rachetari/questions.md"));
+    rmSync(join(fx.repo, ".operatari/questions.md"));
   });
 
   it("still shows the run once it has ended", async () => {
@@ -274,7 +274,7 @@ describe("the watcher during a run", { timeout: 30_000 }, () => {
 
 describe("what the agents noticed", { timeout: 30_000 }, () => {
   it("counts what the owner has not decided on, and tells a crash in the card's story", async () => {
-    const path = join(fx.repo, ".rachetari/bugs.md");
+    const path = join(fx.repo, ".operatari/bugs.md");
     const seen = (text: string, decision = "") =>
       `- [T-0201, builder, 2026-12-27] ${text}\n  Decision:${decision}\n`;
     writeFileSync(path, seen("a") + seen("b", " drop") + seen("c"));

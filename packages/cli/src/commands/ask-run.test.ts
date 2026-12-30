@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { LoopCard, RunState } from "@arynbht/rachetari-runner";
+import type { LoopCard, RunState } from "@arynbht/operatari-runner";
 
 import { type AskEnv, delayLines, runAdd, runFinish } from "./ask-run.js";
 import { card } from "./fixtures.js";
@@ -36,12 +36,12 @@ const state = (over: Partial<RunState> = {}): RunState => ({
 
 function world(o: { run?: RunState; alive?: boolean } = {}) {
   const files = new Map([
-    ["/r/app/.rachetari/run.json", JSON.stringify(o.run ?? state())],
+    ["/r/app/.operatari/run.json", JSON.stringify(o.run ?? state())],
     [
-      "/r/app/.rachetari/run-procs.json",
+      "/r/app/.operatari/run-procs.json",
       JSON.stringify({ v: 1, runner: { pid: 7, at: 0 }, children: [] }),
     ],
-    ["/r/app/rachetari.json", JSON.stringify({ riskPaths: {} })],
+    ["/r/app/operatari.json", JSON.stringify({ riskPaths: {} })],
     ["/r/app/cards/T-0001.md", card("T-0001")],
     ["/r/app/cards/T-0003.md", card("T-0003", "draft")],
     ["/r/app/cards/T-0012.md", card("T-0012")],
@@ -85,14 +85,14 @@ function world(o: { run?: RunState; alive?: boolean } = {}) {
     alive: () => o.alive ?? true,
   };
   const asked = () =>
-    (files.get("/r/app/.rachetari/requests.ndjson") ?? "")
+    (files.get("/r/app/.operatari/requests.ndjson") ?? "")
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l) as Record<string, unknown>);
   return { env, out, err, asked };
 }
 
-describe("rachetari add", () => {
+describe("operatari add", () => {
   it("shows what the card would delay, and adds nothing without --go", async () => {
     const w = world();
     expect(await runAdd("T-0001", "/r/app", {}, w.env)).toBe(0);
@@ -162,7 +162,7 @@ describe("delayLines with now", () => {
   });
 });
 
-describe("rachetari finish", () => {
+describe("operatari finish", () => {
   it("asks the run to finish what it is on", async () => {
     const w = world();
     expect(await runFinish("/r/app", w.env)).toBe(0);

@@ -111,11 +111,11 @@ describe("low-card merge: fetch and fast-forward check before pushing develop", 
 });
 
 describe("low-card merge: the runner's own state is not a change", () => {
-  it("merges with only .rachetari/ untracked in the main checkout (WorkStep run, dinner test PR 1)", async () => {
+  it("merges with only .operatari/ untracked in the main checkout (WorkStep run, dinner test PR 1)", async () => {
     const { r } = await run([
       [
         (a) => a[0] === "status" && a[1] === "--porcelain",
-        ok("?? .rachetari/\n"),
+        ok("?? .operatari/\n"),
       ],
     ]);
     expect(r.outcome.kind).toBe("merged");
@@ -125,7 +125,7 @@ describe("low-card merge: the runner's own state is not a change", () => {
     const { r } = await run([
       [
         (a, cwd) => a[0] === "status" && cwd === "/r/app",
-        ok("?? .rachetari/\n M src/app.ts\n"),
+        ok("?? .operatari/\n M src/app.ts\n"),
       ],
     ]);
     expect(r.outcome).toMatchObject({

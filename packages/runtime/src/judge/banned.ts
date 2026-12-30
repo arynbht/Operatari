@@ -8,13 +8,13 @@ import { z } from "zod";
 import type { CheckOutcome } from "./outcome.js";
 
 /**
- * The repo's banned patterns, read at the base commit. `/setup` git-ignores `.rachetari/`
+ * The repo's banned patterns, read at the base commit. `/setup` git-ignores `.operatari/`
  * (the runner's state), so this file is committed with `git add -f`; once tracked, git
  * keeps it.
  */
-export const BANNED_PATH = ".rachetari/banned.json";
-/** Where the list lived before the Rivetari → Rachetari rename; read when the new one is missing. */
-export const OLD_BANNED_PATH = ".rivetari/banned.json";
+export const BANNED_PATH = ".operatari/banned.json";
+/** Where the list lived before the Rachetari → Operatari rename; read when the new one is missing. */
+export const OLD_BANNED_PATH = ".rachetari/banned.json";
 
 const validRegex = (source: string) => {
   try {

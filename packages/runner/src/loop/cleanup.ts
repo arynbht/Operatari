@@ -213,7 +213,7 @@ async function commitUnfinished(
 
 /**
  * A card branch an earlier run left behind (a held card, trial F15): kept under the tag
- * `rachetari/held/<card>/<run>`, with what was uncommitted in its worktree (a builder the
+ * `operatari/held/<card>/<run>`, with what was uncommitted in its worktree (a builder the
  * budget stopped), so its work and its question survive, then the branch and worktree are
  * dropped so the card can be built again. Returns the tag, or undefined when there was
  * nothing to keep or it could not be kept (then nothing is dropped).
@@ -225,7 +225,7 @@ export async function keepLeftBranch(
   const b = await inspectCardBranch(deps.git, at.repoPath, at.cardId, at.base);
   if (b.state !== "unmerged") return undefined;
   if (!(await commitUnfinished(deps, at.repoPath, at.cardId))) return undefined;
-  const tag = `rachetari/held/${at.cardId}/${at.runId}`;
+  const tag = `operatari/held/${at.cardId}/${at.runId}`;
   const t = await deps.git.run(
     ["tag", "-f", tag, `refs/heads/card/${at.cardId}`],
     at.repoPath,

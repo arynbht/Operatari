@@ -198,7 +198,7 @@ test("a run that went quiet isn't shown as surely alive", async () => {
 
 test("a card's saved pictures show beside it, and open full size", async () => {
   const { page } = launched;
-  const dir = join(fx.repo, ".rachetari", "shots", "T-0104");
+  const dir = join(fx.repo, ".operatari", "shots", "T-0104");
   mkdirSync(dir, { recursive: true });
   // One white pixel.
   writeFileSync(

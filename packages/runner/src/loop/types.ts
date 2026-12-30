@@ -106,7 +106,7 @@ export interface StepIn {
   cardId?: string;
 }
 
-/** The content of `.rachetari/run.json`. Up to `lanes` cards are `running` at once. */
+/** The content of `.operatari/run.json`. Up to `lanes` cards are `running` at once. */
 export interface RunState {
   v: 1;
   runId: string;
@@ -129,7 +129,7 @@ export interface RunState {
   requestsRead?: number;
   /** Set while nothing can go on until the owner answers these cards' questions. */
   waitingFor?: string[];
-  /** Minutes one agent may take, when rachetari.json sets it. */
+  /** Minutes one agent may take, when operatari.json sets it. */
   agentMinutes?: number;
   /** The full check on the merged code, when the repo has one. */
   fullCheck?: FullCheckState;
@@ -165,7 +165,7 @@ export interface StateStore {
 
 export interface LoopInput {
   repoPath: string;
-  rachetariJsonPath: string;
+  operatariJsonPath: string;
   cards: LoopCard[];
   /** Same shape as the per-card input's config (risk paths, models, commands). */
   config: CardRunInput["config"];
@@ -183,11 +183,11 @@ export interface LoopInput {
   machineJsonPath?: string;
   platform?: string;
   base?: string;
-  /** Default `<repo>/.rachetari/run.json`. */
+  /** Default `<repo>/.operatari/run.json`. */
   statePath?: string;
-  /** Default `<repo>/.rachetari/run-report.md`. */
+  /** Default `<repo>/.operatari/run-report.md`. */
   reportPath?: string;
-  /** Default `<repo>/.rachetari/questions.md`: the batched list for the owner. */
+  /** Default `<repo>/.operatari/questions.md`: the batched list for the owner. */
   questionsPath?: string;
   runId?: string;
 }

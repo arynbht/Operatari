@@ -27,7 +27,7 @@ afterEach(() => {
 });
 
 function repo() {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "rachetari-stack-")));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "operatari-stack-")));
   dirs.push(root);
   const dir = join(root, "app");
   const git = (...args: string[]) =>

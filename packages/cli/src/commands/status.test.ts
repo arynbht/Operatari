@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { RunState } from "@arynbht/rachetari-runner";
+import type { RunState } from "@arynbht/operatari-runner";
 
 import { runStatus, statusText } from "./status.js";
 
@@ -59,7 +59,7 @@ const events = [
   .map((e) => JSON.stringify(e))
   .join("\n");
 
-describe("rachetari status (refit 4.20)", () => {
+describe("operatari status (refit 4.20)", () => {
   it("says when the merged code fails its full check", () => {
     const last = { ok: false, sha: "abc", minutes: 3, tail: "" };
     const fullCheck = { unchecked: [], suspects: ["T-1"], last };

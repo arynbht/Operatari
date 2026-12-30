@@ -276,7 +276,7 @@ function initRepo(dir: string): void {
 
 /** Build the fixture in a fresh temp folder. */
 export function kitFixture(): KitFixture {
-  const root = mkdtempSync(join(tmpdir(), "rachetari-kit-"));
+  const root = mkdtempSync(join(tmpdir(), "operatari-kit-"));
   const origin = join(root, "origin");
   const repo = join(root, "repo");
   const pidFiles: string[] = [];

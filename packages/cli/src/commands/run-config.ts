@@ -1,13 +1,13 @@
-/** Small readers for rachetari.json values `rachetari run` takes. */
+/** Small readers for operatari.json values `operatari run` takes. */
 
 import {
   agentEnvProblems,
   type CardRunInput,
   DEFAULT_ROLE_MODELS,
-} from "@arynbht/rachetari-runner";
+} from "@arynbht/operatari-runner";
 
 /**
- * rachetari.json `models.roles`, without a reviewer that is only the kit's default:
+ * operatari.json `models.roles`, without a reviewer that is only the kit's default:
  * `/setup` writes one into every repo, and a named reviewer turns off the lighter one a
  * small diff gets. The owner keeps the default for every diff by listing
  * `models.roles.reviewer` in `userOwned`.
@@ -26,7 +26,7 @@ function chosenRoles(
   return rest;
 }
 
-/** rachetari.json `budget.cardUsd` (refit 4.19): absent, or dollars above 0. */
+/** operatari.json `budget.cardUsd` (refit 4.19): absent, or dollars above 0. */
 function cardBudget(
   path: string,
   budget: unknown,
@@ -39,7 +39,7 @@ function cardBudget(
   return { budget: { cardUsd: usd } };
 }
 
-/** An optional whole number of rachetari.json: absent, or from 1 to `most`. */
+/** An optional whole number of operatari.json: absent, or from 1 to `most`. */
 function wholeNumber<K extends string>(
   path: string,
   j: Record<string, unknown>,
@@ -63,7 +63,7 @@ export function isBranchName(v: unknown): v is string {
   );
 }
 
-/** An optional rachetari.json choice: absent is fine, anything outside `allowed` refuses. */
+/** An optional operatari.json choice: absent is fine, anything outside `allowed` refuses. */
 function oneOf<K extends string, V extends string>(
   path: string,
   j: Record<string, unknown>,
@@ -79,7 +79,7 @@ function oneOf<K extends string, V extends string>(
   return { [key]: v } as Partial<Record<K, V>>;
 }
 
-/** rachetari.json `commands`, refused when an optional one isn't a list of strings. */
+/** operatari.json `commands`, refused when an optional one isn't a list of strings. */
 function checkOptional(path: string, commands: object): object {
   for (const name of ["screenshots", "full"] as const) {
     const v = (commands as Record<typeof name, unknown>)[name];
@@ -90,7 +90,7 @@ function checkOptional(path: string, commands: object): object {
   return commands;
 }
 
-/** rachetari.json as a run needs it; throws a message that names the file. */
+/** operatari.json as a run needs it; throws a message that names the file. */
 export async function loadConfig(
   fs: { readText(path: string): Promise<string> },
   path: string,

@@ -111,7 +111,7 @@ export function preflightInput(
 ): PreflightInput {
   return {
     repoPath: input.repoPath,
-    rachetariJsonPath: input.rachetariJsonPath,
+    operatariJsonPath: input.operatariJsonPath,
     cardText: cs.card.cardText,
     usage: {
       runningAgents: going,
@@ -153,7 +153,7 @@ export function cardRunInput(
 }
 
 export function loopPaths(input: LoopInput) {
-  const dir = `${input.repoPath}/.rachetari`;
+  const dir = `${input.repoPath}/.operatari`;
   return {
     statePath: input.statePath ?? `${dir}/run.json`,
     reportPath: input.reportPath ?? `${dir}/run-report.md`,

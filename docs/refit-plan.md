@@ -1,4 +1,4 @@
-# Rachetari refit plan
+# Operatari refit plan
 
 2026-12-02. Written from the status report (`STATUS-2026-12-02.md`), this repo, the pilot
 repo (`breathband-console`, `bb-night`), GitHub's Actions billing pages, and the current
@@ -34,11 +34,11 @@ reach you as notifications and are answered asynchronously. Nobody watches a ses
 
 **Sequence (owner's rule):**
 
-1. **Phases 1–7** build the refit with **plain Claude Code sessions**, not with Rachetari's own
+1. **Phases 1–7** build the refit with **plain Claude Code sessions**, not with Operatari's own
    process (section 1).
 2. **Phase 8** is the full audit: the refit system's `/setup` and guidelines run on
-   Rachetari itself, and its findings are the first cards the system works. This is
-   the first time Rachetari builds Rachetari.
+   Operatari itself, and its findings are the first cards the system works. This is
+   the first time Operatari builds Operatari.
 3. **Phase 9** is the first real new project.
 
 Scratch repos used for testing along the way are test fixtures, not projects.
@@ -73,7 +73,7 @@ in the PR body) and is gone.
 | Fresh reviewer blocks                                                            | 6 of 25, all real defects (Recorded)                                                                                                                                                                                                                                                                      | Tracked; post-merge defects trend down                            |
 | Integration breaks                                                               | 3 of 25, caught by re-check (Recorded)                                                                                                                                                                                                                                                                    | None reach `develop`                                              |
 | Open questions inside merged cards                                               | 24 (Recorded)                                                                                                                                                                                                                                                                                             | 0: a card with an open question doesn't merge                     |
-| CI billed minutes per card PR                                                    | Rachetari: 14 Linux + 9 Windows ($0.17 if it were private) (Checked, one run). Pilot: 27–35 Linux ($0.16–0.21), of which e2e is 23–31 (Checked)                                                                                                                                                           | ≤ 5 Linux minutes per card PR; the full suite once per release    |
+| CI billed minutes per card PR                                                    | Operatari: 14 Linux + 9 Windows ($0.17 if it were private) (Checked, one run). Pilot: 27–35 Linux ($0.16–0.21), of which e2e is 23–31 (Checked)                                                                                                                                                           | ≤ 5 Linux minutes per card PR; the full suite once per release    |
 | Pilot e2e                                                                        | 8 of the last 10 e2e jobs stopped at ~31 min (cancelled): billed, no result (Checked)                                                                                                                                                                                                                     | No timeouts; ≤ 10 min                                             |
 | Pilot Actions spend (BreathBand org, Free plan: $12/month ≈ 2,000 Linux minutes) | ~53 CI runs since 11-27 at ~30 min ≈ 1,400–1,800 min in 6 days (Estimated)                                                                                                                                                                                                                                | ≤ 60% of the allowance per month                                  |
 | Local test suite (Windows)                                                       | 12 min; 1 test timed out at 176 s (Recorded)                                                                                                                                                                                                                                                              | Green 3 runs in a row; ≤ 6 min                                    |
@@ -115,11 +115,11 @@ runners are free.
 ### Worktrees
 
 - **Location:** a sibling folder `<repo>.wt/<card-id>`, never inside the repo. Inside the
-  repo, vitest, eslint, tsc and search pick them up (Rachetari's vitest excludes only
+  repo, vitest, eslint, tsc and search pick them up (Operatari's vitest excludes only
   `node_modules` and `dist`, Checked).
 - **Registry:** `git worktree list`. Never paths typed by hand.
 - **Lifetime:** created by the runner when a card starts; removed by the runner after
-  merge (4.4). `rachetari gc` sweeps the rest, dry run first, and pauses on uncommitted or
+  merge (4.4). `operatari gc` sweeps the rest, dry run first, and pauses on uncommitted or
   unpushed work.
 - **Claude Code's own `.claude/worktrees/`** goes in the ignore lists of vitest, eslint
   and prettier too.
@@ -161,14 +161,14 @@ any repo, per run and per month against the allowance.
 
 ### Config and the device baseline
 
-- **`rachetari.json` (committed):**
+- **`operatari.json` (committed):**
   - The review budget: lines and cards per run, minutes per day.
   - Risk paths: globs that are always `needs-you` (auth, PII, migrations, contracts,
     CI/agent config, dependencies).
   - Model and effort per role, with a budget level (large / medium / small).
   - The CI policy above, and whether the repo uses `staging`.
   - The kit version.
-- **`~/.rachetari/machine.json` (per device, not committed):**
+- **`~/.operatari/machine.json` (per device, not committed):**
   - Cores, RAM, and load at idle.
   - Peak load of one agent's real workload.
   - Slots that keep CPU and RAM under 80%.
@@ -236,7 +236,7 @@ The original options, for reference:
 
 ### Phase 1: Stop the waste (plain sessions; all independent)
 
-- **1.1 CI refit for Rachetari** _(needs you: CI and agent config)_. `.github/workflows/ci.yml`:
+- **1.1 CI refit for Operatari** _(needs you: CI and agent config)_. `.github/workflows/ci.yml`:
   - Apply the CI table in section 3.
   - Fold PR jobs into one Ubuntu job.
   - Move Windows legs to `develop`, `staging` and `main` pushes plus nightly.
@@ -283,18 +283,18 @@ The original options, for reference:
   `review.ts`, the kit templates and root `package.json`. The `.rivetari/` paths in review
   code (`banned.ts`, `protected.ts`, `usage.ts`) are a contract change: _needs you_.
   Status of the contract part: done 2026-12-21 at the owner's request (D-22). Package
-  names, the bin, `.rachetari/` paths, the judge's marker and heading, `refs/rachetari/*`
-  and `RACHETARI_CALL_TIMEOUT_MINUTES`; each old name is still read, never written.
+  names, the bin, `.operatari/` paths, the judge's marker and heading, `refs/operatari/*`
+  and `OPERATARI_CALL_TIMEOUT_MINUTES`; each old name is still read, never written.
 - **1.8 One-time cleanup** _(needs you: deletes)_. `scripts/gc.mjs --dry-run` lists merged
   `card/*` branches (70 on origin), stale worktrees, `day/2026-11-25` (if its contents are
-  on `main`) and `chore/rename-rachetari`. You approve the list, then it deletes. The
+  on `main`) and `chore/rename-operatari`. You approve the list, then it deletes. The
   script is reused in 4.4.
-- **1.9 Knowledge base of Rachetari with floorplan** _(needs you: 0.8)_. Do this one
+- **1.9 Knowledge base of Operatari with floorplan** _(needs you: 0.8)_. Do this one
   **first** in Phase 1: every other work package gets cheaper with it.
   1. Read floorplan's `scripts/` for network calls and what it runs (its docs list:
      git read-only, node, `claude -p` read-only for the Ask bar, `cmd /c start` to open
      the browser). Report before installing.
-  2. Install the plugin and run `/floorplan` on Rachetari. It writes `floorplan/`: the
+  2. Install the plugin and run `/floorplan` on Operatari. It writes `floorplan/`: the
      interactive map `index.html` (the shell's Map tab already shows it), `architecture.json`
      (parts, flows, a tour), a one-line description per file and route, and
      `recent-work.json` (what changed recently, and why).
@@ -304,7 +304,7 @@ The original options, for reference:
   4. After each merged refit PR, refresh it. The refresh re-scans with scripts that cost no
      tokens; only new or changed items need AI descriptions.
 
-  Done when the Map tab shows Rachetari and a refit session answers "where is X" from the
+  Done when the Map tab shows Operatari and a refit session answers "where is X" from the
   query before searching. Note: floorplan ignores its own folder in git, so each machine
   builds its own map. Decide in 8.1 whether to commit `architecture.json` and the
   descriptions so the laptop and PC share one.
@@ -337,7 +337,7 @@ shells; no stale branches.
 
 ### Phase 3: New-project setup v2 (`kit/setup/`)
 
-- **3.1 `rachetari.json`** written by `/setup` (section 3), with defaults and a version
+- **3.1 `operatari.json`** written by `/setup` (section 3), with defaults and a version
   marker, so re-runs replace only the defaults they recognise (taken from pstack's setup).
 - **3.2 Branches and rulesets.** Create `develop` and `staging` from `main` if missing.
   Apply rulesets through `gh api` where the plan allows; otherwise use the fallback in
@@ -348,7 +348,7 @@ shells; no stale branches.
   2 PRs a day and the plan's allowance.
 - **3.5 CD template** (section 3). Only written when the repo deploys.
 - **3.6 Device baseline.**
-  - `rachetari baseline` writes `machine.json`. On Windows, CPU comes from sampling
+  - `operatari baseline` writes `machine.json`. On Windows, CPU comes from sampling
     `os.cpus()` twice, because `loadavg` is always 0 there.
   - Vitest's `maxWorkers` is set from it.
   - Heavy commands take a lock file.
@@ -421,9 +421,9 @@ Claude Code login.
   3. `git branch -d`, then delete the remote branch.
   4. Never `main`, `staging` or `develop`.
   5. Pause on uncommitted or unpushed work.
-- **4.5 Crash safety:** a state file `.rachetari/run.json` (gitignored), and the report
+- **4.5 Crash safety:** a state file `.operatari/run.json` (gitignored), and the report
   section written after **every** merge, so a restart loses nothing.
-  `rachetari run --resume` picks up where it stopped. This closes T-0069 and the pilot's
+  `operatari run --resume` picks up where it stopped. This closes T-0069 and the pilot's
   top request.
 - **4.6 Context and cache:**
   - A fresh agent per card and per fix round.
@@ -466,8 +466,8 @@ what that foreman did by hand. Do them in this order; each is one branch and one
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 4.13 Fix round after a review block   | Built in #128 (dinner test PR 1)                                                                                                                                                                                                                                                                                                                        |
 | 4.14 A held card holds its dependents | Built in #128 (`depends_on`, the `blocked` hold class)                                                                                                                                                                                                                                                                                                  |
-| 4.15 PR mode for low cards            | Built on `claude/hopeful-lovelace-mqxzmi`: `deliver` in `rachetari.json`, the kit validator and the run plan                                                                                                                                                                                                                                            |
-| 4.18 The judge at the end of the run  | Built on `claude/hopeful-lovelace-mqxzmi` (unit tests; a real run is still UNTESTED): `review` in `rachetari.json`, default `per-card` since 2026-12-26                                                                                                                                                                                                 |
+| 4.15 PR mode for low cards            | Built on `claude/hopeful-lovelace-mqxzmi`: `deliver` in `operatari.json`, the kit validator and the run plan                                                                                                                                                                                                                                            |
+| 4.18 The judge at the end of the run  | Built on `claude/hopeful-lovelace-mqxzmi` (unit tests; a real run is still UNTESTED): `review` in `operatari.json`, default `per-card` since 2026-12-26                                                                                                                                                                                                 |
 | 4.16 Lanes                            | Built (4.16): up to three cards at once, `--lanes 1` for one. Cards that depend on each other or whose files in scope may overlap wait; one queue for git writes and one for deliveries; leftover processes are tracked per card. State stays in one `run.json`. Not built: a dev-server port per agent, and `heavy.mjs` around the runner's own checks |
 | 4.17 Stacked cards                    | Built: a card whose parent is an open pull request is built on its branch, measured against it, and always ends as a pull request                                                                                                                                                                                                                       |
 
@@ -488,19 +488,19 @@ what that foreman did by hand. Do them in this order; each is one branch and one
   - Check: cards A, B (depends on A) and C; A held. B is skipped, C runs.
   - Stop and ask: this changes the card format (a public type in `packages/card`).
 - **4.15 PR mode for low cards (F27).**
-  - `rachetari.json` gets `deliver: "merge" | "pr"` (default `"merge"`, today's behaviour).
+  - `operatari.json` gets `deliver: "merge" | "pr"` (default `"merge"`, today's behaviour).
     With `"pr"`, a `low` card that passes review is pushed and opened as a normal (not
     draft) PR into `develop`, as `needs-you` cards are now, and the run continues.
   - The PR body is the card's criteria with evidence, the reviewer's verdict and the
     reviewed commit, so the owner reviews from the PR alone.
   - Check: with `"pr"`, a passing low card ends `pr-opened`, `develop` is untouched, and the
     next card starts.
-  - Stop and ask: a new `rachetari.json` field (the kit's validator and docs change too).
+  - Stop and ask: a new `operatari.json` field (the kit's validator and docs change too).
 - **4.16 Lanes (F13).**
   - Up to `slots` cards at once (machine.json), each in its own worktree with its own
     agents. Cards whose files in scope overlap never run at the same time.
   - One lock for anything that writes `develop` (merge, push), one for test runs (the
-    existing `heavy.mjs` lock), one state file per lane under `.rachetari/`, and one report
+    existing `heavy.mjs` lock), one state file per lane under `.operatari/`, and one report
     merged at the end.
   - Each agent gets a dev-server port from the runner, and the runner kills each agent's
     whole process tree when it finishes (F18, F24).
@@ -522,7 +522,7 @@ what that foreman did by hand. Do them in this order; each is one branch and one
     `develop`, and after A's PR merges, B's diff against `develop` is only B's files.
 
 - **4.18 The judge at the end of the run (owner, 2026-12-21).**
-  - `rachetari.json` gets `review: "end" | "per-card"` (default `"end"`). With `"end"`
+  - `operatari.json` gets `review: "end" | "per-card"` (default `"end"`). With `"end"`
     the run works in waves. A wave is every card whose dependencies are met. Each card in
     a wave is built and pre-checked (builder, checks, one check fix round), then every
     pre-checked card is reviewed back to back (with the review fix round), then each
@@ -538,7 +538,7 @@ what that foreman did by hand. Do them in this order; each is one branch and one
     one blocked review gets its fix round in the batch; a dependent card waits for the
     next wave.
 
-**Gate 4b** (on WorkStep, the owner's real project): one `rachetari run --go` over a day's
+**Gate 4b** (on WorkStep, the owner's real project): one `operatari run --go` over a day's
 approved cards produces a PR per card, with at least two cards building at once, no card
 built on a missing dependency, and a review block fixed in the same run.
 
@@ -551,27 +551,27 @@ only because it answers a failing the postmortem measured. Order: 4.19 and 4.20 
 
 - **4.19 Records and budgets** (from Paperclip's per-agent budgets and audit log;
   postmortem failing 7, "nothing was measured").
-  - The runner appends every `RunEvent` to `.rachetari/events.ndjson` (local, not
+  - The runner appends every `RunEvent` to `.operatari/events.ndjson` (local, not
     committed), with a timestamp. This is the audit log and Phase 7's feed (7.1).
   - On every delivered card (merged or PR opened) the runner appends the card's line to
     `metrics/cards.ndjson` through `scripts/metrics.mjs`'s format: cost and tokens per
     agent, fix rounds, verdict, lines. `mine` stays null. This is dinner-test PR 5.
-  - `rachetari.json` `budget.cardUsd`: when a card's agents pass it, the card holds
+  - `operatari.json` `budget.cardUsd`: when a card's agents pass it, the card holds
     (`check` class) and the run goes on.
   - Check: a fake run of two cards writes two metrics lines and an events file whose
     lines parse; a card whose fake agents cost more than `cardUsd` ends held.
 - **4.20 Status and notifications** (from cmux's sidebar and needs-input ring; replaces
   most of the shell's job; plan 4.8 and Phase 7, without new views).
-  - `rachetari status`: one line per card of the current or last run, from `run.json`
+  - `operatari status`: one line per card of the current or last run, from `run.json`
     and `events.ndjson`: id, step, branch, PR, last event, cost. `--watch` redraws on
     change.
   - A notifier reads the events: held, question, run finished or stopped. On Windows a
     toast (PowerShell, no dependency); elsewhere `notify-send` or `osascript` when
-    present; optionally a phone push to a private topic URL from `rachetari.json`.
+    present; optionally a phone push to a private topic URL from `operatari.json`.
   - Interactive sessions: a Claude Code `Notification` hook calls the same notifier.
   - Check: a fake event stream gives the expected status lines; each event kind reaches
     the notifier once; no notifier present means no error.
-  - Then the Electron shell is frozen. After two weeks of runs with `rachetari status`,
+  - Then the Electron shell is frozen. After two weeks of runs with `operatari status`,
     it moves to an archive branch if it wasn't opened.
 - **4.21 Work queue and workers** (from cmux-team's idle conductors pulling work; this is
   how 4.16 lanes is built).
@@ -624,7 +624,7 @@ only because it answers a failing the postmortem measured. Order: 4.19 and 4.20 
 - **5.3 One approval:** "go", or "go except T-3; T-5: <answer>", in the shell or in chat.
   Only approved cards run.
 - **5.4 Card format v2:**
-  - Frontmatter plus fixed headings, with a zod validator (`rachetari check-card`) that
+  - Frontmatter plus fixed headings, with a zod validator (`operatari check-card`) that
     `/plan`, the runner and `/done` all run.
   - One shared parser package for the shell and the runner. That removes the class of
     parse bugs (multi-line criteria and questions) and the rules duplicated in
@@ -670,7 +670,7 @@ time, and ≥ 80% of its cards run without a question. The fast lane meets 5.6's
   - Open questions.
   - Metrics against the targets.
 - **6.3 Release train.**
-  1. `rachetari release` opens `develop` → `staging`, with a changelog built from the
+  1. `operatari release` opens `develop` → `staging`, with a changelog built from the
      cards.
   2. Staging runs the full CI and deploys to staging.
   3. You check it, then merge `staging` → `main`.
@@ -691,12 +691,12 @@ The shell read only what card branches had committed, so during a real run it sa
 was running and nothing waited on the owner. The look is the owner's pick (D-26), and
 `DESIGN.md` has its rules. One PR each, in this order, each after pictures of the real app:
 
-- **7.1 Read the run.** Planned cards and `.rachetari/run.json` and `events.ndjson` on Now
+- **7.1 Read the run.** Planned cards and `.operatari/run.json` and `events.ndjson` on Now
   and Cards. Check: a step shows within 2 s; a run that went quiet isn't shown as alive.
 - **7.2 The new Now.** One card at the top, the board under it, the checklist's areas
   always in sight; Home, Tasks and Checklist become All repos, Cards and Health. A card's
   saved pictures show beside it. Check: no contrast failure on any screen in either theme.
-- **7.3 Answer a builder's question.** Now writes it into `.rachetari/questions.md`, with
+- **7.3 Answer a builder's question.** Now writes it into `.operatari/questions.md`, with
   any more files the card may change. "Yes" and "No" only fill the form in, and "Save
   answer" writes it. There is no diff first: the form is all that's written, nothing is
   committed, and it can be changed until the run is resumed. Check: a question answered
@@ -704,7 +704,7 @@ was running and nothing waited on the owner. The look is the owner's pick (D-26)
 - **7.3b Colour on every screen.** Each opens on the colour of its state and one sentence
   that says it; rows take the colour of theirs. Check: `e2e/screens.e2e.ts`, both themes.
 - **7.4 Start and resume a run.** The plan is shown first and a second click starts it,
-  or shows the new plan if a card changed in between. The shell runs `rachetari run` itself,
+  or shows the new plan if a card changed in between. The shell runs `operatari run` itself,
   as a process of its own, so a run outlives the window; it refuses a second one, stops one
   it started, and shows a run whose process is gone as stopped.
   Check: a run finished without a terminal.
@@ -716,9 +716,9 @@ The shell never merges a PR or marks one ready.
 **Gate 7:** during a run, every step shows within 2 s, and nothing is left showing
 "running" after a crash.
 
-### Phase 8: Full audit of Rachetari with its own process (first self-use)
+### Phase 8: Full audit of Operatari with its own process (first self-use)
 
-- **8.1** Run `/setup` v2 on Rachetari as if it were new. Diff the result against what's
+- **8.1** Run `/setup` v2 on Operatari as if it were new. Diff the result against what's
   here: CI, checklist, `DESIGN.md`, `CONSTRAINTS.md`, branches, worktrees.
 - **8.2 Audit against its own guidelines:**
   - Every checklist line.

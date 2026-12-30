@@ -29,28 +29,28 @@ describe("listDocs", () => {
   it("lists the repo's docs and leaves out the task ledgers", async () => {
     write("AGENTS.md", "# Agents");
     write("docs/architecture.md", "# Architecture");
-    write(".rivetari/autonomy/ledger.md", "# Autonomy");
-    write(".rivetari/tasks/T-0001/card.md", "# Card");
-    write(".rivetari/tasks/T-0002/proof/notes.md", "# Proof");
+    write(".rachetari/autonomy/ledger.md", "# Autonomy");
+    write(".rachetari/tasks/T-0001/card.md", "# Card");
+    write(".rachetari/tasks/T-0002/proof/notes.md", "# Proof");
 
     const paths = (await listDocs(repo)).map((d) => d.path);
     expect(paths).toEqual([
-      ".rivetari/autonomy/ledger.md",
+      ".rachetari/autonomy/ledger.md",
       "AGENTS.md",
       "docs/architecture.md",
     ]);
   });
 
-  it("reads .rachetari/ beside .rivetari/, leaving out both task ledgers", async () => {
-    write(".rachetari/notes.md", "# Notes");
-    write(".rachetari/tasks/T-0003/card.md", "# Card");
-    write(".rivetari/autonomy/ledger.md", "# Autonomy");
-    write(".rivetari/tasks/T-0001/card.md", "# Card");
+  it("reads .operatari/ beside .rachetari/, leaving out both task ledgers", async () => {
+    write(".operatari/notes.md", "# Notes");
+    write(".operatari/tasks/T-0003/card.md", "# Card");
+    write(".rachetari/autonomy/ledger.md", "# Autonomy");
+    write(".rachetari/tasks/T-0001/card.md", "# Card");
 
     const paths = (await listDocs(repo)).map((d) => d.path);
     expect(paths).toEqual([
-      ".rachetari/notes.md",
-      ".rivetari/autonomy/ledger.md",
+      ".operatari/notes.md",
+      ".rachetari/autonomy/ledger.md",
     ]);
   });
 });

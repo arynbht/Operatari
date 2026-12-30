@@ -36,18 +36,18 @@ function machine(...cmds: string[]) {
 describe("isRunCommand", () => {
   it("knows a run by its command, however it was started", () => {
     for (const cmd of [
-      "node /usr/local/bin/rachetari run --go",
+      "node /usr/local/bin/operatari run --go",
       '"C:\\Program Files\\nodejs\\node.exe" "C:\\r\\packages\\cli\\dist\\bin.js" run C:\\app --resume --go',
       'node /r/packages/cli/dist/bin.js fast "tidy the footer" --go',
     ])
       expect(isRunCommand(cmd), cmd).toBe(true);
     for (const cmd of [
-      "node /usr/local/bin/rachetari run",
+      "node /usr/local/bin/operatari run",
       "node /r/packages/cli/dist/bin.js run /app --json",
       "node /r/packages/cli/dist/bin.js status --watch",
-      "node /usr/bin/claude -p Then carry on with rachetari run --go",
-      "bash -c node /usr/bin/rachetari run --go",
-      "code /w/notes about rachetari run --go",
+      "node /usr/bin/claude -p Then carry on with operatari run --go",
+      "bash -c node /usr/bin/operatari run --go",
+      "code /w/notes about operatari run --go",
     ])
       expect(isRunCommand(cmd), cmd).toBe(false);
   });
@@ -68,7 +68,7 @@ describe("whether a run is alive", () => {
 
   it("never calls a run gone when it can't tell", async () => {
     expect(await machine().runs.alive("/app", null)).toBe(true);
-    const other = machine("node /usr/bin/rachetari run --go");
+    const other = machine("node /usr/bin/operatari run --go");
     expect(await other.runs.alive("/app", at(NOW - 5 * MIN))).toBe(true);
   });
 

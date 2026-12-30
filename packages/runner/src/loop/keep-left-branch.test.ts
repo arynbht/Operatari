@@ -25,9 +25,9 @@ const git = (cwd: string, ...args: string[]) =>
   execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
 
 function cardWorktree() {
-  // The real path, as `rachetari` hands it over: a CI Windows tmpdir is a short name.
+  // The real path, as `operatari` hands it over: a CI Windows tmpdir is a short name.
   const root = mkdtempSync(
-    join(realpathSync.native(tmpdir()), "rachetari-keep-"),
+    join(realpathSync.native(tmpdir()), "operatari-keep-"),
   );
   roots.push(root);
   const repo = join(root, "app");
@@ -48,7 +48,7 @@ function cardWorktree() {
     );
   return { repo, wt, keep };
 }
-const TAG = "rachetari/held/T-1/r1";
+const TAG = "operatari/held/T-1/r1";
 
 describe("keepLeftBranch", { timeout: 60_000 }, () => {
   it("keeps edited and new files under the tag, past a commit hook that refuses them", async () => {

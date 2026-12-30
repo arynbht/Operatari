@@ -1,7 +1,7 @@
 // Judge tier 2, packing: the change as the reviewer sees it (diff, contract
 // files, cited files), with sensitive, generated and secret-shaped files left
 // out.
-import { isSensitivePath, looksLikeSecret } from "@arynbht/rachetari-engine";
+import { isSensitivePath, looksLikeSecret } from "@arynbht/operatari-engine";
 import picomatch from "picomatch";
 import { type SimpleGit, simpleGit } from "simple-git";
 

@@ -4,28 +4,30 @@ import { parseRepoSlug } from "./slug.js";
 
 describe("parseRepoSlug", () => {
   it("parses HTTPS remotes", () => {
-    expect(parseRepoSlug("https://github.com/arynbht/rivetari.git")).toEqual({
+    expect(parseRepoSlug("https://github.com/arynbht/rachetari.git")).toEqual({
       owner: "arynbht",
-      repo: "rivetari",
+      repo: "rachetari",
     });
-    expect(parseRepoSlug("https://github.com/arynbht/rivetari")).toEqual({
+    expect(parseRepoSlug("https://github.com/arynbht/rachetari")).toEqual({
       owner: "arynbht",
-      repo: "rivetari",
+      repo: "rachetari",
     });
   });
 
   it("parses SSH remotes", () => {
-    expect(parseRepoSlug("git@github.com:arynbht/rivetari.git")).toEqual({
+    expect(parseRepoSlug("git@github.com:arynbht/rachetari.git")).toEqual({
       owner: "arynbht",
-      repo: "rivetari",
+      repo: "rachetari",
     });
   });
 
   it("parses ssh:// remotes", () => {
-    expect(parseRepoSlug("ssh://git@github.com/arynbht/rivetari.git")).toEqual({
-      owner: "arynbht",
-      repo: "rivetari",
-    });
+    expect(parseRepoSlug("ssh://git@github.com/arynbht/rachetari.git")).toEqual(
+      {
+        owner: "arynbht",
+        repo: "rachetari",
+      },
+    );
   });
 
   it("returns null for non-GitHub or empty URLs", () => {
@@ -43,7 +45,7 @@ describe("parseRepoSlug", () => {
 
   it("returns null for a non-bare URL with extra path segments", () => {
     expect(
-      parseRepoSlug("https://github.com/arynbht/rivetari/tree/main"),
+      parseRepoSlug("https://github.com/arynbht/rachetari/tree/main"),
     ).toBeNull();
   });
 });

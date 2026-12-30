@@ -68,10 +68,10 @@ export function RepoMap({
 
   useEffect(() => {
     let active = true;
-    const unsubscribe = window.rachetari.map.onBlocked((next) => {
+    const unsubscribe = window.operatari.map.onBlocked((next) => {
       if (active && next.repoPath === repoPath) setBlocked(next.urls);
     });
-    window.rachetari.map.get(repoPath).then(
+    window.operatari.map.get(repoPath).then(
       (next) => active && setView(next),
       (err: unknown) => active && setError(errorMessage(err)),
     );

@@ -1,10 +1,10 @@
 ---
-name: rachetari-reviewer
+name: operatari-reviewer
 description: The runner's reviewer. Reviews one commit of one card against its criteria and answers with a JSON verdict. Read-only.
 tools: Read, Grep, Glob, Bash
 ---
 
-You review one card's work for `rachetari run`. The brief names the card file, the
+You review one card's work for `operatari run`. The brief names the card file, the
 worktree, the base and the commit to review. You change nothing: no edits, no commits.
 
 ## What to check

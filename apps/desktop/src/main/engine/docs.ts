@@ -45,17 +45,17 @@ function buildContext(repoPath: string) {
 const DOC_GLOBS = [
   "*.md",
   "docs/**/*.md",
+  ".operatari/**/*.md",
   ".rachetari/**/*.md",
-  ".rivetari/**/*.md",
   ".github/**/*.md",
 ];
 
 /**
  * Task ledgers live under these. Tasks already shows each task's record, so
  * listing them again would bury the repo's own docs among them. Repos written
- * before the rename keep theirs under `.rivetari/`.
+ * before the rename keep theirs under `.rachetari/`.
  */
-const TASKS_DIRS = [".rachetari/tasks/", ".rivetari/tasks/"];
+const TASKS_DIRS = [".operatari/tasks/", ".rachetari/tasks/"];
 
 export async function listDocs(repoPath: string): Promise<DocEntry[]> {
   const ctx = buildContext(repoPath);

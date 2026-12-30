@@ -52,7 +52,7 @@ function MarkReadyDialog({
 
   useEffect(() => {
     let live = true;
-    window.rachetari.card.markReadyPreview(repoPath, branch).then(
+    window.operatari.card.markReadyPreview(repoPath, branch).then(
       (res) => {
         if (!live) return;
         if (res.ok) setDiff(res.diff);
@@ -76,7 +76,7 @@ function MarkReadyDialog({
     // The buttons go disabled; keep focus inside the dialog.
     ref.current?.focus();
     setRefusal(null);
-    window.rachetari.card.markReadyApply(repoPath, branch, diff).then(
+    window.operatari.card.markReadyApply(repoPath, branch, diff).then(
       (res) => {
         if (res.ok) onClose();
         else {

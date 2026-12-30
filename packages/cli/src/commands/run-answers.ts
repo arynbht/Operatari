@@ -7,7 +7,7 @@ import {
   retryOnResume,
   type RunState,
   type StateStore,
-} from "@arynbht/rachetari-runner";
+} from "@arynbht/operatari-runner";
 
 export interface SavedRun extends Pick<AnsweredRun, "answered" | "waiting"> {
   state: RunState | undefined;
@@ -15,13 +15,13 @@ export interface SavedRun extends Pick<AnsweredRun, "answered" | "waiting"> {
   again: string[];
 }
 
-/** `.rachetari/run.json`; for a resume, with the answers in `questions.md` applied. */
+/** `.operatari/run.json`; for a resume, with the answers in `questions.md` applied. */
 export async function readSavedRun(
   store: StateStore,
   repo: string,
   resuming: boolean,
 ): Promise<SavedRun> {
-  const read = (name: string) => store.readText(join(repo, ".rachetari", name));
+  const read = (name: string) => store.readText(join(repo, ".operatari", name));
   const state = parseRunState(await read("run.json"));
   if (!state || !resuming)
     return { state, answered: [], waiting: [], again: [] };
@@ -29,7 +29,7 @@ export async function readSavedRun(
   return { ...applyAnswers(retried, await read("questions.md")), again };
 }
 
-const WHERE = 'write it after "Answer:" in .rachetari/questions.md';
+const WHERE = 'write it after "Answer:" in .operatari/questions.md';
 
 /** The cards left out, by reason: each one named, or how many when there are over three. */
 export function skippedLines(

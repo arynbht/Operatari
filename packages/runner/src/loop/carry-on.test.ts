@@ -115,7 +115,7 @@ describe("cards failing one after another", () => {
     expect(first.state.stopDetail).toContain("3 cards in a row failed");
     expect(w.order()).toEqual(["c0", "c1", "c2", "c3"]);
 
-    const saved = parseRunState(w.files.get("/r/app/.rachetari/run.json")!)!;
+    const saved = parseRunState(w.files.get("/r/app/.operatari/run.json")!)!;
     const rest = await w.clock.run(resume(w.deps, input([]), saved));
     expect(rest.stopReason).toBe("complete");
     expect(ends(rest).slice(4)).toEqual(ids(5).map(() => "merged"));

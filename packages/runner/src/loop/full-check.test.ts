@@ -43,7 +43,7 @@ async function run(
     ),
   );
   const told = w.events.filter((e) => e.type === "full-check");
-  const report = w.files.get("/r/app/.rachetari/run-report.md") ?? "";
+  const report = w.files.get("/r/app/.operatari/run-report.md") ?? "";
   return { ...w, sum, told, report, checks: () => nth, specs: p.specs };
 }
 

@@ -1,12 +1,12 @@
 import { join } from "node:path";
 
-import { parseCard, validateCard } from "@arynbht/rachetari-card";
+import { parseCard, validateCard } from "@arynbht/operatari-card";
 import {
   type GitRunner,
   type LoopCard,
   mergedOnBase,
   waitsOnOrigin,
-} from "@arynbht/rachetari-runner";
+} from "@arynbht/operatari-runner";
 
 import { Refusal } from "./refusal.js";
 

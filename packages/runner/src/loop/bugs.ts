@@ -11,7 +11,7 @@ BACKLOG.md, and takes what you decided off this list.
 `;
 
 /**
- * Keeps `.rachetari/bugs.md`, on this machine only. It is only ever added to, so it
+ * Keeps `.operatari/bugs.md`, on this machine only. It is only ever added to, so it
  * outlives the run and can't undo what the owner is writing in it; what is on the list
  * already is not added again.
  */

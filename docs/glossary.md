@@ -13,7 +13,7 @@ word that isn't here, add it. When two words name one thing, pick one and note t
 - **Files in scope**: the only files a card may edit. Anything else is a stop-and-ask.
 - **Gate**: a card's risk tier, `low` or `needs-you`. `needs-you` always ends in a PR for
   the owner; a file in a risk path makes a card `needs-you`.
-- **Risk paths**: globs in `rachetari.json` (auth, dependencies, migrations and so on)
+- **Risk paths**: globs in `operatari.json` (auth, dependencies, migrations and so on)
   whose files need the owner.
 - **Parked line**: one line noting something outside the card, under "Parked" in the
   card. The merger appends it to `BACKLOG.md`. Never fixed by the card that saw it.
@@ -27,10 +27,10 @@ word that isn't here, add it. When two words name one thing, pick one and note t
 
 ## Running cards
 
-- **Runner**: `rachetari run`, which builds approved cards with `claude -p` agents and no
+- **Runner**: `operatari run`, which builds approved cards with `claude -p` agents and no
   one watching (`packages/runner`).
-- **Run**: one `rachetari run`. Its state is `.rachetari/run.json`, never committed.
-- **Builder**: the agent that writes a card's code (`.claude/agents/rachetari-builder.md`
+- **Run**: one `operatari run`. Its state is `.operatari/run.json`, never committed.
+- **Builder**: the agent that writes a card's code (`.claude/agents/operatari-builder.md`
   for the runner; this repo's manual line has its own `builder.md`).
 - **Reviewer** (also called **the judge**): a fresh agent that reviews one commit of a
   card and answers with a JSON verdict bound to that commit.
@@ -47,22 +47,22 @@ word that isn't here, add it. When two words name one thing, pick one and note t
   `low` cards) or `pr`.
 - **Lane**: one card in build at a time. Lanes run side by side, at most 3, fewer when
   free memory is low. **Width** is the number of lanes.
-- **Slots**: how many agents this machine can run at once, from `~/.rachetari/machine.json`.
+- **Slots**: how many agents this machine can run at once, from `~/.operatari/machine.json`.
 - **Review budget**: the lines and cards the owner will review per run, from
-  `rachetari.json`.
+  `operatari.json`.
 
 ## Branches
 
 - **Integration branch**: `develop` (or its like) when a repo has one, else the default
   branch. Cards branch from it and PR into it. Sessions never push to it.
 - **Worktree**: a card's own checkout at `<repo>.wt/<card-id>`, a sibling of the repo.
-- **Held tag**: `rachetari/held/<card>/<run>`, keeping a held card's leftover branch
+- **Held tag**: `operatari/held/<card>/<run>`, keeping a held card's leftover branch
   before the next run discards it.
 
 ## The repo and the kit
 
 - **Kit**: `kit/`, what `/setup` installs into a project: commands, templates, role
-  files, `rachetari.json`, CI templates.
+  files, `operatari.json`, CI templates.
 - **Commands**: `/card`, `/park`, `/done`, `/handoff`, `/pickup`, `/no-comments`, `/plan`.
   This repo runs byte-for-byte copies of the kit's (`kit/repo-sync.test.ts`).
 - **Area skills**: plain folders under `skills/` a card names under "Skills"; at most
@@ -77,9 +77,11 @@ word that isn't here, add it. When two words name one thing, pick one and note t
 
 ## History
 
-- **Rivetari**: this repo's former name, parked at `32f4b88`. Renamed everywhere on
-  2026-12-21 (D-22). The code still reads its old marker, `.rivetari/` state and
-  `RIVETARI_CALL_TIMEOUT_MINUTES`, and never writes them.
+- **Rachetari**: this repo's name until 2026-12-30 (D-31). The code still reads
+  `rachetari.json`, `.rachetari/` and its other old names, and never writes them. Dated
+  records (`cards/done/`, `docs/archive/`, reviews, decisions) keep the name they were
+  written with.
+- **Rivetari**: the name before that (D-22), parked at `32f4b88`. No longer read.
 - **WorkStep**, **BreathBand**: the pilot projects the runner and the manual line were
   tried on (`docs/workstep-trial-findings.md`, `docs/pilots-postmortem.md`).
 - **Dinner test**: the acceptance test for the runner. Start a day's cards, leave for 90

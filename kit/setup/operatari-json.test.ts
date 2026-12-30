@@ -18,10 +18,10 @@ import {
   GENERATIONS,
   KIT_VERSION,
   currentDefaults,
-} from "./rachetari-defaults.mjs";
-import { checkConfig, mergeConfig, run } from "./rachetari-json.mjs";
+} from "./operatari-defaults.mjs";
+import { checkConfig, mergeConfig, run } from "./operatari-json.mjs";
 
-const script = fileURLToPath(new URL("./rachetari-json.mjs", import.meta.url));
+const script = fileURLToPath(new URL("./operatari-json.mjs", import.meta.url));
 const read = (path: string): string =>
   readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -30,17 +30,17 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 const repo = (config?: unknown): string => {
-  const dir = mkdtempSync(join(tmpdir(), "rachetari-json-"));
+  const dir = mkdtempSync(join(tmpdir(), "operatari-json-"));
   dirs.push(dir);
   if (config !== undefined)
     writeFileSync(
-      join(dir, "rachetari.json"),
+      join(dir, "operatari.json"),
       typeof config === "string" ? config : JSON.stringify(config, null, 2),
     );
   return dir;
 };
 const fileOf = (dir: string) =>
-  JSON.parse(readFileSync(join(dir, "rachetari.json"), "utf8"));
+  JSON.parse(readFileSync(join(dir, "operatari.json"), "utf8"));
 
 /** Every path a re-run compares as one value, as section 3's doc must name it. */
 const unitPaths = (obj: Record<string, unknown>, prefix = ""): string[] =>
@@ -53,7 +53,7 @@ const unitPaths = (obj: Record<string, unknown>, prefix = ""): string[] =>
       : [path];
   });
 
-describe("a missing rachetari.json", () => {
+describe("a missing operatari.json", () => {
   it("gets the current defaults, markers first, roles from the default budget", () => {
     const dir = repo();
     const result = run(dir);
@@ -73,9 +73,9 @@ describe("a missing rachetari.json", () => {
   it("is left byte for byte on a second run", () => {
     const dir = repo();
     run(dir);
-    const first = readFileSync(join(dir, "rachetari.json"), "utf8");
+    const first = readFileSync(join(dir, "operatari.json"), "utf8");
     expect(run(dir).lines[0]).toMatch(/unchanged/);
-    expect(readFileSync(join(dir, "rachetari.json"), "utf8")).toBe(first);
+    expect(readFileSync(join(dir, "operatari.json"), "utf8")).toBe(first);
   });
 });
 
@@ -140,7 +140,7 @@ describe("a re-run", () => {
     for (const content of ["{ not json", "[1, 2]", JSON.stringify({ version: FORMAT_VERSION + 1 })]) {
       const dir = repo(content);
       expect(run(dir).status).toBe("error");
-      expect(readFileSync(join(dir, "rachetari.json"), "utf8")).toBe(content);
+      expect(readFileSync(join(dir, "operatari.json"), "utf8")).toBe(content);
     }
   });
 });
@@ -248,16 +248,16 @@ describe("the CLI", () => {
     });
     expect(cli.status).toBe(0);
     expect(cli.stdout).toMatch(/would be written/);
-    expect(existsSync(join(dir, "rachetari.json"))).toBe(false);
+    expect(existsSync(join(dir, "operatari.json"))).toBe(false);
   });
 });
 
 describe("the docs", () => {
   it("name every key /setup writes, and /setup runs the script", () => {
-    const doc = read("./rachetari-json.md");
+    const doc = read("./operatari-json.md");
     for (const path of ["version", "kit", ...unitPaths(currentDefaults())])
       expect(doc, path).toContain(`\`${path}\``);
-    expect(read("./SKILL.md")).toContain("${CLAUDE_SKILL_DIR}/rachetari-json.mjs");
+    expect(read("./SKILL.md")).toContain("${CLAUDE_SKILL_DIR}/operatari-json.mjs");
   });
 });
 
@@ -288,7 +288,7 @@ describe("options (3.12)", () => {
     const dir = repo();
     const result = run(dir, { options: { budget: "lines=0,minutes=x,days=2" } });
     expect(result.status).toBe("error");
-    expect(existsSync(join(dir, "rachetari.json"))).toBe(false);
+    expect(existsSync(join(dir, "operatari.json"))).toBe(false);
   });
 
   it("the CLI takes repeated options", () => {
@@ -325,6 +325,36 @@ describe("agentPermissions and commands (3.12)", () => {
     expect(withLint(["pnpm", "lint"])).toEqual([]);
     expect(withLint("x")).toHaveLength(1);
     expect(withLint([1])).toHaveLength(1);
+  });
+});
+
+describe("a repo set up as Rachetari", () => {
+  const old = () => {
+    const dir = repo();
+    const third = GENERATIONS.at(-2);
+    writeFileSync(
+      join(dir, "rachetari.json"),
+      JSON.stringify({ version: 1, kit: "0.3.0", ...third?.values, notes: ["mine"] }, null, 2),
+    );
+    return dir;
+  };
+
+  it("renames the settings file and keeps the owner's values", () => {
+    const dir = old();
+    const { lines } = run(dir);
+    expect(lines[0]).toContain("rachetari.json was renamed operatari.json");
+    expect(existsSync(join(dir, "rachetari.json"))).toBe(false);
+    const now = JSON.parse(readFileSync(join(dir, "operatari.json"), "utf8"));
+    expect(now.notes).toEqual(["mine"]);
+    expect(now.riskPaths.ciAgentConfig).toContain("operatari.json");
+    expect(now.riskPaths.ciAgentConfig).not.toContain("rachetari.json");
+  });
+
+  it("changes nothing on a dry run", () => {
+    const dir = old();
+    expect(run(dir, { dryRun: true }).lines[0]).toContain("would be renamed");
+    expect(existsSync(join(dir, "rachetari.json"))).toBe(true);
+    expect(existsSync(join(dir, "operatari.json"))).toBe(false);
   });
 });
 

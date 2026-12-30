@@ -289,7 +289,7 @@ export function Home({
     setLoading(true);
     setError(null);
     try {
-      setView(await window.rachetari.home.get());
+      setView(await window.operatari.home.get());
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -303,7 +303,7 @@ export function Home({
 
   // Each repo follows its watcher between reads.
   useEffect(() => {
-    return window.rachetari.now.onUpdate((state) =>
+    return window.operatari.now.onUpdate((state) =>
       setView((prev) =>
         prev
           ? {

@@ -13,15 +13,15 @@ import { fakeDeps } from "./fakes.js";
 import { runPreflight } from "./run.js";
 
 const REPO = "E:/Projects/app";
-const RJ = `${REPO}/rachetari.json`;
-const MJ = "C:/Users/me/.rachetari/machine.json";
+const RJ = `${REPO}/operatari.json`;
+const MJ = "C:/Users/me/.operatari/machine.json";
 const machine = {
   version: 1,
   slots: 3,
   limitPercent: 80,
   agent: { cpuPercent: 13, ramGb: 3 },
 };
-const rachetari = {
+const operatari = {
   version: 1,
   reviewBudget: { linesPerRun: 1500, cardsPerRun: 5, minutesPerDay: 45 },
   riskPaths: { auth: ["**/auth/**"], deps: ["**/package.json"], none: [] },
@@ -101,7 +101,7 @@ const goodCard = template.replace("status: draft", "status: ready");
 
 const files = {
   [`${REPO}/x`]: "",
-  [RJ]: JSON.stringify(rachetari),
+  [RJ]: JSON.stringify(operatari),
   [MJ]: JSON.stringify(machine),
 };
 
@@ -154,10 +154,10 @@ describe("checkSlots", () => {
       "pass",
     );
   });
-  it("finds machine.json under RACHETARI_HOME", async () => {
+  it("finds machine.json under OPERATARI_HOME", async () => {
     const deps = fakeDeps({
       files: { "D:/rh/machine.json": JSON.stringify(machine) },
-      env: { RACHETARI_HOME: "D:/rh" },
+      env: { OPERATARI_HOME: "D:/rh" },
     });
     expect((await checkSlots(deps, usage)).status).toBe("pass");
   });
@@ -254,7 +254,7 @@ describe("checkReviewBudget", () => {
       ).reason,
     ).toContain("line");
   });
-  it("fails when rachetari.json is missing", async () => {
+  it("fails when operatari.json is missing", async () => {
     expect((await checkReviewBudget(fakeDeps(), RJ, usage)).status).toBe(
       "fail",
     );
@@ -300,10 +300,10 @@ describe("checkCard", () => {
           files: {
             ...files,
             [RJ]: JSON.stringify({
-              ...rachetari,
+              ...operatari,
               riskPaths: {
                 auth: ["**/auth/**"],
-                ciAgentConfig: [".github/**", ".claude/**", "rachetari.json"],
+                ciAgentConfig: [".github/**", ".claude/**", "operatari.json"],
               },
             }),
           },
@@ -313,7 +313,7 @@ describe("checkCard", () => {
       );
     for (const file of ["src/auth/login.ts", ".github/workflows/ci.yml"])
       expect((await check(file)).status).toBe("pass");
-    for (const file of [".claude/agents/reviewer.md", "rachetari.json"]) {
+    for (const file of [".claude/agents/reviewer.md", "operatari.json"]) {
       const r = await check(file);
       expect(r.status).toBe("fail");
       expect(r.reason).toContain(`"${file}" steers the agents`);
@@ -332,7 +332,7 @@ describe("checkCard", () => {
       files: {
         ...files,
         [RJ]: JSON.stringify({
-          ...rachetari,
+          ...operatari,
           riskPaths: { m: [".claude/**"] },
         }),
       },
@@ -344,7 +344,7 @@ describe("checkCard", () => {
 describe("runPreflight", () => {
   const input = {
     repoPath: REPO,
-    rachetariJsonPath: RJ,
+    operatariJsonPath: RJ,
     cardText: goodCard,
     usage,
     machineJsonPath: MJ,

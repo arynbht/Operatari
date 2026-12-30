@@ -36,7 +36,7 @@ describe("registeredRepo", () => {
     ).toThrow(/isn't one of the registered repos/);
     // Nor is a folder inside one.
     expect(() =>
-      registeredRepo("/home/ann/beta/.rivetari", repos, "linux"),
+      registeredRepo("/home/ann/beta/.rachetari", repos, "linux"),
     ).toThrow(/isn't one of the registered repos/);
   });
 

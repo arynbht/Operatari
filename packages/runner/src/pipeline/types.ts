@@ -191,7 +191,11 @@ export type Outcome =
   | { kind: "held"; reason: HeldReason; detail: string }
   | { kind: "stopped"; reason: "usage-limit" | "timeout"; detail: string };
 
-export type FixRoundKind = "check" | "review";
+/**
+ * `scope`: the diff left the card's files and the builder takes that back. `integration`:
+ * the checks failed once the newest base was merged in.
+ */
+export type FixRoundKind = "check" | "review" | "scope" | "integration";
 
 export interface CardRunResult {
   cardId: string;

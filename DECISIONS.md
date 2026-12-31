@@ -441,3 +441,24 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
 - **Dropped:** reading the names from before Rachetari (D-22).
 - **Left alone:** dated records keep the name they were written with.
 - **Reverse:** revert the pull request; `.operatari/` has to be renamed back by hand.
+
+## D-32 · owner, 2026-12-31 · What the first two full app runs change
+
+- **Question:** "noting the bottlenecks Operatari faced, start improving the system. We have
+  2 different instances of cards on 2 different projects at 2 different stages. This should
+  be a starting point to improving the self running agent loops".
+- **Measured:** two runs of 17 cards each, about $40 each. In one, 65% of the cards finished
+  with nobody stepping in; in the other's last run, 80%. Twelve holds had a cause of their
+  own: nine were about "Files in scope" (four as a builder's question, five as a diff that
+  left them), two were checks that failed only once newer work was merged in, and one was
+  a review that blocked three times. About ten more cards were held only because they
+  waited for one of those.
+- **Chose:** a diff that left the card's files gets one fix round to take that back, and
+  checks that fail after the merge get one fix round and a fresh review. The builder still
+  may not change a file the card doesn't name, and anything on the stop-and-ask list still
+  holds at once.
+- **Not changed:** letting a card touch a few harmless extra files. It would loosen the
+  owner's own rule, so it waits for their yes and for what the next runs show.
+- **Left out:** installing packages when a merge changed the lockfile, and how long the
+  checks take, which the events don't record.
+- **Reverse:** drop `strayed` and `fixableAfterMerge` from `pipeline/diff-hold.ts`.

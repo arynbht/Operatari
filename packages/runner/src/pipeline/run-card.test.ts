@@ -220,15 +220,37 @@ describe("runCard", () => {
     expect(s.calls.some((c) => c.args[0] === "push")).toBe(false);
   });
 
-  it("holds when the checks fail after integration", async () => {
-    const r = await scenario({
+  it("checks that fail once the base is merged in get one fix round and a fresh review", async () => {
+    const s = scenario({
       git: gitRules("M\tsrc/a.ts", baseMoved()),
       checkFails: [4],
-    }).run();
+    });
+    const r = await s.run();
+    expect(r.outcome.kind).toBe("merged");
+    expect(r.fixRoundKinds).toEqual(["integration"]);
+    expect(r.agents.map((a) => a.role)).toEqual([
+      "builder",
+      "reviewer",
+      "builder",
+      "reviewer",
+    ]);
+    const fix = s.specs.filter((x) => x.bin === "claude")[2]?.input;
+    expect(fix).toContain("Fix round (integration)");
+    expect(fix).toContain("FAIL check 4");
+  });
+
+  it("holds when the checks still fail after the integration fix round", async () => {
+    const s = scenario({
+      git: gitRules("M\tsrc/a.ts", baseMoved()),
+      checkFails: [4, 7],
+    });
+    const r = await s.run();
     expect(r.outcome).toMatchObject({
       kind: "held",
-      reason: "integration-checks-failed",
+      reason: "checks-failed-twice",
     });
+    expect(r.fixRoundKinds).toEqual(["integration"]);
+    expect(sub(s.calls, "push")).toHaveLength(0);
   });
 
   it("needs-you card: pushes the card branch and opens a PR, never merges", async () => {
@@ -384,7 +406,7 @@ describe("runCard outcome classes (dinner test)", () => {
     expect(r.fixRoundKinds).toEqual(["check", "review"]);
   });
 
-  it("a file outside Files in scope holds at once, naming the path, with no fix round", async () => {
+  it("a file outside Files in scope holds, naming the path, when its one fix round leaves it there", async () => {
     const s = scenario({ git: gitRules("M\tsrc/a.ts\nM\tdocs/other.md") });
     const r = await s.run();
     expect(r.outcome).toEqual({
@@ -392,6 +414,31 @@ describe("runCard outcome classes (dinner test)", () => {
       reason: "out-of-scope",
       detail: "outside Files in scope: docs/other.md",
     });
+    expect(r.fixRoundKinds).toEqual(["scope"]);
+    expect(r.agents.map((a) => a.role)).toEqual(["builder", "builder"]);
+  });
+
+  it("a builder that takes the file back out goes on to review", async () => {
+    let looks = 0;
+    const strays: Rule = [
+      (a) => a[0] === "diff" && a[1] === "--name-status",
+      () =>
+        ok((looks += 1) === 1 ? "M\tsrc/a.ts\nM\tdocs/o.md" : "M\tsrc/a.ts"),
+    ];
+    const s = scenario({ git: [strays, ...gitRules()] });
+    const r = await s.run();
+    expect(r.outcome.kind).toBe("merged");
+    expect(r.fixRoundKinds).toEqual(["scope"]);
+    const fix = s.specs.filter((x) => x.bin === "claude")[1]?.input;
+    expect(fix).toContain("Files in scope: docs/o.md.");
+  });
+
+  it("a file only the owner may change holds at once, also when another strayed", async () => {
+    const s = scenario({
+      git: gitRules("M\tpackage.json\nM\tdocs/other.md"),
+    });
+    const r = await s.run();
+    expect(r.outcome).toMatchObject({ kind: "held", reason: "stop-and-ask" });
     expect(r.agents).toHaveLength(1);
   });
 

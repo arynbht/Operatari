@@ -133,7 +133,8 @@ get a review packet per card and a digest.
 2. The runner, not the agent, runs the checks and compares the diff against "Files in
    scope" and the risk paths.
 3. On failure, one fix round by a fresh builder with the failure output. A second
-   failure holds the card.
+   failure holds the card. A diff that left "Files in scope" gets one round of its own to
+   take that back, unless it also touches something only I decide (D-32).
 4. A fresh reviewer that didn't see the build judges the diff against the card. Its
    verdict covers one commit. A blocking finding needs a failing test or command. It gets
    one fix round by a fresh builder and a fresh re-review; a second block holds the card.
@@ -143,7 +144,8 @@ get a review packet per card and a digest.
    every runnable card is built and pre-checked, then all are reviewed in one batch.
    For a screen with a drawing you picked, the reviewer also gets pictures of it and what an
    agent that saw only the pictures and the drawing found different.
-5. `develop` is merged into the card and the checks run again. Then a `needs-you` card
+5. `develop` is merged into the card and the checks run again. When they fail there, one fix
+   round and a fresh review, then it is tried again (D-32). Then a `needs-you` card
    waits as a PR for me, and a `low` card does too when `operatari.json` says
    `"deliver": "pr"`; with `"deliver": "merge"` a `low` card merges into `develop`.
 6. When only part of a card needs me, the rest merges and the held part becomes a

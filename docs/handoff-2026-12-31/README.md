@@ -20,6 +20,9 @@ before working on the workout app, the portfolio, or InvoiceOS's old history.
 
 No code is half-written. Everything finished is pushed.
 
+Trackitari and Vocatari each carry their own fuller handoff: branch `handoff/2026-12-31` in their
+repos, `docs/handoff-2026-12-31.md`.
+
 ## Start here
 
 1. **Get the owner's answer on the three Trackitari drawings.** They were asked: "Do you
@@ -244,7 +247,7 @@ that name and refuses the new one in such a session.
   is for REAL USE. It needs to be trustworthy and professional, but not generic with markers
   that give away AI generation." Never only a recolor. Show drawings before building. Weigh
   "layout efficiency, design, and what would make it the most worthwhile for the user".
-  Trackitari's approved look is the blue one. No clay in either app, and neither is attached to
+  The blue look is Vocatari's, and the owner likes Trackitari's as it is. No clay in either app, and neither is attached to
   the portfolio.
 - **Private things stay private.** Nothing about the workout app's cards, runs or the owner's
   PC goes in this repo. The spec the owner supplied for Trackitari holds a client's details:

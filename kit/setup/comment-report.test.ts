@@ -46,7 +46,7 @@ describe("the comment report's rule", () => {
       `--- a/${path}`,
       `+++ b/${path}`,
       "@@ -136,3 +136,3 @@ async function keepBackup(",
-      "- * Write a file Rivetari owns (`rivetari.yml`): a missing one is written, and",
+      "- * Write a file Rachetari owns (`rachetari.yml`): a missing one is written, and",
       "- * with --force a different one is replaced, the old one kept as a backup.",
       "- * Returns a note when it replaced one.",
       "+ * Write a generated file under --force: a missing one is written, and a",

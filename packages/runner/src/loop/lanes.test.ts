@@ -24,7 +24,7 @@ const held = (reason: string): Outcome => ({
 });
 const go = (w: ReturnType<typeof laneWorld>, i: LoopInput) =>
   w.clock.run(runLoop(w.deps, i));
-const RUN_JSON = "/r/app/.rachetari/run.json";
+const RUN_JSON = "/r/app/.operatari/run.json";
 
 describe("scopesOverlap", () => {
   it.each([

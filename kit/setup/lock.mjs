@@ -1,11 +1,12 @@
 // One lock file per machine for heavy commands: test runs, builds, a baseline's
 // workload. Only one runs at a time across every session, worktree and builder
-// (.claude/rules/test-runs.md). The lock is `~/.rachetari/heavy.lock`, created
+// (.claude/rules/test-runs.md). The lock is `~/.operatari/heavy.lock`, created
 // exclusively; one whose process is gone is stale and taken over. Two processes
 // taking over the same stale lock in the same instant can both win: the lock
 // keeps heavy work apart, it is not a mutex for data.
 import { spawn } from "node:child_process";
 import {
+  existsSync,
   closeSync,
   mkdirSync,
   openSync,
@@ -19,14 +20,19 @@ import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 /** Set in the environment of a command run under the lock, so a nested heavy run doesn't wait on its parent. */
-export const HELD_ENV = "RACHETARI_HEAVY_LOCK";
+export const HELD_ENV = "OPERATARI_HEAVY_LOCK";
 
 // A lock file still empty after this long was left by a writer that died mid-write.
 const UNREADABLE_GRACE_MS = 10_000;
 
-export const rachetariHome = () =>
-  process.env.RACHETARI_HOME || join(homedir(), ".rachetari");
-export const lockPath = () => join(rachetariHome(), "heavy.lock");
+/** This machine's folder; the one from before the rename from Rachetari where only that exists. */
+export function operatariHome() {
+  const set = process.env.OPERATARI_HOME || process.env.RACHETARI_HOME;
+  if (set) return set;
+  const [now, old] = [".operatari", ".rachetari"].map((name) => join(homedir(), name));
+  return !existsSync(now) && existsSync(old) ? old : now;
+}
+export const lockPath = () => join(operatariHome(), "heavy.lock");
 
 export function isAlive(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return false;

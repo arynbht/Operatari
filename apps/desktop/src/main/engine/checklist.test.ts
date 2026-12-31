@@ -33,7 +33,7 @@ describe("the Checklist reader", { timeout: 30_000 }, () => {
   });
 
   it("says there's no backlog in a repo /setup hasn't run in", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "rachetari-no-backlog-"));
+    const dir = mkdtempSync(join(tmpdir(), "operatari-no-backlog-"));
     try {
       const git = (...args: string[]) =>
         execFileSync("git", args, {

@@ -1,5 +1,5 @@
 // Line endings for the files /setup writes (refit WP 3.12): use the repo's own
-// convention so git has no LF-to-CRLF warnings to print. Used by rachetari-json.mjs,
+// convention so git has no LF-to-CRLF warnings to print. Used by operatari-json.mjs,
 // ci-template.mjs, cd-template.mjs and install.mjs --apply.
 //
 // The convention, first match wins:

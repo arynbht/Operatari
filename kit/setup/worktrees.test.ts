@@ -84,17 +84,17 @@ describe("ignore entries", () => {
 });
 
 describe("runner state stays out of git (trial F7)", () => {
-  it("adds .rachetari/ to .gitignore once, keeping its lines", () => {
+  it("adds .operatari/ to .gitignore once, keeping its lines", () => {
     const dir = repo({ ".gitignore": "node_modules/" });
     expect(ignoreRunnerState(dir)).toBe(true);
-    expect(readFileSync(join(dir, ".gitignore"), "utf8")).toBe("node_modules/\n.rachetari/\n");
+    expect(readFileSync(join(dir, ".gitignore"), "utf8")).toBe("node_modules/\n.operatari/\n");
     expect(ignoreRunnerState(dir)).toBe(false);
   });
-  it("creates .gitignore when there is none, and accepts an existing /.rachetari line", () => {
+  it("creates .gitignore when there is none, and accepts an existing /.operatari line", () => {
     const dir = repo({});
     ignoreRunnerState(dir);
-    expect(readFileSync(join(dir, ".gitignore"), "utf8")).toBe(".rachetari/\n");
-    const other = repo({ ".gitignore": "/.rachetari\n" });
+    expect(readFileSync(join(dir, ".gitignore"), "utf8")).toBe(".operatari/\n");
+    const other = repo({ ".gitignore": "/.operatari\n" });
     expect(ignoreRunnerState(other)).toBe(false);
   });
   it("dry run writes nothing", () => {

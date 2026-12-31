@@ -21,15 +21,15 @@ const script = fileURLToPath(new URL("./heavy.mjs", import.meta.url));
 const node = JSON.stringify(process.execPath);
 
 let home: string;
-const saved = { home: process.env.RACHETARI_HOME, held: process.env[HELD_ENV] };
+const saved = { home: process.env.OPERATARI_HOME, held: process.env[HELD_ENV] };
 beforeEach(() => {
-  home = mkdtempSync(join(tmpdir(), "rachetari-home-"));
-  process.env.RACHETARI_HOME = home;
+  home = mkdtempSync(join(tmpdir(), "operatari-home-"));
+  process.env.OPERATARI_HOME = home;
   delete process.env[HELD_ENV];
 });
 afterEach(() => {
   for (const [name, value] of [
-    ["RACHETARI_HOME", saved.home],
+    ["OPERATARI_HOME", saved.home],
     [HELD_ENV, saved.held],
   ] as const) {
     if (value === undefined) delete process.env[name];
@@ -44,7 +44,7 @@ const writeLock = (holder: object) =>
   writeFileSync(lockPath(), JSON.stringify(holder));
 
 describe("the heavy lock", () => {
-  it("is one file in RACHETARI_HOME that one holder takes at a time", () => {
+  it("is one file in OPERATARI_HOME that one holder takes at a time", () => {
     const first = tryAcquire("pnpm test");
     expect(first.ok).toBe(true);
     expect(lockPath()).toBe(join(home, "heavy.lock"));
@@ -145,7 +145,7 @@ describe("heavy.mjs", () => {
 
   it("runs a command with the cap and exits with its code, or 3 when the lock is held", () => {
     writeFileSync(join(home, "machine.json"), JSON.stringify({ version: 1, vitest: { maxWorkers: 2 } }));
-    const env = { ...process.env, RACHETARI_HOME: home };
+    const env = { ...process.env, OPERATARI_HOME: home };
     const child = `process.exit(Number(process.env.VITEST_MAX_THREADS) + 10)`;
     const cli = spawnSync(process.execPath, [script, "--", process.execPath, "-e", child], { encoding: "utf8", env });
     expect(cli.status).toBe(12);

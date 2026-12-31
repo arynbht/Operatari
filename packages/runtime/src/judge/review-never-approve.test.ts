@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { AiClient } from "@arynbht/rachetari-engine";
+import type { AiClient } from "@arynbht/operatari-engine";
 import { simpleGit } from "simple-git";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -18,9 +18,9 @@ const github = vi.hoisted(() => ({
   created: [] as { event: string; body: string }[],
 }));
 
-vi.mock("@arynbht/rachetari-engine", async (importOriginal) => {
+vi.mock("@arynbht/operatari-engine", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("@arynbht/rachetari-engine")>();
+    await importOriginal<typeof import("@arynbht/operatari-engine")>();
   class FakeOctokit {
     rest = {
       pulls: {
@@ -59,7 +59,7 @@ afterEach(async () => {
 
 /** An origin with main and a PR head at refs/pull/1/head, and a clone of it. */
 async function pullRequest(): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "rachetari-never-approve-"));
+  const root = await mkdtemp(join(tmpdir(), "operatari-never-approve-"));
   made.push(root);
   const origin = join(root, "origin");
   await mkdir(origin);

@@ -47,7 +47,7 @@ describe("the steps", () => {
     installSteps(["pnpm"], shell).map((s: { command: string[] }) => s.command.join(" "));
 
   it("leaves the desktop app out unless asked", () => {
-    expect(commands(false)[0]).toContain("--filter @arynbht/rachetari...");
+    expect(commands(false)[0]).toContain("--filter @arynbht/operatari...");
     expect(commands(false).join("\n")).not.toMatch(/desktop|electron/);
     expect(commands(true)[0]).not.toContain("--filter");
     expect(commands(true).join("\n")).toContain("install-electron");

@@ -1,4 +1,4 @@
-import { parseCard } from "@arynbht/rachetari-card";
+import { parseCard } from "@arynbht/operatari-card";
 
 import { SKILL_DIRS, skillNames } from "../preflight/checks.js";
 import { stripFrontmatter } from "./agent.js";

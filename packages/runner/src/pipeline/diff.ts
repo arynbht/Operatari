@@ -1,6 +1,6 @@
 import picomatch from "picomatch";
 
-import type { RachetariJson } from "../preflight/types.js";
+import type { OperatariJson } from "../preflight/types.js";
 import { steersAgents } from "../preflight/steers.js";
 import { secretIn } from "./floor.js";
 import type { DiffFinding } from "./types.js";
@@ -195,7 +195,7 @@ export const forOwnerLines = (found: DiffFinding[]): string[] =>
  */
 export function detectDiffFindings(
   files: ChangedFile[],
-  riskPaths: RachetariJson["riskPaths"],
+  riskPaths: OperatariJson["riskPaths"],
   filesInScope: string[],
   cardPath?: string,
 ): DiffFinding[] {

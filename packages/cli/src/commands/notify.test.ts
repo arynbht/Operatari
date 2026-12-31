@@ -4,7 +4,7 @@ import type {
   ProcessResult,
   ProcessSpec,
   RunEvent,
-} from "@arynbht/rachetari-runner";
+} from "@arynbht/operatari-runner";
 
 import {
   createNotifier,
@@ -32,10 +32,10 @@ describe("notifications (refit 4.20)", () => {
     ];
     expect(events.map((e) => noticeFor(e)?.title)).toEqual([
       undefined,
-      "Rachetari: T-1 held",
-      "Rachetari: T-2 needs you",
+      "Operatari: T-1 held",
+      "Operatari: T-2 needs you",
       undefined,
-      "Rachetari: run finished",
+      "Operatari: run finished",
     ]);
     expect(noticeFor(events[1]!)?.body).toBe("checks-failed-twice: tests");
   });
@@ -45,7 +45,7 @@ describe("notifications (refit 4.20)", () => {
     expect(noticeFor({ ...check, result: "passed" })).toBeUndefined();
     expect(noticeFor({ ...check, result: "started" })).toBeUndefined();
     const failed = noticeFor({ ...check, result: "failed", passed: "abc" });
-    expect(failed?.title).toBe("Rachetari: the merged code is broken");
+    expect(failed?.title).toBe("Operatari: the merged code is broken");
     expect(failed?.body).toContain("Merged since it last passed: T-1, T-2");
   });
 
@@ -54,8 +54,8 @@ describe("notifications (refit 4.20)", () => {
     for (const platform of ["win32", "darwin", "linux"]) {
       const c = desktopCommand(platform, n);
       expect(c.env).toEqual({
-        RACHETARI_TITLE: n.title,
-        RACHETARI_BODY: n.body,
+        OPERATARI_TITLE: n.title,
+        OPERATARI_BODY: n.body,
       });
       if (platform !== "linux") expect(c.args.join(" ")).not.toContain("boom");
     }
@@ -63,7 +63,7 @@ describe("notifications (refit 4.20)", () => {
     expect(desktopCommand("darwin", n).bin).toBe("osascript");
     expect(desktopCommand("linux", n)).toMatchObject({
       bin: "notify-send",
-      args: ["--app-name=Rachetari", n.title, n.body],
+      args: ["--app-name=Operatari", n.title, n.body],
     });
   });
 
@@ -92,7 +92,7 @@ describe("notifications (refit 4.20)", () => {
     expect(ran).toHaveLength(1);
     expect(ran[0]?.env).toMatchObject({
       PATH: "/bin",
-      RACHETARI_BODY: "which table?",
+      OPERATARI_BODY: "which table?",
     });
     expect(ran[0]?.env && "EMPTY" in ran[0].env).toBe(false);
     expect(posted).toEqual([
@@ -132,7 +132,7 @@ describe("notifications (refit 4.20)", () => {
       }),
     ).toBeUndefined();
     expect(await start({ desktop: none })).toBe(
-      "this machine shows no notifications (notify-send: spawn notify-send ENOENT); rachetari.json has no notify.url",
+      "this machine shows no notifications (notify-send: spawn notify-send ENOENT); operatari.json has no notify.url",
     );
     expect(
       await start({
@@ -161,7 +161,7 @@ describe("notifications (refit 4.20)", () => {
     expect(
       noticeFor({ ...seen, text: "[data loss] a reset", urgent: true }),
     ).toEqual({
-      title: "Rachetari: T-1 saw a crash or lost data",
+      title: "Operatari: T-1 saw a crash or lost data",
       body: "[data loss] a reset",
     });
   });

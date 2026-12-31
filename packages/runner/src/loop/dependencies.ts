@@ -1,4 +1,4 @@
-import { parseCard } from "@arynbht/rachetari-card";
+import { parseCard } from "@arynbht/operatari-card";
 
 import { holdClass } from "../pipeline/hold-class.js";
 import type { StackedOn } from "../pipeline/types.js";

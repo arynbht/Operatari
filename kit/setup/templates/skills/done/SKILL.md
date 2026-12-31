@@ -48,7 +48,7 @@ as an option.
 3. Run the tests for what changed, then lint and typecheck. Paste the summary lines.
    - The changed files, committed and uncommitted, are
      `git diff --name-only --diff-filter=d <base>`.
-   - When `rachetari.json` has a non-empty `commands.tests`, run that argv: it is the
+   - When `operatari.json` has a non-empty `commands.tests`, run that argv: it is the
      repo's own test command, so don't add files to it.
    - Otherwise, in a vitest repo (vitest in `package.json`, or a `vitest.config.*` or
      `vite.config.*`), run `vitest related --run --passWithNoTests <changed files>`
@@ -60,7 +60,7 @@ as an option.
      body name the test command that ran, and say "full suite left to CI" unless it was
      the whole suite.
    - Lint and typecheck run as the repo configures them (`commands.lint` and
-     `commands.typecheck` in `rachetari.json` when set).
+     `commands.typecheck` in `operatari.json` when set).
    If a check in steps 2 or 3 fails and step 1 made a commit, find out whether the
    cleanup caused it: undo the commit in the working tree with
    `git revert --no-commit <hash>` and run the failing checks again. If they pass now,

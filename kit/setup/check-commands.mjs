@@ -1,4 +1,4 @@
-// Finds the commands the runner checks a card with (rachetari.json `commands`), from the
+// Finds the commands the runner checks a card with (operatari.json `commands`), from the
 // repo's package.json. The runner's own defaults are pnpm scripts and vitest, so a repo
 // on npm, or without a lint script, would have every card held.
 import { existsSync, readFileSync } from "node:fs";

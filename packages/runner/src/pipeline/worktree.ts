@@ -24,7 +24,7 @@ export const PROTECTED_BRANCHES: readonly string[] = ["main", "staging"];
 
 /**
  * The runner never pushes or merges into these (plan section 3, "Rulesets" fallback),
- * except the one the repo names as its integration branch (rachetari.json `integration`,
+ * except the one the repo names as its integration branch (operatari.json `integration`,
  * e.g. `main` in a trunk-based repo).
  */
 export function assertNotProtected(branch: string, integration?: string): void {

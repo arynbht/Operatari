@@ -13,7 +13,7 @@ import {
 } from "electron";
 import type { ZodType } from "zod";
 
-// First: copies the Rivetari userData across before any store is read.
+// First: copies the Rachetari userData across before any store is read.
 import "./store/migrate-on-start";
 import {
   ChecklistRequest,
@@ -89,7 +89,7 @@ const isDev = Boolean(DEV_RENDERER_URL);
 // End-to-end test mode (Playwright): loosens the CSP enough to inject axe-core and
 // routes sign-in through a canned device flow so the suite runs without the network.
 // Never set in a real session — it gates test-only seams, nothing user-facing.
-const isE2E = process.env.RACHETARI_E2E === "1";
+const isE2E = process.env.OPERATARI_E2E === "1";
 
 // Dev convenience: load apps/desktop/.env into process.env so config like the
 // GitHub client id persists across restarts without exporting it each time. The
@@ -150,11 +150,11 @@ app.on("second-instance", showWindow);
 
 /**
  * Notifications raised under E2E, which shows none on the desktop: the suite
- * reads them, and clicks one, through `globalThis.rachetariE2E`.
+ * reads them, and clicks one, through `globalThis.operatariE2E`.
  */
 const e2eNotices: { repoPath: string; id: string; title: string }[] = [];
 if (isE2E)
-  (globalThis as unknown as { rachetariE2E: unknown }).rachetariE2E = {
+  (globalThis as unknown as { operatariE2E: unknown }).operatariE2E = {
     notices: e2eNotices,
     click: (i: number) => {
       const notice = e2eNotices[i];
@@ -209,7 +209,7 @@ function push(channel: string, schema: ZodType, payload: unknown): void {
     );
 }
 
-/** Rachetari's own command, which starts and plans runs, and the runs it has going. */
+/** Operatari's own command, which starts and plans runs, and the runs it has going. */
 const runner = runCommand(isE2E, app.getAppPath());
 const runProcesses = new RunProcesses();
 
@@ -244,7 +244,7 @@ const nowHub = new NowHub({
  * is for the e2e only (as T-0024's git limits are).
  */
 function fetchIntervalMs(): number {
-  const set = Number(process.env.RACHETARI_FETCH_INTERVAL_MS);
+  const set = Number(process.env.OPERATARI_FETCH_INTERVAL_MS);
   return Number.isFinite(set) && set > 0 ? set : FETCH_INTERVAL_MS;
 }
 

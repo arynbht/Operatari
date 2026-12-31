@@ -4,7 +4,7 @@
 //        node skills.mjs pick <CARD.md>              print what fits one card; writes nothing
 //        node skills.mjs add <plan.json | CARD.md>   copy the named skills into ./skills
 //
-// The library is skills/ in Rachetari, installed as kit-skills/ beside the kit's commands.
+// The library is skills/ in Operatari, installed as kit-skills/ beside the kit's commands.
 // Its map.json says when a skill fits: `files` (globs), `words` (in the title, why and
 // criteria) or `when` (`screen`, `redesign`). Its order is what comes first.
 //
@@ -35,7 +35,7 @@ export function findLibrary(repo, env = process.env) {
   const here = dirname(fileURLToPath(import.meta.url));
   return [
     join(here, "..", "..", "kit-skills"),
-    join(env.RACHETARI_KIT_TARGET || env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "kit-skills"),
+    join(env.OPERATARI_KIT_TARGET || env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "kit-skills"),
     join(repo, "skills"),
   ].find((dir) => existsSync(join(dir, "map.json")));
 }
@@ -154,7 +154,7 @@ function sharedPages(library, folder) {
 
 const INDEX = `# Skills
 
-Copied from the Rachetari library by \`/plan\`, for the cards that name them. A card names at
+Copied from the Operatari library by \`/plan\`, for the cards that name them. A card names at
 most three under "Skills" (a redesign, four); the builder and the reviewer get their text.
 `;
 
@@ -237,7 +237,7 @@ function main([cmd, file]) {
   const repo = resolve(".");
   const library = findLibrary(repo);
   if (!library) {
-    console.error("no skills library on this machine: run `node install.mjs` in the Rachetari checkout");
+    console.error("no skills library on this machine: run `node install.mjs` in the Operatari checkout");
     return 2;
   }
   const map = JSON.parse(read(join(library, "map.json")));

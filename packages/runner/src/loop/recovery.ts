@@ -22,7 +22,7 @@ async function stashMainCheckout(
   state: RunState,
   cs: CardState,
 ): Promise<string> {
-  const msg = `rachetari ${state.runId} before ${cs.card.cardId}`;
+  const msg = `operatari ${state.runId} before ${cs.card.cardId}`;
   const r = await deps.pipeline.git.run(
     [
       "stash",
@@ -32,7 +32,7 @@ async function stashMainCheckout(
       msg,
       "--",
       ".",
-      ":(exclude).rachetari",
+      ":(exclude).operatari",
     ],
     repoPath,
   );

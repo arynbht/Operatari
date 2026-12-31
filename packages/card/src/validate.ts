@@ -1,5 +1,5 @@
 // The validator (refit plan 5.4): precise errors for a card. `checkCard` is the function
-// `rachetari check-card` will wrap; /plan, the runner and /done run the same one.
+// `operatari check-card` will wrap; /plan, the runner and /done run the same one.
 import { readFileSync } from "node:fs";
 
 import {

@@ -1,4 +1,4 @@
-// AI usage accounting: every call appends a JSONL line to `.rachetari/ai-usage.log`
+// AI usage accounting: every call appends a JSONL line to `.operatari/ai-usage.log`
 // (gitignored) so the monthly cost is visible. Cost is estimated from a small
 // per-model price table; an unknown model is counted with a zero estimate.
 
@@ -42,8 +42,8 @@ export function estimateCost(model: string, usage: AiUsage): number {
   );
 }
 
-const LOG_PATH = ".rachetari/ai-usage.log";
-const OLD_LOG_PATH = ".rivetari/ai-usage.log";
+const LOG_PATH = ".operatari/ai-usage.log";
+const OLD_LOG_PATH = ".rachetari/ai-usage.log";
 
 /** Append one usage record as a JSON line. */
 export async function appendUsage(
@@ -66,7 +66,7 @@ async function readLog(path: string): Promise<string> {
 }
 
 /**
- * Read all usage records, the log from before the Rivetari → Rachetari rename first; a
+ * Read all usage records, the log from before the Rachetari → Operatari rename first; a
  * missing log is an empty history.
  */
 export async function loadUsage(repoPath: string): Promise<UsageEntry[]> {

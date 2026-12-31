@@ -83,7 +83,7 @@ describe("the skills a card can name", () => {
   });
 
   it.each(TRIMMED)("%s says what was left out", (name) => {
-    expect(read(library, name, "SKILL.md")).toMatch(/^---\n[\s\S]*?\n---\n\n> \*\*Rachetari copy\.\*\*/);
+    expect(read(library, name, "SKILL.md")).toMatch(/^---\n[\s\S]*?\n---\n\n> \*\*Operatari copy\.\*\*/);
   });
 
   it("link only to files that are here, apart from the trimmed ones", () => {

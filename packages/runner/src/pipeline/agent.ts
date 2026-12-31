@@ -36,10 +36,10 @@ export interface InvokeOptions {
   maxBudgetUsd?: number | undefined;
   timeoutMs: number;
   env: Readonly<Record<string, string | undefined>>;
-  /** rachetari.json `agentPermissions`; defaults apply when absent. */
+  /** operatari.json `agentPermissions`; defaults apply when absent. */
   permissions?: AgentPermissionsConfig;
   commands?: Partial<CheckCommands> | undefined;
-  /** rachetari.json `agentEnv.pass`: test-scoped variables the agent gets (agent-env.ts). */
+  /** operatari.json `agentEnv.pass`: test-scoped variables the agent gets (agent-env.ts). */
   envPass?: readonly string[] | undefined;
   now(): number;
   proc: ProcessRunner;
@@ -240,7 +240,7 @@ export async function invokeAgent(o: InvokeOptions): Promise<AgentResult> {
       tokens: zero,
       turns: 0,
       durationMs,
-      error: `no answer in ${Math.round(o.timeoutMs / 1000)}s (rachetari.json agentMinutes sets the limit)`,
+      error: `no answer in ${Math.round(o.timeoutMs / 1000)}s (operatari.json agentMinutes sets the limit)`,
     };
   return {
     model,

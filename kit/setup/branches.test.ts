@@ -32,7 +32,7 @@ function clone(config?: unknown): { work: string; origin: string } {
   git(root, "clone", "-q", "--bare", seed, origin);
   const work = join(root, "work");
   git(root, "clone", "-q", origin, work);
-  if (config !== undefined) writeFileSync(join(work, "rachetari.json"), JSON.stringify(config));
+  if (config !== undefined) writeFileSync(join(work, "operatari.json"), JSON.stringify(config));
   return { work, origin };
 }
 const branchesOf = (origin: string) =>
@@ -88,11 +88,11 @@ describe("branches", () => {
     expect(git(origin, "rev-parse", "staging")).toBe(git(origin, "rev-parse", "main"));
   });
 
-  it("leaves staging out when rachetari.json says the repo doesn't use it", () => {
+  it("leaves staging out when operatari.json says the repo doesn't use it", () => {
     const { work, origin } = clone({ branches: { staging: false } });
     const result = run(work);
     expect(branchesOf(origin)).toEqual(["develop", "main"]);
-    expect(result.lines).toContain("staging: not used (rachetari.json branches.staging is false)");
+    expect(result.lines).toContain("staging: not used (operatari.json branches.staging is false)");
   });
 
   it("creates nothing with --dry-run and says what it would do", () => {
@@ -159,12 +159,12 @@ describe("rulesets", () => {
 
     const second = onGitHub({
       "api repos/someone/scratch": PUBLIC,
-      "api repos/someone/scratch/rulesets --paginate": { ok: true, out: JSON.stringify([{ name: "rachetari: no deletion or force-push" }]) },
+      "api repos/someone/scratch/rulesets --paginate": { ok: true, out: JSON.stringify([{ name: "operatari: no deletion or force-push" }]) },
       [POST]: { ok: true, out: "{}" },
     });
     const again = run(work, { run: second.runner });
-    expect(again.lines).toContain('ruleset "rachetari: no deletion or force-push": already there, left as it is');
-    expect(second.calls.filter((c) => c.args.join(" ") === POST).map((c) => JSON.parse(c.input!).name)).toEqual(["rachetari: PR and green ci"]);
+    expect(again.lines).toContain('ruleset "operatari: no deletion or force-push": already there, left as it is');
+    expect(second.calls.filter((c) => c.args.join(" ") === POST).map((c) => JSON.parse(c.input!).name)).toEqual(["operatari: PR and green ci"]);
   });
 
   it("applies nothing on a private repo on GitHub Free, and the checklist line names the gap", () => {
@@ -189,7 +189,7 @@ describe("rulesets", () => {
     });
     const result = run(work, { run: refused.runner });
     expect(result.status).toBe("gap");
-    expect(result.lines).toContain('rulesets not in place: GitHub refused ruleset "rachetari: no deletion or force-push" (gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403))');
+    expect(result.lines).toContain('rulesets not in place: GitHub refused ruleset "operatari: no deletion or force-push" (gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403))');
 
     const noGh = onGitHub({});
     expect(run(work, { run: noGh.runner }).lines.at(-2)).toMatch(/^rulesets not in place: gh can't read someone\/scratch/);
@@ -203,7 +203,7 @@ describe("rulesets", () => {
     });
     const result = run(work, { dryRun: true, run: runner });
     expect(calls.some((c) => c.args.includes("POST"))).toBe(false);
-    expect(result.lines).toContain('ruleset "rachetari: PR and green ci": would be applied');
+    expect(result.lines).toContain('ruleset "operatari: PR and green ci": would be applied');
     expect(result.lines.at(-1)).toMatch(/- \[ \] unchecked: `repo.branch-protection` .*dry run/);
   });
 });

@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import {
   createGhPrOpener,
   createProcessRunner,
-} from "@arynbht/rachetari-runner";
+} from "@arynbht/operatari-runner";
 
 /** One commit read from `git log`. */
 export interface LogCommit {
@@ -122,7 +122,7 @@ export function renderChangelog(log: Changelog): string {
   }
   lines.push(
     "",
-    "Merge this PR yourself once staging CI is green. Then merge staging -> main and tag the release (`rachetari release --tag`).",
+    "Merge this PR yourself once staging CI is green. Then merge staging -> main and tag the release (`operatari release --tag`).",
   );
   return lines.join("\n");
 }
@@ -189,10 +189,10 @@ export interface ReleaseFlags {
 export const RELEASE_TITLE = "Release: develop -> staging";
 
 const NO_STAGING =
-  "rachetari release: origin has no `staging` branch. Run /setup in this repo: " +
-  "with `branches.staging: true` in rachetari.json (the default) it creates `staging` from `main`.";
+  "operatari release: origin has no `staging` branch. Run /setup in this repo: " +
+  "with `branches.staging: true` in operatari.json (the default) it creates `staging` from `main`.";
 
-/** `rachetari release`: dry run by default; `--open` opens the PR; `--tag` prints tag steps. */
+/** `operatari release`: dry run by default; `--open` opens the PR; `--tag` prints tag steps. */
 export async function runRelease(
   flags: ReleaseFlags,
   deps: ReleaseDeps,
@@ -202,7 +202,7 @@ export async function runRelease(
     if (flags.tag) {
       if (flags.open) {
         err(
-          "rachetari release: --tag only prints; do not combine with --open.",
+          "operatari release: --tag only prints; do not combine with --open.",
         );
         return 1;
       }
@@ -222,13 +222,13 @@ export async function runRelease(
       return 1;
     }
     if (!(await git.hasRemoteBranch("develop"))) {
-      err("rachetari release: origin has no `develop` branch. Run /setup.");
+      err("operatari release: origin has no `develop` branch. Run /setup.");
       return 1;
     }
     const commits = parseLog(await git.log("origin/staging..origin/develop"));
     if (commits.length === 0) {
       err(
-        "rachetari release: develop has nothing staging lacks; no release to open.",
+        "operatari release: develop has nothing staging lacks; no release to open.",
       );
       return 1;
     }
@@ -250,7 +250,7 @@ export async function runRelease(
     out("Not merged. You merge it after staging CI is green.");
     return 0;
   } catch (e) {
-    err(`rachetari release: ${e instanceof Error ? e.message : String(e)}`);
+    err(`operatari release: ${e instanceof Error ? e.message : String(e)}`);
     return 1;
   }
 }

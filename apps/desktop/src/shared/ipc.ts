@@ -1,7 +1,7 @@
 // The IPC contract shared by main, preload, and renderer. Every channel has a
 // zod schema validated on BOTH sides: the main process re-validates each request
 // it receives, and the preload re-validates each response before handing it to
-// the renderer. The renderer only ever sees the typed `window.rachetari` surface
+// the renderer. The renderer only ever sees the typed `window.operatari` surface
 // (see preload) — never ipcRenderer, fs, git, or the network directly.
 import { z } from "zod";
 
@@ -40,7 +40,7 @@ export const IpcChannel = {
   ShotsGet: "shots:get",
   /** Write the owner's answer to a builder's question into the run's questions.md. */
   RunAnswer: "run:answer",
-  /** What a run would do, from Rachetari's own dry run; starts nothing. */
+  /** What a run would do, from Operatari's own dry run; starts nothing. */
   RunPlan: "run:plan",
   /** Start exactly the plan that was shown, or refuse and say why. */
   RunStart: "run:start",
@@ -524,7 +524,7 @@ export const HistoryNight = z.object({
 export type HistoryNight = z.infer<typeof HistoryNight>;
 
 // Run answer — the owner's answer to a builder's question, saved in
-// .rachetari/questions.md on this machine for the next `rachetari run --resume`.
+// .operatari/questions.md on this machine for the next `operatari run --resume`.
 export const RunAnswerRequest = z.object({
   repoPath: z.string().min(1),
   cardId: z.string().min(1),
@@ -540,7 +540,7 @@ export const RunAnswerResult = z.discriminatedUnion("ok", [
 export type RunAnswerResult = z.infer<typeof RunAnswerResult>;
 
 // Shots — the pictures the runner saved of a card on this machine, in
-// .rachetari/shots/<card>/, when rachetari.json turns them on. Read only.
+// .operatari/shots/<card>/, when operatari.json turns them on. Read only.
 export const ShotsRequest = z.object({
   repoPath: z.string().min(1),
   cardId: z.string().regex(/^[A-Za-z0-9][\w.-]*$/),
@@ -558,7 +558,7 @@ export const ShotsView = z.array(Shot);
 // webview whose session cancels every request outside floorplan/.
 
 /** The map webview's session, which main guards; the renderer's webview names it. */
-export const MAP_PARTITION = "rachetari-map";
+export const MAP_PARTITION = "operatari-map";
 
 export const MapGetRequest = z.object({ repoPath: z.string().min(1) });
 

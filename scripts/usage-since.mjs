@@ -3,7 +3,7 @@
 // usage-since.mjs (refit 2.3).
 //
 //   node scripts/usage-since.mjs [options]
-//     --match <text>     project directories whose name contains this (default: Rachetari)
+//     --match <text>     project directories whose name contains this (default: Operatari)
 //     --since <time>     messages from this time, ISO 8601 (default: all)
 //     --minutes <n>      messages from the last n minutes (overrides --since)
 //     --json             one JSON object instead of the table
@@ -19,7 +19,7 @@ import { parseArgs } from "node:util";
 
 const { values: args } = parseArgs({
   options: {
-    match: { type: "string", default: "Rachetari" },
+    match: { type: "string", default: "Operatari" },
     since: { type: "string" },
     minutes: { type: "string" },
     json: { type: "boolean", default: false },

@@ -14,7 +14,7 @@ afterEach(async () => {
   for (const d of dirs.splice(0)) await rm(d, { recursive: true, force: true });
 });
 
-describe("the Rivetari → Rachetari rename", () => {
+describe("the Rachetari → Operatari rename", () => {
   it("reads the old call-timeout variable when the new one is unset", () => {
     expect(callTimeoutMinutes({ [OLD_CALL_TIMEOUT_ENV]: "7" })).toBe(7);
     expect(
@@ -25,19 +25,19 @@ describe("the Rivetari → Rachetari rename", () => {
     ).toBe(3);
   });
 
-  it("appends to .rachetari/ai-usage.log and reads the old log first", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "rachetari-rename-"));
+  it("appends to .operatari/ai-usage.log and reads the old log first", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "operatari-rename-"));
     dirs.push(dir);
-    await mkdir(join(dir, ".rivetari"), { recursive: true });
+    await mkdir(join(dir, ".rachetari"), { recursive: true });
     const old = { at: "old" } as unknown as UsageEntry;
     const fresh = { at: "new" } as unknown as UsageEntry;
     await writeFile(
-      join(dir, ".rivetari", "ai-usage.log"),
+      join(dir, ".rachetari", "ai-usage.log"),
       JSON.stringify(old),
     );
     await appendUsage(dir, fresh);
     expect(
-      await readFile(join(dir, ".rachetari", "ai-usage.log"), "utf8"),
+      await readFile(join(dir, ".operatari", "ai-usage.log"), "utf8"),
     ).toBe(`${JSON.stringify(fresh)}\n`);
     expect(await loadUsage(dir)).toEqual([old, fresh]);
   });

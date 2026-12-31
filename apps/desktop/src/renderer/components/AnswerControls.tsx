@@ -125,7 +125,7 @@ function useAnswer(repoPath: string, branch: string) {
     setSpec(next);
     setStage({ at: "reading" });
     try {
-      const p = await window.rachetari.card.answerPreview(
+      const p = await window.operatari.card.answerPreview(
         repoPath,
         branch,
         next,
@@ -144,7 +144,7 @@ function useAnswer(repoPath: string, branch: string) {
     if (stage.at !== "review" || !spec) return;
     setStage({ at: "applying", diff: stage.diff });
     try {
-      const r = await window.rachetari.card.answerApply(
+      const r = await window.operatari.card.answerApply(
         repoPath,
         branch,
         spec,

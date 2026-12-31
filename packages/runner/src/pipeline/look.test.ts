@@ -6,7 +6,7 @@ import type { AgentResult, CardRunInput, RunEvent } from "./types.js";
 
 // The reviewer gets pictures of the commit, and what someone who saw only them found.
 
-const DIR = "/r/app/.rachetari/shots/T-1/review-abc123";
+const DIR = "/r/app/.operatari/shots/T-1/review-abc123";
 const BIG =
   "- BIG | today.png | the drawing shows two legs, the screen one body";
 
@@ -68,7 +68,7 @@ const drawn = {
 describe("pictures for the review", () => {
   it("compares them with the drawing by an agent that is not shown the card", async () => {
     const r = await look(drawn);
-    expect(r.ran[0]?.env?.RACHETARI_SHOTS_DIR).toBe(DIR);
+    expect(r.ran[0]?.env?.OPERATARI_SHOTS_DIR).toBe(DIR);
     expect(r.asked).toHaveLength(1);
     expect(r.asked[0]?.cwd).toBe(DIR);
     expect(r.asked[0]?.brief).toContain("/wt/design/look.png");

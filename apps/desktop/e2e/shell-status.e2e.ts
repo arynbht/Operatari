@@ -95,7 +95,7 @@ test("a failing fetch shows in the header", async () => {
 });
 
 test("a card pushed to the origin shows after the next background fetch, without reopening the repo", async () => {
-  const page = await open({ RACHETARI_FETCH_INTERVAL_MS: "1000" });
+  const page = await open({ OPERATARI_FETCH_INTERVAL_MS: "1000" });
   await expect(
     page.getByRole("heading", { name: "Needs you 4" }),
   ).toBeVisible();

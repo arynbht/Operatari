@@ -91,7 +91,7 @@ for (const theme of ["light", "dark"] as const)
   });
 
 test("an empty repo's screens are grey and say so", async () => {
-  scratch = mkdtempSync(join(tmpdir(), "rachetari-empty-"));
+  scratch = mkdtempSync(join(tmpdir(), "operatari-empty-"));
   git(scratch, "init", "-q", "-b", "main");
   git(scratch, "config", "user.email", "fixture@example.test");
   git(scratch, "config", "user.name", "Fixture");

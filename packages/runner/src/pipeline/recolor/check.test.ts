@@ -27,7 +27,7 @@ const PAGE = `${"/* a long file */\n".repeat(200)}
 
 /** A repo with one page on develop and one changed on a card's branch. */
 async function changed(after: string): Promise<string> {
-  const cwd = await mkdtemp(join(tmpdir(), "rachetari-recolor-"));
+  const cwd = await mkdtemp(join(tmpdir(), "operatari-recolor-"));
   dirs.push(cwd);
   git(cwd, "init", "-q", "-b", "develop");
   // An owner's own git settings must not change what the check reads.
@@ -66,7 +66,7 @@ describe("checkRedesign, on real git", () => {
 .top h1 { font-size: 120px; line-height: 0.9; font-weight: 300; border-top: 4px solid; border-radius: 0; }`;
 
     async function second(after: string): Promise<string> {
-      const cwd = await mkdtemp(join(tmpdir(), "rachetari-recolor-"));
+      const cwd = await mkdtemp(join(tmpdir(), "operatari-recolor-"));
       dirs.push(cwd);
       git(cwd, "init", "-q", "-b", "develop");
       const save = async (file: string, text: string) => {

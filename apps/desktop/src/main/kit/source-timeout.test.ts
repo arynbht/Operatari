@@ -17,7 +17,7 @@ import { gitOptions } from "../../../test/git-options";
 // Long enough for git to start its fetch and reach the silent remote on a
 // loaded Windows machine; at 2 s the limit could run out first.
 const LIMIT_MS = 3500;
-const ENV = ["RACHETARI_GIT_READ_LIMIT_MS", "RACHETARI_GIT_FETCH_LIMIT_MS"];
+const ENV = ["OPERATARI_GIT_READ_LIMIT_MS", "OPERATARI_GIT_FETCH_LIMIT_MS"];
 
 function git(cwd: string, ...args: string[]): string {
   return execFileSync("git", args, { ...gitOptions(), cwd, encoding: "utf8" });
@@ -79,7 +79,7 @@ beforeEach(async () => {
   hangUrl = `http://127.0.0.1:${address.port}/repo.git`;
 
   fx = kitFixture();
-  scratch = mkdtempSync(join(tmpdir(), "rachetari-hang-"));
+  scratch = mkdtempSync(join(tmpdir(), "operatari-hang-"));
 });
 
 afterEach(async () => {

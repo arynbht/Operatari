@@ -24,14 +24,14 @@ const read = (path: string): string =>
   readFileSync(new URL(path, import.meta.url), "utf8");
 
 let home: string;
-const saved = process.env.RACHETARI_HOME;
+const saved = process.env.OPERATARI_HOME;
 beforeEach(() => {
-  home = mkdtempSync(join(tmpdir(), "rachetari-home-"));
-  process.env.RACHETARI_HOME = home;
+  home = mkdtempSync(join(tmpdir(), "operatari-home-"));
+  process.env.OPERATARI_HOME = home;
 });
 afterEach(() => {
-  if (saved === undefined) delete process.env.RACHETARI_HOME;
-  else process.env.RACHETARI_HOME = saved;
+  if (saved === undefined) delete process.env.OPERATARI_HOME;
+  else process.env.OPERATARI_HOME = saved;
   rmSync(home, { recursive: true, force: true });
 });
 
@@ -112,7 +112,7 @@ describe("machine.json", () => {
     expect(m.slots).toBe(7);
   });
 
-  it("lives in RACHETARI_HOME, else ~/.rachetari", () => {
+  it("lives in OPERATARI_HOME, else ~/.operatari", () => {
     expect(machinePath()).toBe(join(home, "machine.json"));
   });
 
@@ -169,7 +169,7 @@ describe("run", () => {
   it("runs from the command line", () => {
     const cli = spawnSync(process.execPath, [script, "--idle-ms", "50"], {
       encoding: "utf8",
-      env: { ...process.env, RACHETARI_HOME: home },
+      env: { ...process.env, OPERATARI_HOME: home },
     });
     expect(cli.status).toBe(0);
     expect(cli.stdout).toContain("Vitest maxWorkers");

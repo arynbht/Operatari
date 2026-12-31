@@ -58,7 +58,7 @@ export function consoleText(r: Report, reportPath: string): string {
         ];
   });
   return `${[
-    `rachetari stranger: ${r.url}`,
+    `operatari stranger: ${r.url}`,
     ...sections,
     "",
     `${summary(r)}. ${r.requests} requests, besides the browser's.`,

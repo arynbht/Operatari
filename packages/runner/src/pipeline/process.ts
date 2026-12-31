@@ -52,7 +52,7 @@ export function cmdExePlan(bin: string, args: string[]): SpawnPlan {
 
 /**
  * Pure: how to spawn `bin args`. Real executables pass through unchanged. `npm` and
- * `npm.cmd` both work everywhere, so one rachetari.json does for every machine.
+ * `npm.cmd` both work everywhere, so one operatari.json does for every machine.
  */
 export function planSpawn(
   named: string,

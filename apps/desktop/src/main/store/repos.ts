@@ -2,6 +2,7 @@
 // `app.getPath('userData')` (never the repo) per the plan's state split.
 import { basename, join } from "node:path";
 
+import { adoptOldState } from "@arynbht/operatari-runner";
 import { app } from "electron";
 
 import { type RepoEntry, RepoList } from "../../shared/ipc";
@@ -26,7 +27,15 @@ function withLock<T>(fn: () => Promise<T>): Promise<T> {
 
 /** The saved repos; a missing or unreadable file reads as none. */
 export async function listRepos(): Promise<RepoEntry[]> {
-  return (await readStore(storePath(), RepoList, () => [])).value;
+  const repos = (await readStore(storePath(), RepoList, () => [])).value;
+  for (const { path } of repos) adopt(path);
+  return repos;
+}
+
+/** Bring a repo's run records along from the name before the rename. */
+function adopt(path: string): void {
+  const problem = adoptOldState(path);
+  if (problem) console.error(`[main] ${problem}`);
 }
 
 /** Add a repo folder (idempotent by path); returns the updated, sorted list. */

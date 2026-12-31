@@ -1,14 +1,13 @@
-import { join } from "node:path";
-
 import {
   applySweep,
+  configPath,
   type GitRunner,
   type LinkFs,
   type LoopInput,
   planSweep,
   type PullRef,
   type SweepItem,
-} from "@arynbht/rachetari-runner";
+} from "@arynbht/operatari-runner";
 import { repoDir } from "../repo-dir.js";
 
 export interface CleanEnv {
@@ -30,7 +29,7 @@ function renderSweep(items: readonly SweepItem[], go: boolean): string {
   const swept = group(true);
   const kept = group(false);
   return `${[
-    `rachetari clean: ${go ? "removing merged work" : "dry run, nothing is deleted (add --go to delete)"}`,
+    `operatari clean: ${go ? "removing merged work" : "dry run, nothing is deleted (add --go to delete)"}`,
     `${go ? "delete" : "would delete"} (${swept.length}):`,
     ...swept,
     `keep (${kept.length}):`,
@@ -38,10 +37,10 @@ function renderSweep(items: readonly SweepItem[], go: boolean): string {
   ].join("\n")}\n`;
 }
 
-/** rachetari.json `integration`, else develop. */
+/** operatari.json `integration`, else develop. */
 async function integrationOf(env: CleanEnv, repo: string): Promise<string> {
   try {
-    const text = await env.fs.readText(join(repo, "rachetari.json"));
+    const text = await env.fs.readText(configPath(repo));
     const { integration } = JSON.parse(text) as { integration?: string };
     return integration ?? "develop";
   } catch {
@@ -50,7 +49,7 @@ async function integrationOf(env: CleanEnv, repo: string): Promise<string> {
 }
 
 /**
- * `rachetari clean [path] [--go]`: what merged work left behind, here and on origin, and
+ * `operatari clean [path] [--go]`: what merged work left behind, here and on origin, and
  * what stays and why. Dry run unless `--go`. Exit: 0 done, 1 refused, 2 some steps failed.
  */
 export async function runClean(
@@ -64,7 +63,7 @@ export async function runClean(
   const prs = await env.listPulls?.(repo);
   if (fetched.code !== 0 || !prs) {
     env.err(
-      `rachetari clean: can't ${prs ? "fetch from origin" : "list the pull requests (needs gh, signed in)"}, so nothing can be judged safely\n`,
+      `operatari clean: can't ${prs ? "fetch from origin" : "list the pull requests (needs gh, signed in)"}, so nothing can be judged safely\n`,
     );
     return 1;
   }

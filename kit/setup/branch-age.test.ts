@@ -37,17 +37,17 @@ function repo(...branches: string[]): string {
 }
 
 describe("integrationBranch", () => {
-  it("takes rachetari.json integration first, then develop, then the default branch", () => {
+  it("takes operatari.json integration first, then develop, then the default branch", () => {
     const dir = repo("develop", "trunk");
     expect(integrationBranch(dir)).toMatchObject({ name: "develop", ref: "develop", source: "develop" });
-    writeFileSync(join(dir, "rachetari.json"), JSON.stringify({ integration: "trunk" }));
-    expect(integrationBranch(dir)).toMatchObject({ name: "trunk", source: "rachetari.json" });
+    writeFileSync(join(dir, "operatari.json"), JSON.stringify({ integration: "trunk" }));
+    expect(integrationBranch(dir)).toMatchObject({ name: "trunk", source: "operatari.json" });
     expect(integrationBranch(repo())).toMatchObject({ name: "main", source: "default branch" });
   });
 
-  it("finds nothing when rachetari.json names a branch that doesn't exist", () => {
+  it("finds nothing when operatari.json names a branch that doesn't exist", () => {
     const dir = repo("develop");
-    writeFileSync(join(dir, "rachetari.json"), JSON.stringify({ integration: "nope" }));
+    writeFileSync(join(dir, "operatari.json"), JSON.stringify({ integration: "nope" }));
     expect(integrationBranch(dir)).toBeUndefined();
   });
 

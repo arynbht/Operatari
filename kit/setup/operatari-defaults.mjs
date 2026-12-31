@@ -1,13 +1,13 @@
-// The defaults /setup writes into a repo's rachetari.json (refit plan section 3,
+// The defaults /setup writes into a repo's operatari.json (refit plan section 3,
 // work package 3.1), and every earlier generation of them. A re-run replaces a
 // value only when it equals one of these, so a value the owner changed is kept.
-// Described in rachetari-json.md beside this file.
+// Described in operatari-json.md beside this file.
 
-/** Version of the rachetari.json format. Raise it only for a change old readers would misread. */
+/** Version of the operatari.json format. Raise it only for a change old readers would misread. */
 export const FORMAT_VERSION = 1;
 
-/** The kit version written into rachetari.json's `kit` marker. */
-export const KIT_VERSION = "0.3.0";
+/** The kit version written into operatari.json's `kit` marker. */
+export const KIT_VERSION = "0.4.0";
 
 /** The `--budget` option's short names and the reviewBudget key each sets. */
 export const BUDGET_OPTION_KEYS = { lines: "linesPerRun", cards: "cardsPerRun", minutes: "minutesPerDay" };
@@ -147,6 +147,21 @@ GENERATIONS.push({
       narrator,
     },
   },
+});
+
+// Kit 0.4.0: the system was renamed from Rachetari, and its settings file with it.
+const third = GENERATIONS.at(-1);
+const { riskPaths } = third.values;
+GENERATIONS.push({
+  kit: "0.4.0",
+  values: {
+    ...clone(third.values),
+    riskPaths: {
+      ...clone(riskPaths),
+      ciAgentConfig: riskPaths.ciAgentConfig.map((p) => (p === "rachetari.json" ? "operatari.json" : p)),
+    },
+  },
+  roles: clone(third.roles),
 });
 
 /** The current defaults in full, with roles taken from the given budget level. */

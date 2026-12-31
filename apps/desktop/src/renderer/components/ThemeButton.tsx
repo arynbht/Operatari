@@ -38,7 +38,7 @@ export function ThemeButton({
         const next = NEXT[theme];
         applyTheme(next);
         onChange(next);
-        void window.rachetari.settings
+        void window.operatari.settings
           .save({ theme: next })
           .catch(() => undefined);
       }}

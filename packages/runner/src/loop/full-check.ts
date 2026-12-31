@@ -8,7 +8,7 @@ import { worktreePath } from "../pipeline/worktree.js";
 import type { RunContext } from "./run-context.js";
 import type { CardState } from "./types.js";
 
-/** Merges between two full checks, unless rachetari.json `fullCheckEvery` says otherwise. */
+/** Merges between two full checks, unless operatari.json `fullCheckEvery` says otherwise. */
 export const FULL_CHECK_EVERY = 5;
 const LIMIT_MS = 20 * 60_000;
 /** Its worktree's name beside the cards', and its processes' in the machine's care. */

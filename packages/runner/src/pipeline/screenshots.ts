@@ -12,7 +12,7 @@ const LIMIT_MS = 5 * 60_000;
 
 /** Where a card's pictures are kept: on this machine only, never in git. */
 export const shotsDir = (repoPath: string, cardId: string): string =>
-  `${repoPath}/.rachetari/shots/${cardId}`;
+  `${repoPath}/.operatari/shots/${cardId}`;
 
 /** Holds with built work to look at. The rest have none, or are retried and end again. */
 const WORTH_SEEING: ReadonlySet<HeldReason> = new Set<HeldReason>([
@@ -50,6 +50,9 @@ export async function savePictures(
       cwd,
       env: {
         ...buildAgentEnv(deps.env, { pass: input.config.agentEnv?.pass }),
+        OPERATARI_SHOTS_DIR: dir,
+        OPERATARI_CARD_ID: input.cardId,
+        // A repo's own command may still read the old names.
         RACHETARI_SHOTS_DIR: dir,
         RACHETARI_CARD_ID: input.cardId,
       },
@@ -68,8 +71,8 @@ export async function savePictures(
 }
 
 /**
- * Runs rachetari.json `commands.screenshots`, when a repo has turned it on, once a card
- * has ended. The command saves its pictures in `RACHETARI_SHOTS_DIR`; `taken.json` beside
+ * Runs operatari.json `commands.screenshots`, when a repo has turned it on, once a card
+ * has ended. The command saves its pictures in `OPERATARI_SHOTS_DIR`; `taken.json` beside
  * them says when and of which commit, so older pictures can be told apart. A picture is
  * a help and not a check: whatever goes wrong is a note, and the result is unchanged.
  */

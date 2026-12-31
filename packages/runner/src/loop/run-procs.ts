@@ -18,7 +18,7 @@ export interface ProcMark {
 }
 
 /**
- * `.rachetari/run-procs.json`: the runner of the current run and what it has running. A
+ * `.operatari/run-procs.json`: the runner of the current run and what it has running. A
  * run that ends by itself clears it, so a runner named here is alive or crashed.
  */
 export interface RunProcs {
@@ -28,7 +28,7 @@ export interface RunProcs {
 }
 
 export const runProcsPath = (repoPath: string): string =>
-  join(repoPath, ".rachetari", "run-procs.json");
+  join(repoPath, ".operatari", "run-procs.json");
 
 /** Parses the file; undefined for a missing or unusable one. */
 export function parseRunProcs(text: string | undefined): RunProcs | undefined {
@@ -114,7 +114,7 @@ export async function stopEarlierRun(
   const now = await deps.procs.processes();
   if (now.length === 0)
     return no(
-      "an earlier run did not end cleanly, and the process list can't be read to see what it left running; check by hand, then delete .rachetari/run-procs.json",
+      "an earlier run did not end cleanly, and the process list can't be read to see what it left running; check by hand, then delete .operatari/run-procs.json",
     );
   const byPid = new Map(now.map((p) => [p.pid, p]));
   const near = (p: ProcInfo, m: ProcMark): boolean =>

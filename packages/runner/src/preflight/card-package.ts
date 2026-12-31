@@ -1,9 +1,9 @@
-import { parseCard, validateCard } from "@arynbht/rachetari-card";
+import { parseCard, validateCard } from "@arynbht/operatari-card";
 
 import type { CardValidation, CardValidator } from "./types.js";
 
 /**
- * The validator backed by `@arynbht/rachetari-card` (refit 5.4): valid means no errors,
+ * The validator backed by `@arynbht/operatari-card` (refit 5.4): valid means no errors,
  * approved means `Status: ready`. The text is always parsed as text, never read as a path.
  * It is the default validator (`defaultCardValidator` in card.ts); callers may inject another.
  */

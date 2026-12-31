@@ -9,9 +9,9 @@ const fsWith = (files: Record<string, string>) => ({
 });
 
 describe("readRoleFile", () => {
-  it("reads rachetari-<role>.md before a repo's own <role>.md", async () => {
+  it("reads operatari-<role>.md before a repo's own <role>.md", async () => {
     const fs = fsWith({
-      "/r/.claude/agents/rachetari-builder.md": "runner builder",
+      "/r/.claude/agents/operatari-builder.md": "runner builder",
       "/r/.claude/agents/builder.md": "the repo's own builder",
     });
     expect(await readRoleFile(fs, "/r", "builder")).toBe("runner builder");

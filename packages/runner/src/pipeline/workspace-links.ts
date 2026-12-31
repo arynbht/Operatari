@@ -31,7 +31,7 @@ export interface LinkFs {
 
 const DEPS = "node_modules";
 /** Says a real `node_modules` folder was made here, so clean-up may take it away. */
-const MARK = ".rachetari-links";
+const MARK = ".operatari-links";
 
 type Fs = Pick<LinkFs, "exists" | "symlink"> & Partial<LinkFs>;
 

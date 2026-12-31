@@ -86,7 +86,7 @@ describe("findLeftovers", () => {
 
 describe("createProcessTable (real processes)", () => {
   it("finds a server left running from a worktree, kills it by pid and frees its port", async () => {
-    const wt = await mkdtemp(join(tmpdir(), "rachetari-wt-"));
+    const wt = await mkdtemp(join(tmpdir(), "operatari-wt-"));
     const server = join(wt, "dev-server.cjs");
     await writeFile(
       server,

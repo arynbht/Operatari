@@ -28,7 +28,7 @@ const script = fileURLToPath(
 const riskPaths = {
   auth: ["**/auth/**", "**/*auth*"],
   migrations: ["**/migrations/**", "**/*.sql"],
-  ciAgentConfig: [".github/**", "rachetari.json"],
+  ciAgentConfig: [".github/**", "operatari.json"],
 };
 
 const card = (id: string, o: Record<string, unknown> = {}) => ({
@@ -49,7 +49,7 @@ describe("globToRegExp", () => {
     expect(globToRegExp("**/*.sql").test("db/x/y.sql")).toBe(true);
     expect(globToRegExp("*.sql").test("db/y.sql")).toBe(false);
     expect(globToRegExp(".github/**").test(".github/workflows/ci.yml")).toBe(true);
-    expect(globToRegExp("rachetari.json").test("rachetariXjson")).toBe(false);
+    expect(globToRegExp("operatari.json").test("operatariXjson")).toBe(false);
   });
 });
 
@@ -58,11 +58,11 @@ describe("riskTier", () => {
     expect(riskTier(["src/a.ts"], riskPaths)).toEqual({ tier: "low", hits: [] });
   });
   it("is needs-you, naming the file and group, on a hit", () => {
-    const r = riskTier(["src/a.ts", "src\\auth\\token.ts", "rachetari.json"], riskPaths);
+    const r = riskTier(["src/a.ts", "src\\auth\\token.ts", "operatari.json"], riskPaths);
     expect(r.tier).toBe("needs-you");
     expect(r.hits).toEqual([
       { file: "src/auth/token.ts", group: "auth" },
-      { file: "rachetari.json", group: "ciAgentConfig" },
+      { file: "operatari.json", group: "ciAgentConfig" },
     ]);
   });
   it("is low with no risk paths", () => {

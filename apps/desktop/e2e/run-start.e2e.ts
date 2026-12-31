@@ -1,5 +1,5 @@
 // A run from the window alone: the plan, the second click, a builder's question,
-// its answer, and the run carried on to the end. The run is Rachetari's own command
+// its answer, and the run carried on to the end. The run is Operatari's own command
 // on a real repo; only `claude` is a stand-in, so nothing is spent.
 import { join } from "node:path";
 
@@ -23,7 +23,7 @@ async function open(theme: "light" | "dark"): Promise<Page> {
   launched = await launchApp({
     repos: [{ path: w!.repo, name: "demo-app" }],
     settings: { theme },
-    env: { ...w!.env, RACHETARI_CLI: JSON.stringify(["node", CLI]) },
+    env: { ...w!.env, OPERATARI_CLI: JSON.stringify(["node", CLI]) },
   });
   const { page } = launched;
   await page.getByRole("button", { name: /^demo-app/ }).click();

@@ -3,7 +3,7 @@ import {
   stopEarlierRun,
   type StateStore,
   trackRunProcs,
-} from "@arynbht/rachetari-runner";
+} from "@arynbht/operatari-runner";
 
 interface TakeOverEnv {
   store: StateStore;

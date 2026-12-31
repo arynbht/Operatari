@@ -17,8 +17,8 @@ import { readShots } from "./shots";
 let repo: string;
 let dir: string;
 beforeEach(() => {
-  repo = mkdtempSync(join(tmpdir(), "rachetari-shots-"));
-  dir = join(repo, ".rachetari", "shots", "T-1");
+  repo = mkdtempSync(join(tmpdir(), "operatari-shots-"));
+  dir = join(repo, ".operatari", "shots", "T-1");
   mkdirSync(dir, { recursive: true });
 });
 afterEach(() => rmSync(repo, { recursive: true, force: true }));

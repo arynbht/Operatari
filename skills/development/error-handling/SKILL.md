@@ -5,7 +5,7 @@ metadata:
   origin: ECC
 ---
 
-> **Rachetari copy.** The Python and Go sections are left out. "Silent failures" at the end
+> **Operatari copy.** The Python and Go sections are left out. "Silent failures" at the end
 > comes from the same project's `silent-failure-hunter` agent.
 
 # Error Handling Patterns

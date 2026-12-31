@@ -10,10 +10,9 @@
 //       2 stopped (not a git repo, or git refused).
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { configPath } from "./old-name.mjs";
 import { currentDefaults } from "./operatari-defaults.mjs";
 
 const SECTION = "hygiene";
@@ -41,7 +40,7 @@ const firstLine = (text) => text.split(/\r?\n/).find((l) => l.trim()) ?? "";
 export function wantsStaging(dir) {
   const fallback = currentDefaults().branches.staging;
   try {
-    const value = JSON.parse(readFileSync(configPath(dir), "utf8"))
+    const value = JSON.parse(readFileSync(join(dir, "operatari.json"), "utf8"))
       ?.branches?.staging;
     return typeof value === "boolean" ? value : fallback;
   } catch {

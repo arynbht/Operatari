@@ -13,8 +13,6 @@ import type { CheckOutcome } from "./outcome.js";
  * keeps it.
  */
 export const BANNED_PATH = ".operatari/banned.json";
-/** Where the list lived before the Rachetari → Operatari rename; read when the new one is missing. */
-export const OLD_BANNED_PATH = ".rachetari/banned.json";
 
 const validRegex = (source: string) => {
   try {
@@ -145,7 +143,7 @@ export async function loadBanned(
           .show([`${rev}:${path}`])
           .catch(() => null)
       : readFile(join(repoPath, path), "utf8").catch(() => null);
-  const text = (await read(BANNED_PATH)) ?? (await read(OLD_BANNED_PATH));
+  const text = await read(BANNED_PATH);
   if (text === null) return { version: 1, patterns: [] };
   return BannedListSchema.parse(JSON.parse(text));
 }

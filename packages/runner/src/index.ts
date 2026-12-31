@@ -147,7 +147,7 @@ export {
   orderByDependencies,
   waitsOnOrigin,
 } from "./loop/dependencies.js";
-export { adoptOldState, configPath } from "./old-name.js";
+export { configPath } from "./places.js";
 export { MAX_LANES, scopesOverlap } from "./loop/lanes.js";
 export { askRun, type RunRequest } from "./loop/requests.js";
 export { resume, runLoop } from "./loop/run-loop.js";

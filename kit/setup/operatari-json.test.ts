@@ -328,36 +328,6 @@ describe("agentPermissions and commands (3.12)", () => {
   });
 });
 
-describe("a repo set up as Rachetari", () => {
-  const old = () => {
-    const dir = repo();
-    const third = GENERATIONS.at(-2);
-    writeFileSync(
-      join(dir, "rachetari.json"),
-      JSON.stringify({ version: 1, kit: "0.3.0", ...third?.values, notes: ["mine"] }, null, 2),
-    );
-    return dir;
-  };
-
-  it("renames the settings file and keeps the owner's values", () => {
-    const dir = old();
-    const { lines } = run(dir);
-    expect(lines[0]).toContain("rachetari.json was renamed operatari.json");
-    expect(existsSync(join(dir, "rachetari.json"))).toBe(false);
-    const now = JSON.parse(readFileSync(join(dir, "operatari.json"), "utf8"));
-    expect(now.notes).toEqual(["mine"]);
-    expect(now.riskPaths.ciAgentConfig).toContain("operatari.json");
-    expect(now.riskPaths.ciAgentConfig).not.toContain("rachetari.json");
-  });
-
-  it("changes nothing on a dry run", () => {
-    const dir = old();
-    expect(run(dir, { dryRun: true }).lines[0]).toContain("would be renamed");
-    expect(existsSync(join(dir, "rachetari.json"))).toBe(true);
-    expect(existsSync(join(dir, "operatari.json"))).toBe(false);
-  });
-});
-
 describe("integration, agentEnv, commands.setup and commands.e2e (evaluation change 2)", () => {
   const keys = (extra: Record<string, unknown>) =>
     checkConfig({ ...currentDefaults(), ...extra }).map((p: string) => p.split(":")[0]);

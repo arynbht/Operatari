@@ -9,8 +9,6 @@ import { type ChildProcess, spawn } from "node:child_process";
 
 export const DEFAULT_CALL_TIMEOUT_MINUTES = 20;
 export const CALL_TIMEOUT_ENV = "OPERATARI_CALL_TIMEOUT_MINUTES";
-/** The name before the Rachetari → Operatari rename; read when the new one is unset. */
-export const OLD_CALL_TIMEOUT_ENV = "RACHETARI_CALL_TIMEOUT_MINUTES";
 
 /** Which limit ended a call: its own timeout, or the budget around it. */
 export type TimeLimit = "call" | "budget";
@@ -96,11 +94,7 @@ export function minutesFromEnv(
 }
 
 export function callTimeoutMinutes(env: NodeJS.ProcessEnv = process.env) {
-  return minutesFromEnv(
-    CALL_TIMEOUT_ENV,
-    minutesFromEnv(OLD_CALL_TIMEOUT_ENV, DEFAULT_CALL_TIMEOUT_MINUTES, env),
-    env,
-  );
+  return minutesFromEnv(CALL_TIMEOUT_ENV, DEFAULT_CALL_TIMEOUT_MINUTES, env);
 }
 
 interface Budget {

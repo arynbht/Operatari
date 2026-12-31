@@ -199,7 +199,7 @@ describe("judge tier 2", { timeout: 30_000 }, () => {
       decisions: [
         {
           asked: "schema_change: touches migrations/001.sql",
-          by: "rachetari runtime (for dev@example.com)",
+          by: "operatari runtime (for dev@example.com)",
           at: "2026-11-21T18:00:00.000Z",
           note: "",
           flagged: true,
@@ -230,7 +230,7 @@ describe("judge tier 2", { timeout: 30_000 }, () => {
       ],
     });
     const r = await repoWithChange(
-      { ...BASE, ".rachetari/banned.json": banned },
+      { ...BASE, ".operatari/banned.json": banned },
       CHANGE,
     );
     const { ai, calls } = scripted(

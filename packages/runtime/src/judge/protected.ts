@@ -27,15 +27,12 @@ export interface ProtectedFinding {
 
 /** The judge's own record of what counts as a protected path. */
 export const PROTECTED = {
-  // `.rachetari/` is the name before the Rachetari → Operatari rename.
-  operatariState: [".operatari/**", ".rachetari/**"],
+  operatariState: [".operatari/**"],
   // Which skills an agent loads, at which pins, with which reviewed scan
   // exceptions: a human's call, never the agent's.
   skillRegistry: [
     ".operatari/skills.lock",
     ".operatari/skills/**",
-    ".rachetari/skills.lock",
-    ".rachetari/skills/**",
     "packages/registry/manifests/**",
   ],
   // Agent harness settings: hooks configured here run code on their own.
@@ -173,7 +170,7 @@ export function findProtected(
         reason: "operatari-state",
         path: entry.path,
         detail:
-          "changes Operatari state (.operatari/** or .rachetari/**): waivers, evidence and profile are human decisions",
+          "changes Operatari state (.operatari/**): waivers, evidence and profile are human decisions",
       });
     } else if (paths.some(isLintConfig)) {
       findings.push({
@@ -221,7 +218,7 @@ export function findProtected(
   return findings;
 }
 
-/** `.operatari/**` (or `.rachetari/**`), lint or CI config: always judged as it was at base. */
+/** `.operatari/**`, lint or CI config: always judged as it was at base. */
 export function isProtectedConfig(path: string): boolean {
   return (
     isOperatariState(path) ||

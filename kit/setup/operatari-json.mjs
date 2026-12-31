@@ -19,7 +19,6 @@ import { isDeepStrictEqual, parseArgs } from "node:util";
 
 import { describeCommands, findCheckCommands } from "./check-commands.mjs";
 import { detectEol, withEol } from "./eol.mjs";
-import { configPath, renameOldConfig } from "./old-name.mjs";
 import { setPlanner } from "./planner-model.mjs";
 import {
   BUDGET_LEVELS,
@@ -329,10 +328,9 @@ function readExisting(file) {
 export function run(dir, { dryRun = false, options } = {}) {
   const edits = parseOptions(options);
   if (edits.problems.length) return { status: "error", lines: edits.problems };
-  const { before, existing, error } = readExisting(configPath(dir));
-  if (error) return { status: "error", lines: [error] };
-  const renamed = renameOldConfig(dir, { dryRun });
   const file = join(dir, FILE);
+  const { before, existing, error } = readExisting(file);
+  if (error) return { status: "error", lines: [error] };
 
   const { config, report } = mergeConfig(withEdits(existing, edits));
   const filled = fillCommands(dir, config);
@@ -344,7 +342,6 @@ export function run(dir, { dryRun = false, options } = {}) {
   const problems = checkConfig(config);
   const list = (label, keys) => (keys.length ? [`${label}: ${keys.join(", ")}`] : []);
   const lines = [
-    ...(renamed ? [renamed] : []),
     `${FILE} ${dryRun && state !== "unchanged" ? `would be ${state}` : state} (format ${FORMAT_VERSION}, kit ${KIT_VERSION})`,
     ...(before === undefined ? [] : list("added", report.added)),
     ...list("replaced kit defaults", report.updated),

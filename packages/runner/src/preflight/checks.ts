@@ -2,7 +2,7 @@ import { dirname, join, parse } from "node:path";
 
 import picomatch from "picomatch";
 
-import { machineHome } from "../old-name.js";
+import { machineHome } from "../places.js";
 import { defaultCardValidator } from "./card.js";
 import { steersAgents } from "./steers.js";
 import type {

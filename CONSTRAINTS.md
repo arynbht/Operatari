@@ -10,9 +10,7 @@ What the code and config already do. Everything here is read from the repo as it
 
 - One pnpm workspace (`pnpm@10.32.1`, Node 22 per `.nvmrc`): `packages/*` and `apps/*`.
 - Package names are `@arynbht/operatari` (packages/cli, bin `operatari`), `-engine`,
-  `-runtime`, `-card`, `-runner` and `-desktop` (apps/desktop). The names from
-  before 2026-12-30 (D-31) for the settings file, state folder, role files and PR-comment
-  marker are still read, and never written.
+  `-runtime`, `-card`, `-runner` and `-desktop` (apps/desktop).
 - The lockfile is committed and CI installs with `--frozen-lockfile`. Dependency versions
   come from Rivetari's lockfile at `32f4b88`; a dependency arrives only with the code that
   needs it, at the version Rivetari used.

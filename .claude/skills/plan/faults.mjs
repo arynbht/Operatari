@@ -206,11 +206,10 @@ export function readCard(text) {
 
 function load(paths, repo) {
   if (paths.length === 1 && paths[0].endsWith(".json")) return JSON.parse(readFileSync(resolve(paths[0]), "utf8"));
-  // The second is the name before the system was renamed.
-  const config = ["operatari.json", "rachetari.json"].map((name) => join(repo, name)).find((f) => existsSync(f));
+  const config = join(repo, "operatari.json");
   return {
     cards: paths.map((p) => readCard(readFileSync(resolve(p), "utf8"))),
-    riskPaths: config ? JSON.parse(readFileSync(config, "utf8")).riskPaths : {},
+    riskPaths: existsSync(config) ? JSON.parse(readFileSync(config, "utf8")).riskPaths : {},
   };
 }
 

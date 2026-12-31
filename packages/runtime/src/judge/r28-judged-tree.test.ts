@@ -90,7 +90,7 @@ describe(
       // Reviews from before the marker had them: the heading still says the verdict.
       expect(
         readMarker(
-          "<!-- rachetari-judge-review round=2 -->\n### Rachetari judge · round 2 · 1 blocking",
+          "<!-- operatari-judge-review round=2 -->\n### Operatari judge · round 2 · 1 blocking",
         ),
       ).toMatchObject({ round: 2, verdict: "request-changes", tree: null });
     });
@@ -128,7 +128,7 @@ describe(
     it("matches an older marker without a tree by the reviewed commit's tree", async () => {
       const { dir, judged, merge, tree } = await mergedHead();
       const old =
-        "<!-- rachetari-judge-review round=1 -->\n### Rachetari judge · round 1 · approve";
+        "<!-- operatari-judge-review round=1 -->\n### Operatari judge · round 1 · approve";
       const carried = await carriedFor(
         { repoPath: dir, ai: {} as never },
         [

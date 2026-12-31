@@ -29,7 +29,7 @@ Notes from me: $ARGUMENTS
 - Copy from `${CLAUDE_SKILL_DIR}/templates/` (the `templates/...` paths below), never from
   memory, in the repo's line endings as `${CLAUDE_SKILL_DIR}/eol.mjs` finds them.
 - The "How work is done here" section of `CLAUDE.md`, from `templates/CLAUDE-section.md`
-  exactly. If `CLAUDE.md` has a "start every task with /rachetari" line, tell me.
+  exactly.
 - `cards/TEMPLATE.md` (from `templates/CARD.md`), `cards/done/`, `BACKLOG.md`, and
   `BACKLOG.md merge=union` in `.gitattributes`, so the lines the merger appends from each
   card's "Parked" merge without conflict. No example lines in either file.

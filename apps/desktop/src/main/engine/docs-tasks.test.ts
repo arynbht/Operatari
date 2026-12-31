@@ -29,28 +29,15 @@ describe("listDocs", () => {
   it("lists the repo's docs and leaves out the task ledgers", async () => {
     write("AGENTS.md", "# Agents");
     write("docs/architecture.md", "# Architecture");
-    write(".rachetari/autonomy/ledger.md", "# Autonomy");
-    write(".rachetari/tasks/T-0001/card.md", "# Card");
-    write(".rachetari/tasks/T-0002/proof/notes.md", "# Proof");
+    write(".operatari/autonomy/ledger.md", "# Autonomy");
+    write(".operatari/tasks/T-0001/card.md", "# Card");
+    write(".operatari/tasks/T-0002/proof/notes.md", "# Proof");
 
     const paths = (await listDocs(repo)).map((d) => d.path);
     expect(paths).toEqual([
-      ".rachetari/autonomy/ledger.md",
+      ".operatari/autonomy/ledger.md",
       "AGENTS.md",
       "docs/architecture.md",
-    ]);
-  });
-
-  it("reads .operatari/ beside .rachetari/, leaving out both task ledgers", async () => {
-    write(".operatari/notes.md", "# Notes");
-    write(".operatari/tasks/T-0003/card.md", "# Card");
-    write(".rachetari/autonomy/ledger.md", "# Autonomy");
-    write(".rachetari/tasks/T-0001/card.md", "# Card");
-
-    const paths = (await listDocs(repo)).map((d) => d.path);
-    expect(paths).toEqual([
-      ".operatari/notes.md",
-      ".rachetari/autonomy/ledger.md",
     ]);
   });
 });

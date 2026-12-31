@@ -110,7 +110,7 @@ export type FindJudged = (
   head: string,
 ) => Promise<CarriedVerdict | null>;
 
-const MARK = /^<!-- (?:operatari|rachetari)-judge-review round=(\d+)(.*?)-->/;
+const MARK = /^<!-- operatari-judge-review round=(\d+)(.*?)-->/;
 
 /** What an earlier review's marker and heading say about it. */
 export function readMarker(body: string): {
@@ -127,7 +127,7 @@ export function readMarker(body: string): {
   )?.[1] as ReviewVerdict | undefined;
   // Reviews from before the marker said it: the heading does.
   const heading =
-    /### (?:Operatari|Rachetari) judge · round \d+ · (approve|needs a human|request changes|\d+ blocking)/.exec(
+    /### Operatari judge · round \d+ · (approve|needs a human|request changes|\d+ blocking)/.exec(
       body,
     )?.[1];
   const verdict =

@@ -43,7 +43,6 @@ export function estimateCost(model: string, usage: AiUsage): number {
 }
 
 const LOG_PATH = ".operatari/ai-usage.log";
-const OLD_LOG_PATH = ".rachetari/ai-usage.log";
 
 /** Append one usage record as a JSON line. */
 export async function appendUsage(
@@ -65,15 +64,9 @@ async function readLog(path: string): Promise<string> {
   }
 }
 
-/**
- * Read all usage records, the log from before the Rachetari → Operatari rename first; a
- * missing log is an empty history.
- */
+/** Read all usage records; a missing log is an empty history. */
 export async function loadUsage(repoPath: string): Promise<UsageEntry[]> {
-  const raw = [
-    await readLog(resolve(repoPath, OLD_LOG_PATH)),
-    await readLog(resolve(repoPath, LOG_PATH)),
-  ].join("\n");
+  const raw = await readLog(resolve(repoPath, LOG_PATH));
   const entries: UsageEntry[] = [];
   for (const line of raw.split("\n")) {
     if (!line.trim()) continue;

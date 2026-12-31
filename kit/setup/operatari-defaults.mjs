@@ -48,7 +48,7 @@ export const GENERATIONS = [
           ".claude/**",
           "**/CLAUDE.md",
           "**/AGENTS.md",
-          "rachetari.json",
+          "operatari.json",
         ],
         dependencies: [
           "**/package.json",
@@ -149,20 +149,8 @@ GENERATIONS.push({
   },
 });
 
-// Kit 0.4.0: the system was renamed from Rachetari, and its settings file with it.
-const third = GENERATIONS.at(-1);
-const { riskPaths } = third.values;
-GENERATIONS.push({
-  kit: "0.4.0",
-  values: {
-    ...clone(third.values),
-    riskPaths: {
-      ...clone(riskPaths),
-      ciAgentConfig: riskPaths.ciAgentConfig.map((p) => (p === "rachetari.json" ? "operatari.json" : p)),
-    },
-  },
-  roles: clone(third.roles),
-});
+// Kit 0.4.0 changed the settings file's name and none of its defaults.
+GENERATIONS.push({ ...clone(GENERATIONS.at(-1)), kit: "0.4.0" });
 
 /** The current defaults in full, with roles taken from the given budget level. */
 export function currentDefaults(budget) {

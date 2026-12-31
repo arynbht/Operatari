@@ -52,9 +52,6 @@ export async function savePictures(
         ...buildAgentEnv(deps.env, { pass: input.config.agentEnv?.pass }),
         OPERATARI_SHOTS_DIR: dir,
         OPERATARI_CARD_ID: input.cardId,
-        // A repo's own command may still read the old names.
-        RACHETARI_SHOTS_DIR: dir,
-        RACHETARI_CARD_ID: input.cardId,
       },
       timeoutMs: LIMIT_MS,
     });

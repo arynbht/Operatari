@@ -12,7 +12,6 @@ const STEERS_AGENTS = [
   "**/AGENTS.md",
   "**/.mcp.json",
   "**/operatari.json",
-  "**/rachetari.json",
 ];
 
 export const steersAgents = picomatch(STEERS_AGENTS, {

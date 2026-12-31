@@ -103,7 +103,7 @@ describe("banned patterns", () => {
     await git.add(["-A"]);
     await git.commit("base", ["--no-verify"]);
     const base = (await git.revparse(["HEAD"])).trim();
-    await mkdir(join(dir, ".rachetari"), { recursive: true });
+    await mkdir(join(dir, ".operatari"), { recursive: true });
     await writeFile(
       join(dir, BANNED_PATH),
       JSON.stringify({ version: 1, patterns: [] }),

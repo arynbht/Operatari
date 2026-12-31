@@ -66,3 +66,12 @@ changes. It replaces the old session prompt in `docs/refit-plan.md` §1.
 - Evidence (commands and results) goes in the commit messages and the PR body.
 - No bookkeeping commits: no `metrics/refit.ndjson` line (the owner, 2026-12-21: metrics
   are written on merge instead).
+
+## Who commits are credited to (this repo only)
+
+- Commits and PRs are the owner's (asked for on 2026-12-30). Before the first commit, set in this
+  clone: `git config user.name "Aryan Bhatia"` and
+  `git config user.email "151797123+arynbht@users.noreply.github.com"`. If the machine signs
+  commits with a key that isn't the owner's (a cloud session does), also
+  `git config commit.gpgsign false`. Never use another of the owner's addresses.
+- No "Co-Authored-By", session link or "Generated with" line in a commit or PR.

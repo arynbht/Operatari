@@ -9,6 +9,12 @@ import type { CardRunInput, PipelineDeps, Role, Verdict } from "./types.js";
 /** How an agent marks what the owner hears of at once; everything else waits for them. */
 const URGENT = /\[(?:crash|data loss)\]/i;
 
+/**
+ * The reviewer's proof that a change is safe, in the words its instructions give it. It is
+ * in the run report, and there is nothing in it for the owner to decide.
+ */
+const PROOF = /^the change is safe because\b/i;
+
 /** How much of the list an agent is shown: the newest, each cut to a line. */
 const SHOWN = { lines: 40, chars: 240 };
 
@@ -56,9 +62,10 @@ export function createNoticer(
     },
     /** Only the last review's notes: an earlier one says the same in other words. */
     review({ findings }: Verdict, last: boolean): void {
-      for (const f of findings)
-        if (f.severity === "note" && (last || URGENT.test(f.text)))
-          tell("reviewer", describeFinding(f));
+      for (const f of findings) {
+        if (f.severity !== "note" || PROOF.test(f.text)) continue;
+        if (last || URGENT.test(f.text)) tell("reviewer", describeFinding(f));
+      }
     },
   };
 }

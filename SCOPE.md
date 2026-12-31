@@ -180,7 +180,8 @@ get a review packet per card and a digest.
 - Tool problems are parked with `[tool]`, never fixed during a run.
 - What a run's agents notice and leave alone goes in `.operatari/bugs.md`, written only by
   the runner. The owner marks each fix, keep or drop, and `/card bugs` acts on it. A crash
-  or lost data is told at once.
+  or lost data is told at once. A reviewer's proof that a change is safe stays in the
+  report.
 - The report is written after every merge, so a crash loses nothing, and a run resumes
   where it stopped.
 - A card a builder stopped with a question carries on once I answer: I answer it on the

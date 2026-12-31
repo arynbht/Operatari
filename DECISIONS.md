@@ -462,3 +462,20 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
 - **Left out:** installing packages when a merge changed the lockfile, and how long the
   checks take, which the events don't record.
 - **Reverse:** drop `strayed` and `fixableAfterMerge` from `pipeline/diff-hold.ts`.
+
+## D-33 · owner, 2026-12-31 · A reviewer's proof is not a question for the owner
+
+- **Question:** the same one as D-32, asked of the next run.
+- **Measured:** ten cards in 25 minutes for $12.84, all finished with nobody stepping in and
+  no fix round, so D-32's rounds were not tried by it. These cards were small, and each was
+  checked against the code before it was written, so the number isn't a fair match for the
+  two earlier runs. What was left for the owner grew instead: 162 lines in
+  `.operatari/bugs.md`, each with a blank "Decision:", and 23 of them only say why a change
+  is safe.
+- **Chose:** a note that starts "The change is safe because" stays in the run report and is
+  no longer put on that list. Those are the words the reviewer's instructions give it, and
+  38 of the 41 proofs in two projects start with them. Any other wording still reaches the
+  owner.
+- **Left out:** taking a line off the list when a later card fixes it. Nothing records which
+  card fixed what.
+- **Reverse:** drop `PROOF` from `pipeline/noticed.ts`.

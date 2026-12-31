@@ -1,0 +1,169 @@
+<!doctype html><meta charset="utf8" /><meta
+  name="viewport"
+  content="width=device-width"
+/><title>Client</title><link rel="stylesheet" href="base.css" /><link
+  rel="stylesheet"
+  href="page.css"
+/>
+<style>
+  .sky {
+    display: flex;
+    height: 212px;
+    margin: 0 calc(var(--gutter) * -1);
+    padding: 0 var(--gutter);
+  }
+  .mo {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    border-left: 1px solid var(--grid);
+    padding-left: 7px;
+  }
+  .mo > span {
+    position: absolute;
+    top: 0;
+    left: 8px;
+    font-size: 13px;
+    color: var(--pale);
+  }
+  .mo > em {
+    position: absolute;
+    left: 8px;
+    font-style: normal;
+    font-weight: 650;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .mo i {
+    border-radius: 4px 4px 0 0;
+    background: var(--sun);
+    display: block;
+    flex: none;
+  }
+  .mo i.gap {
+    border-bottom: 0;
+  }
+  .pr {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.35fr) 104px 82px;
+  }
+  .tm {
+    grid-template-columns:
+      52px minmax(0, 1.6fr) minmax(0, 1fr)
+      58px 46px 66px 104px;
+    padding: 9px 0;
+  }
+  .inv {
+    grid-template-columns: 78px minmax(0, 1fr) 130px 84px 60px;
+  }
+  @media (max-width: 760px) {
+    .sky {
+      --k: 0.66;
+      height: 150px;
+      overflow: hidden;
+    }
+    .mo:nth-child(-n + 6) {
+      display: none;
+    }
+    .pr {
+      grid-template-columns: 1fr auto;
+    }
+    .pr .meter {
+      grid-column: 1/-1;
+      margin: 8px 0 2px;
+      order: 3;
+    }
+    .tm {
+      grid-template-columns: 1fr auto;
+    }
+    .inv {
+      grid-template-columns: 1fr auto 78px;
+    }
+    .mo > em {
+      font-size: 13px;
+    }
+    .inv .r a {
+      padding: 10px 0;
+    }
+  }
+</style>
+<body>
+  <script src="data.js"></script>
+  <script>
+    const H = E.filter((e) => e.c == "harbor"),
+      not = H.filter((e) => e.state == "open" || e.state == "waiting"),
+      sent = H.filter((e) => e.state == "sent"),
+      paid = H.filter((e) => e.state == "paid"),
+      exp = 4500;
+    const book = H.filter((e) => e.k == "book"),
+      months = [...Array(12)].map(
+        (_, i) => "2026-" + String(i + 1).padStart(2, "0"),
+      );
+    const months_ = by(H, (e) => e.d.slice(0, 7)),
+      maxM = Math.max(...Object.values(months_).map(mins));
+    const sky = months
+      .map((m) => {
+        const a = months_[m] || [],
+          g = by(a, (e) => e.k + "|" + e.rate),
+          t = Math.max(0, ...a.map((e) => e.rate));
+        return `<div class=mo><span>${day(m + "-01", { month: "short" })}</span>${a.length ? `<em style="bottom:calc(${t * 1.18}px*var(--k,1) + 6px)">${usd(Math.round(cents(a) / 100) * 100)}</em>` : ""}${Object.values(
+          g,
+        )
+          .sort((x, y) => y[0].rate - x[0].rate)
+          .map(
+            (b) =>
+              `<i class="${b[0].state == "sent" ? "half" : b[0].state != "paid" ? "gap" : ""}" style="height:calc(${b[0].rate * 1.18}px*var(--k,1));width:calc((100% - 14px)*${mins(b) / maxM})"></i>`,
+          )
+          .join("")}</div>`;
+      })
+      .join("");
+    const proj = [
+      ["book", "40:00 agreed", 2400, book],
+      [
+        "care",
+        "4:00 a month",
+        240,
+        H.filter((e) => e.k == "care" && e.d >= "2026-12"),
+      ],
+    ];
+    const invs = Object.entries(by([...paid, ...sent], (e) => e.d.slice(0, 7)))
+      .sort()
+      .reverse()
+      .slice(0, 6);
+    let no = 39;
+    document.body.innerHTML = `<header class=field>${top_("Clients")}<div class=say><div><h1>Harbor Dental has ${usd(cents(not) + exp)} to bill.<span>Online booking has ${hm(2400 - mins(book))} left.</span></h1></div><div class=acts><button class="b sec">Add time</button><button class="b sec">Change</button><button class=b>Draft invoice</button></div></div>
+<div class=key><span><i></i>Paid</span><span><i class=half></i>Sent, not paid yet</span><span><i class=gap></i>Not billed yet</span><span class=no>Wider is more hours, taller is a higher rate.</span></div><div class=sky>${sky}</div></header>
+<div class=two><div class=main>
+<section><div class=h><h2>Projects</h2><a>Add a project</a></div>
+${proj.map(([k, l, b, a]) => `<div class="row pr"><div><a>${P[k].n}</a><small>${P[k].code}, ${k == "book" ? "$120 an hour, Sam at $95" : "$90 an hour, repeats monthly"}</small></div><div class=meter><i style="width:${(mins(a) / b) * 100}%"></i></div><div class=r><b>${hm(mins(a))}</b><small>of ${l}</small></div><div class="r no"><b>${usd(cents(a.filter((e) => e.state != "sent" && e.state != "paid")))}</b><small>not billed</small></div></div>`).join("")}
+<div class="row pr"><div><a>Reminder texts</a><small>HAR-3, fixed price</small></div><div class="sub no">Estimate accepted Dec 4. Starts Jan 11.</div><div class=r><b>$1,800</b><small>agreed</small></div><div class="r no"><b>$0</b><small>not billed</small></div></div>
+<div class="row pr"><div><a>New website</a><small>HAR-1, finished in June</small></div><div class="sub no">Came in under its 200:00</div><div class=r><b>${hm(mins(H.filter((e) => e.k == "web")))}</b><small>worked</small></div><div class="r no"><b>$0</b><small>not billed</small></div></div>
+</section>
+<section><div class=h><h2>Latest time</h2><a>See all ${H.length} in the log</a></div>
+${H.slice(-7)
+  .reverse()
+  .map(
+    (e) =>
+      `<div class="row tm"><span class="sub no">${day(e.d)}</span><div>${e.note}<small class=only>${day(e.d)}, ${e.who}</small></div><span class="sub no">${P[e.k].n}</span><span class="sub no">${e.who}</span><b class=r>${hm(e.m)}</b><b class="r no">${usd(e.cents)}</b><span class="r no">${stateOf(e)}</span></div>`,
+  )
+  .join("")}</section>
+<section><div class=h><h2>Invoices</h2><a>New invoice</a></div>
+${invs
+  .map(([m, a]) => {
+    const n = "INV-00" + no--,
+      p = a[0].state == "paid",
+      end = add(add(m + "-28", 5).slice(0, 7) + "-01", -1);
+    return `<div class="row inv"><a>${n}</a><span class=sub>${day(end)}, ${hm(mins(a))} of work</span><span class="${p ? "sub" : ""} no">${p ? "Paid in " + (6 + (no % 7)) + " days" : "Due " + day(add(end, 30))}</span><b class=r>${usd(cents(a))}</b><span class="r no"><a>PDF</a></span></div>`;
+  })
+  .join("")}</section>
+</div><aside class=side>
+<section><h2 style="margin-bottom:10px">This year</h2><dl><dt>Worked</dt><dd>${hm(mins(H))}</dd><dt>Earned</dt><dd>${usd(cents(H) + exp)}</dd><dt>Paid</dt><dd>${usd(cents(paid))}</dd><dt>Sent, not paid yet</dt><dd>${usd(cents(sent))}</dd><dt>Usually pays in</dt><dd>9 days</dd></dl></section>
+<section><div class=h><h2>People</h2><a>Add</a></div><div class=person><b>Priya Nair</b><span>Office manager, gets the invoices</span><a>priya@harbordental.example</a></div><div class=person><b>Dr. Owen Hale</b><span>Owner, approves estimates</span><a>(207) 555-0142</a></div></section>
+<section><div class=h><h2>What you agreed</h2><a>Change</a></div><dl><dt>Usual rate</dt><dd>$120 an hour</dd><dt>Days to pay</dt><dd>30</dd><dt>Round time up to</dt><dd>15 minutes</dd><dt>Every entry needs a note</dt><dd>Yes</dd><dt>Hosting</dt><dd>$120 a month</dd></dl></section>
+<section><div class=h><h2>Their page</h2><a>Copy link</a></div><p>Priya opened it on December 7. The link works until March 9.</p></section>
+<section><div class=h><h2>Files</h2><a>Add</a></div><div class=file><a>Agreement, signed.pdf</a><span>Nov 5</span></div><div class=file><a>Office hours.xlsx</a><span>Nov 10</span></div><div class=file><a>Logo files.zip</a><span>Jan 14</span></div></section>
+<section><div class=h><h2>Notes</h2><a>Write one</a></div><p>Call after 4, the front desk is busy before that. They close the last week of December.</p><p class=sub style="margin-top:4px">Jordan, November 12</p></section>
+</aside></div>${foot}`;
+  </script>
+</body>

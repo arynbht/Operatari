@@ -5,6 +5,9 @@ don't append. History lives in git and `DECISIONS.md`. See `docs/pstack-lessons.
 
 Last written: 2026-12-30, cloud session, branch `claude/rename-operatari`.
 
+**Newer than this page:** [`docs/handoff-2026-12-31/README.md`](docs/handoff-2026-12-31/README.md),
+the handoff of 2026-12-31. Read it first. #160 is merged and the rename is done.
+
 ## Capsule
 
 - The next real test is the owner's portfolio, started from an empty page so the effect can

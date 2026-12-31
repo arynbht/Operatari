@@ -1,0 +1,385 @@
+@font-face {
+  font-family: S;
+  src: url("schibsted-grotesk.woff2");
+  font-weight: 400 900;
+}
+body {
+  font-family: S, sans-serif;
+  --rule: #dbe8e9;
+}
+.field {
+  padding-bottom: 0;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  height: 62px;
+}
+.brand {
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+nav {
+  display: flex;
+  gap: 2px;
+}
+nav a {
+  color: var(--pale);
+  padding: 9px 13px;
+  border-radius: 9px;
+}
+nav a[aria-current] {
+  background: var(--deep-2);
+  color: #fff;
+  font-weight: 650;
+}
+.find {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: var(--deep-2);
+  color: var(--pale);
+  height: 40px;
+  width: 330px;
+  border-radius: 10px;
+  padding: 0 12px;
+}
+.find svg {
+  width: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  flex: none;
+}
+.find span {
+  white-space: nowrap;
+  overflow: hidden;
+}
+.find kbd {
+  margin-left: auto;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.b {
+  min-height: 40px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 10px;
+  font-weight: 650;
+  white-space: nowrap;
+  background: var(--deep);
+  color: #fff;
+}
+.b.sec {
+  background: none;
+  color: inherit;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.field .b:not(.sec) {
+  background: var(--sun);
+  color: var(--ink);
+}
+.field .bar .new {
+  margin-left: -14px;
+  background: var(--deep-2);
+  color: #fff;
+}
+.say {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 32px;
+  padding: 10px 0 24px;
+}
+h1 {
+  font-size: 46px;
+  line-height: 1.03;
+  letter-spacing: -0.035em;
+  font-weight: 560;
+}
+h1 span {
+  display: block;
+  color: var(--sun);
+}
+.under {
+  color: var(--pale);
+  margin-top: 12px;
+}
+.acts {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.tabs {
+  display: flex;
+  gap: 22px;
+}
+.tabs a {
+  color: var(--pale);
+  padding: 6px 0;
+}
+.tabs a.on {
+  color: #fff;
+  font-weight: 650;
+  box-shadow: 0 2px var(--sun);
+}
+.key {
+  display: flex;
+  gap: 18px;
+  color: var(--pale);
+  font-size: 13px;
+  padding-bottom: 12px;
+  flex-wrap: wrap;
+}
+.key i {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  margin-right: 7px;
+  vertical-align: -2px;
+  background: var(--sun);
+}
+i.half {
+  background: #7f8b42 !important;
+}
+i.gap {
+  background: none !important;
+  border: 1.5px dashed var(--sun);
+}
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  background: var(--paper);
+}
+.main {
+  padding: 26px 36px 40px var(--gutter);
+}
+.side {
+  background: var(--band);
+  padding: 26px var(--gutter) 40px 30px;
+  font-size: 14px;
+}
+section + section {
+  margin-top: 36px;
+}
+.side section + section {
+  margin-top: 28px;
+}
+.h {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.h a,
+.h span {
+  font-size: 14px;
+}
+.h > :nth-child(2) {
+  margin-left: auto;
+}
+.h span {
+  color: var(--sub);
+}
+a {
+  text-decoration: underline;
+  font-weight: 600;
+}
+nav a,
+.tabs a {
+  text-decoration: none;
+  font-weight: 400;
+}
+.row {
+  display: grid;
+  align-items: center;
+  gap: 0 16px;
+  padding: 11px 0;
+  border-top: 1px solid var(--rule);
+}
+.row small,
+.sub {
+  color: var(--sub);
+  font-size: 13px;
+  display: block;
+}
+.r {
+  text-align: right;
+}
+.row b {
+  font-weight: 650;
+}
+.row small.only {
+  display: none;
+}
+.row small.late {
+  color: var(--late);
+}
+.meter {
+  position: relative;
+  height: 22px;
+  background: var(--band);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.meter i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--sun);
+}
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 7px 16px;
+}
+dt {
+  color: var(--sub);
+}
+dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+.st {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.st.open {
+  font-weight: 650;
+}
+.st.waiting {
+  font-weight: 650;
+  color: var(--late);
+}
+.st.sent,
+.st.paid,
+.st.own {
+  color: var(--sub);
+}
+.late {
+  color: var(--late);
+  font-weight: 650;
+}
+footer {
+  display: flex;
+  gap: 24px;
+  padding: 22px var(--gutter) 26px;
+  background: var(--band);
+}
+footer a {
+  font-weight: 400;
+}
+.side + footer {
+  border: 0;
+}
+.file {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid #cfdfe0;
+}
+.file span {
+  color: var(--sub);
+  white-space: nowrap;
+}
+.person {
+  padding: 8px 0;
+  border-top: 1px solid #cfdfe0;
+}
+.person span {
+  display: block;
+  color: var(--sub);
+}
+.sky {
+  position: relative;
+}
+@media (max-width: 760px) {
+  .bar {
+    gap: 0;
+    height: 58px;
+    margin: 0 -8px;
+  }
+  .brand,
+  .find span,
+  .find kbd,
+  .bar .new {
+    display: none;
+  }
+  .find {
+    width: 44px;
+    height: 44px;
+    background: none;
+    padding: 0 14px;
+    margin: 0;
+    order: 9;
+  }
+  nav {
+    flex: 1;
+    justify-content: space-between;
+  }
+  nav a {
+    padding: 11px 9px;
+  }
+  .say {
+    display: block;
+    padding: 8px 0 16px;
+  }
+  h1 {
+    font-size: 32px;
+  }
+  .acts {
+    justify-content: flex-start;
+    margin-top: 14px;
+  }
+  .b {
+    min-height: 44px;
+  }
+  .tabs {
+    margin-top: 12px;
+  }
+  .tabs a {
+    padding: 11px 0;
+  }
+  .two {
+    display: block;
+  }
+  .main {
+    padding: 20px var(--gutter) 28px;
+  }
+  .side {
+    padding: 22px var(--gutter) 28px;
+    font-size: 15px;
+  }
+  .person a,
+  .file a {
+    padding: 8px 0;
+    display: inline-block;
+  }
+  .file {
+    align-items: center;
+    padding: 3px 0;
+  }
+  footer {
+    flex-wrap: wrap;
+    gap: 4px 20px;
+  }
+  footer a {
+    padding: 11px 0;
+  }
+  footer b {
+    width: 100%;
+  }
+  .no {
+    display: none !important;
+  }
+  .row small.only {
+    display: block;
+  }
+}

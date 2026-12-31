@@ -1,0 +1,226 @@
+<!doctype html><meta charset="utf8" /><meta
+  name="viewport"
+  content="width=device-width"
+/><title>Project</title><link rel="stylesheet" href="base.css" /><link
+  rel="stylesheet"
+  href="page.css"
+/>
+<style>
+  .sky {
+    height: 236px;
+  }
+  .tick {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-left: 1px solid var(--grid);
+  }
+  .tick span {
+    position: absolute;
+    left: 8px;
+    top: 0;
+    font-size: 13px;
+    color: var(--pale);
+    white-space: nowrap;
+  }
+  .bl {
+    position: absolute;
+    bottom: 0;
+    border-radius: 5px 5px 0 0;
+    background: var(--sun);
+    color: var(--ink);
+    padding: 10px 0 0 11px;
+    overflow: hidden;
+    white-space: nowrap;
+    border-right: 2px solid var(--deep);
+  }
+  .bl b {
+    display: block;
+    font-size: 15px;
+  }
+  .bl span {
+    font-size: 13px;
+    display: block;
+  }
+  .bl.sam {
+    background: #e2ad1f;
+  }
+  .left {
+    position: absolute;
+    bottom: 0;
+    border: 2px dashed var(--sun);
+    border-bottom: 0;
+    border-radius: 5px 5px 0 0;
+    color: var(--sun);
+    padding: 12px 14px;
+    text-align: right;
+  }
+  .left b {
+    font-size: 26px;
+    letter-spacing: -0.03em;
+    font-weight: 600;
+    display: block;
+    line-height: 1.1;
+  }
+  .warn {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: #fff;
+  }
+  .warn span {
+    position: absolute;
+    left: 9px;
+    top: 0;
+    font-size: 13px;
+    font-weight: 650;
+    background: var(--deep);
+    padding-right: 8px;
+    white-space: nowrap;
+  }
+  .tk {
+    grid-template-columns: 22px minmax(0, 1.5fr) minmax(0, 1fr) 118px 78px;
+  }
+  .wh {
+    grid-template-columns: 86px minmax(0, 1fr) 58px 96px 74px;
+  }
+  .tm {
+    grid-template-columns: 52px 104px minmax(0, 1.6fr) 84px 52px 46px 66px;
+    padding: 9px 0;
+  }
+  .ck {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    box-shadow: inset 0 0 0 1.5px var(--sub);
+  }
+  .ck.y {
+    background: var(--deep);
+    box-shadow: none;
+    position: relative;
+  }
+  .ck.y:after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 3px;
+    width: 4px;
+    height: 8px;
+    border: solid #fff;
+    border-width: 0 2px 2px 0;
+    transform: rotate(42deg);
+  }
+  .done b {
+    font-weight: 400;
+    color: var(--sub);
+  }
+  @media (max-width: 760px) {
+    .sky {
+      height: 172px;
+      --k: 0.72;
+    }
+    .bl > *,
+    .left > * {
+      display: none !important;
+    }
+    .warn span {
+      left: auto;
+      right: 9px;
+      padding: 0 0 0 8px;
+    }
+    .tk {
+      grid-template-columns: 22px 1fr auto;
+    }
+    .tk .meter {
+      grid-column: 2/-1;
+      margin-top: 8px;
+      height: 14px;
+      order: 3;
+    }
+    .wh {
+      grid-template-columns: 70px 1fr 52px;
+    }
+    .tm {
+      grid-template-columns: 1fr auto;
+    }
+  }
+</style>
+<body>
+  <script src="data.js"></script>
+  <script>
+    const B = E.filter((e) => e.k == "book"),
+      used = mins(B),
+      bud = 2400,
+      left = bud - used,
+      pc = (m) => (m / bud) * 100;
+    const wk = by(B, (e) => monday(e.d)),
+      wks = Object.keys(wk).sort();
+    const pace = mins(B.filter((e) => e.d >= add(TODAY, -14))) / 10;
+    let out = TODAY,
+      l = left;
+    while (l > 0) {
+      out = add(out, 1);
+      if (dow(out) < 5) l -= pace;
+    }
+    let x = 0;
+    const bl = wks
+      .flatMap((w) =>
+        Object.entries(by(wk[w], (e) => e.who))
+          .sort()
+          .map(([who, a]) => {
+            const m = mins(a),
+              r = a[0].rate,
+              h = `<div class="bl ${who == "Sam" ? "sam" : ""}" style="left:${pc(x)}%;width:${pc(m)}%;height:calc(${r * 1.55}px*var(--k,1))">${pc(m) > 6 ? `<b>${who}</b><span>${day(w)}</span><span>${hm(m)}</span>` : ""}</div>`;
+            x += m;
+            return h;
+          }),
+      )
+      .join("");
+    const T = [
+      ["Calendar that shows open times", 960, "Jordan", 1],
+      ["Stop double bookings", 660, "Jordan", 0],
+      ["Accounts for the front desk", 420, "Sam", 0],
+      ["Confirmation emails", 180, "Sam", 0],
+      ["Check it on old phones", 120, "Jordan", 0],
+      ["Show the front desk how it works", 60, "Jordan", 0],
+    ];
+    const un = B.filter((e) => e.state == "open" || e.state == "waiting");
+    document.body.innerHTML = `<header class=field>${top_("Clients")}<div class=say><div><h1>Online booking has ${hm(left)} left,<span>and runs out around ${day(out, { month: "long", day: "numeric" })}.</span></h1><p class=under>HAR-2 for <a>Harbor Dental</a>. At the pace of the last two weeks.</p></div><div class=acts><button class="b sec no">Copy project</button><button class="b sec">Change</button><button class=b>Start timer</button></div></div>
+<div class=sky>${[0, 8, 16, 24, 32, 40].map((h) => (h == 32 ? "" : h == 40 ? "" : `<div class="tick ${h % 16 ? "o" : ""}" style="left:${pc(h * 60)}%"><span>${h ? h + ":00" : "Start"}</span></div>`)).join("")}${bl}<div class=left style="left:${pc(used)}%;right:0;height:calc(${120 * 1.55}px*var(--k,1))"><b>${hm(left)}</b><span>left, worth ${usd(left * 200)}</span></div><div class=warn style="left:80%"><span>Warns you at 32:00</span></div></div></header>
+<div class=two><div class=main>
+<section><div class=h><h2>Tasks</h2><a>Add a task</a></div>${T.map(
+      ([n, est, who, done]) => {
+        const a = B.filter((e) => e.task == n),
+          m = mins(a);
+        return `<div class="row tk ${done ? "done" : ""}"><span class="ck ${done ? "y" : ""}"></span><div><b>${n}</b><small>${done ? "Finished Nov 25" : m ? who + " is on it" : who + ", not started"}</small></div><div class=meter><i style="width:${Math.min(100, (m / est) * 100)}%${m > est ? ";background:var(--coral)" : ""}"></i></div><div class="r"><b>${hm(m)}</b> <span class=sub style="display:inline">of ${hm(est)}</span>${m > est ? `<small class=late>${hm(m - est)} over</small>` : ""}</div><b class="r no">${usd(cents(a))}</b></div>`;
+      },
+    ).join("")}</section>
+<section><div class=h><h2>Who worked on it</h2><a>Change rates</a></div>${Object.entries(
+      by(B, (e) => e.who),
+    )
+      .sort()
+      .map(
+        ([w, a]) =>
+          `<div class="row wh"><b>${w}</b><div class=meter><i style="width:${(mins(a) / used) * 100}%"></i></div><b class=r>${hm(mins(a))}</b><span class="sub r no">$${a[0].rate} an hour</span><b class="r no">${usd(cents(a))}</b></div>`,
+      )
+      .join("")}</section>
+<section><div class=h><h2>Latest time</h2><a>See all ${B.length} in the log</a></div>${B.slice(
+      -8,
+    )
+      .reverse()
+      .map(
+        (e) =>
+          `<div class="row tm"><span class="sub no">${day(e.d)}</span><span class="sub no">${span(e)}</span><div>${e.note}<small class=only>${day(e.d)}, ${e.who}</small></div><span class="sub no">${e.src}</span><span class="sub no">${e.who}</span><b class=r>${hm(e.m)}</b><b class="r no">${usd(e.cents)}</b></div>`,
+      )
+      .join("")}</section>
+</div><aside class=side>
+<section><div class=h><h2>Money</h2><a>Draft invoice</a></div><dl><dt>Earned</dt><dd>${usd(cents(B))}</dd><dt>Spent for them</dt><dd>$45</dd><dt>On INV-0039</dt><dd>${usd(cents(B.filter((e) => e.state == "sent")))}</dd><dt>Not billed yet</dt><dd>${usd(cents(un) + 4500)}</dd></dl></section>
+<section><div class=h><h2>How it bills</h2><a>Change</a></div><dl><dt>By the hour, up to</dt><dd>40:00</dd><dt>Rate</dt><dd>$120</dd><dt>Sam’s rate</dt><dd>$95</dd><dt>Started</dt><dd>November 9</dd><dt>Estimate</dt><dd><a>Accepted Nov 5</a></dd></dl></section>
+<section><div class=h><h2>Fills itself in from</h2><a>Add</a></div><div class=file><a>pike-software/harbor-booking</a><span>GitHub</span></div><div class=file><span style="color:inherit">Meetings that say Harbor</span><span>Calendar</span></div></section>
+<section><div class=h><h2>Costs</h2><a>Add</a></div><div class=file><a>Text message credits</a><span>$45, receipt</span></div></section>
+<section><div class=h><h2>Files</h2><a>Add</a></div><div class=file><a>Office hours.xlsx</a><span>Nov 10</span></div><div class=file><a>Booking sketch.pdf</a><span>Nov 11</span></div></section>
+<section><div class=h><h2>Notes</h2><a>Write one</a></div><p>Owen wants cleanings and new patients booked separately. New patients get 60 minutes.</p><p class=sub style="margin-top:4px">Jordan, November 16</p></section>
+</aside></div>${foot}`;
+  </script>
+</body>

@@ -1,0 +1,347 @@
+<!doctype html><meta charset="utf8" /><meta
+  name="viewport"
+  content="width=device-width"
+/><title>Time</title><link rel="stylesheet" href="base.css" /><link
+  rel="stylesheet"
+  href="page.css"
+/>
+<style>
+  .sky {
+    display: flex;
+    height: 168px;
+    margin: 0 calc(var(--gutter) * -1);
+    padding: 0 var(--gutter);
+  }
+  .w {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 1px;
+    border-left: 1px solid var(--grid);
+    padding: 0 3px;
+  }
+  .w > span {
+    position: absolute;
+    top: 0;
+    left: 7px;
+    font-size: 13px;
+    color: var(--pale);
+    white-space: nowrap;
+  }
+  .w i {
+    border-radius: 3px 3px 0 0;
+    flex: none;
+  }
+  .w.off i {
+    opacity: 0.38;
+  }
+  .sel {
+    position: absolute;
+    top: 24px;
+    bottom: 0;
+    border: 2px solid #fff;
+    border-bottom: 0;
+    border-radius: 7px 7px 0 0;
+  }
+  .sel:before,
+  .sel:after {
+    content: "";
+    position: absolute;
+    top: 56px;
+    width: 8px;
+    height: 32px;
+    border-radius: 4px;
+    background: #fff;
+  }
+  .sel:before {
+    left: -5px;
+  }
+  .sel:after {
+    right: -5px;
+  }
+  .tools {
+    background: var(--band);
+    padding: 14px var(--gutter);
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .in {
+    height: 40px;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px var(--edge);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    white-space: nowrap;
+  }
+  .in.s {
+    width: 262px;
+    color: var(--sub);
+  }
+  .in svg {
+    width: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    margin-left: 4px;
+    flex: none;
+  }
+  .views {
+    display: flex;
+    gap: 22px;
+    padding: 14px var(--gutter) 0;
+    background: #fff;
+  }
+  .views a {
+    font-weight: 400;
+    text-decoration: none;
+    color: var(--sub);
+    padding-bottom: 9px;
+    white-space: nowrap;
+  }
+  .views a.on {
+    color: var(--ink);
+    font-weight: 650;
+    box-shadow: inset 0 -3px var(--deep);
+  }
+  .views a:nth-last-child(2) {
+    margin-left: auto;
+  }
+  .views .dl {
+    text-decoration: underline;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .tbl {
+    background: #fff;
+    padding: 0 var(--gutter) 34px;
+  }
+  .g {
+    display: grid;
+    grid-template-columns:
+      20px 118px minmax(0, 1.05fr) minmax(0, 0.95fr)
+      minmax(0, 1.5fr) 82px 58px 46px 72px 104px;
+    gap: 0 14px;
+    align-items: center;
+    border-top: 1px solid var(--rule);
+    min-height: 38px;
+    font-size: 14px;
+  }
+  .g.hd {
+    color: var(--sub);
+    font-size: 13px;
+    border: 0;
+  }
+  .g.hd b {
+    color: var(--ink);
+  }
+  .day {
+    display: flex;
+    gap: 14px;
+    align-items: baseline;
+    padding: 18px 0 7px;
+  }
+  .day span {
+    color: var(--sub);
+    font-size: 14px;
+    margin-left: auto;
+  }
+  .g > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .g .r {
+    overflow: visible;
+  }
+  .cl i {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    margin-right: 8px;
+  }
+  .cl b {
+    font-weight: 600;
+  }
+  .ck {
+    width: 17px;
+    height: 17px;
+    border-radius: 5px;
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+    position: relative;
+  }
+  .ck.y {
+    background: var(--deep);
+    box-shadow: none;
+  }
+  .ck.y:after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 3px;
+    width: 4px;
+    height: 8px;
+    border: solid #fff;
+    border-width: 0 2px 2px 0;
+    transform: rotate(42deg);
+  }
+  .g.on {
+    background: var(--band);
+    margin: 0 -12px;
+    padding: 0 12px;
+  }
+  .edit {
+    box-shadow: inset 0 0 0 2px var(--deep);
+    border-radius: 7px;
+    padding: 5px 8px;
+    margin-left: -8px;
+    background: #fff;
+  }
+  .bulk {
+    display: flex;
+    gap: 22px;
+    align-items: center;
+    background: var(--deep);
+    color: #fff;
+    margin: 0 calc(var(--gutter) * -1);
+    padding: 0 var(--gutter);
+    min-height: 52px;
+  }
+  .bulk b {
+    margin-right: auto;
+  }
+  .sub2 {
+    color: var(--sub);
+    font-size: 13px;
+  }
+  @media (max-width: 760px) {
+    .sky {
+      height: 120px;
+      --k: 0.64;
+    }
+    .w:nth-child(-n + 6) {
+      display: none;
+    }
+    .sel {
+      top: 22px;
+    }
+    .in {
+      height: 44px;
+    }
+    .in.s {
+      flex: 1 0 100%;
+    }
+    .views {
+      overflow: hidden;
+      gap: 18px;
+    }
+    .views a {
+      padding: 8px 0 12px;
+    }
+    .views a:nth-child(n + 4) {
+      display: none;
+    }
+    .g {
+      grid-template-columns: 20px 1fr auto;
+      padding: 9px 0;
+      min-height: 56px;
+    }
+    .g.on {
+      padding: 9px 12px;
+    }
+    .g.hd,
+    .no {
+      display: none !important;
+    }
+    .g small {
+      display: block;
+      color: var(--sub);
+      font-size: 13px;
+    }
+    .bulk {
+      gap: 18px;
+      padding: 12px var(--gutter);
+      flex-wrap: wrap;
+    }
+    .bulk b {
+      width: 100%;
+    }
+    .bulk a {
+      padding: 6px 0;
+    }
+    .cl {
+      white-space: normal;
+    }
+  }
+  @media (min-width: 761px) {
+    .m {
+      display: none !important;
+    }
+  }
+</style>
+<body>
+  <script src="data.js"></script>
+  <script>
+    const W = [...Array(13)].map((_, i) => add("2026-09-14", i * 7)),
+      max = Math.max(...W.map((w) => mins(E.filter((e) => monday(e.d) == w))));
+    const from = "2026-11-30",
+      sel = E.filter((e) => e.d >= from),
+      open = sel.filter((e) => e.state == "open" || e.state == "waiting");
+    const ord = Object.keys(C);
+    const sky = W.map((w, i) => {
+      const a = E.filter((e) => monday(e.d) == w),
+        g = by(a, (e) => e.c);
+      return `<div class="w ${w < from ? "off" : ""}"><span>${i % 2 ? "" : day(w)}</span>${ord
+        .filter((c) => g[c])
+        .map(
+          (c) =>
+            `<i style="background:var(--${C[c][1]});width:calc((100% - 6px)*${mins(g[c]) / max});height:calc(${Math.max(7, (cents(g[c]) / mins(g[c])) * 0.6 * 1.1)}px*var(--k,1))"></i>`,
+        )
+        .join("")}</div>`;
+    }).join("");
+    const days = Object.entries(by(sel, (e) => e.d))
+      .sort()
+      .reverse()
+      .slice(0, 6);
+    let n = 0,
+      picked = [];
+    const wait = sel.filter((e) => e.state == "waiting").length;
+    const arrow =
+      '<svg viewBox="0 0 12 12"><path d="m2.5 4.5 3.5 3.5 3.5-3.5"/></svg>';
+    const rows = days
+      .map(
+        ([d, a]) =>
+          `<div class=day><h2>${day(d, { weekday: "long", month: "long", day: "numeric" })}</h2><span>${hm(mins(a))}, ${usd(cents(a))}</span></div>${a
+            .sort((x, y) => y.start - x.start)
+            .map((e) => {
+              n++;
+              const on =
+                e.c == "harbor" && e.state == "open" && picked.length < 3;
+              if (on) picked.push(e);
+              const ed = n == 2;
+              return `<div class="g ${on ? "on" : ""}"><span class="ck ${on ? "y" : ""}"></span><span class="sub2 no">${span(e)}</span><span class=cl><i style="background:var(--${C[e.c][1]})"></i><b>${C[e.c][0]}</b><small class=m>${e.note}</small><small class=m>${e.who}, ${STATE[e.state].toLowerCase()}</small></span><span class="no">${P[e.k].n}</span><span class="no ${ed ? "edit" : ""}">${e.note}</span><span class="sub2 no">${e.src}</span><span class="sub2 no">${e.who}</span><b class=r>${hm(e.m)}<small class=m>${usd(e.cents)}</small></b><b class="r no">${usd(e.cents)}</b><span class="r no">${stateOf(e)}</span></div>`;
+            })
+            .join("")}`,
+      )
+      .join("");
+    document.body.innerHTML = `<header class=field>${top_("Time")}<div class=say><h1>${hm(mins(sel))} since November 30.<span>${usd(cents(open))} of it isn’t billed.</span></h1><div class=tabs><a>Week</a><a>Month</a><a class=on>Log</a></div></div><div class=sky style="position:relative">${sky}<div class=sel></div></div></header>
+<div class=tools><div class="in s"><svg viewBox="0 0 16 16" style="width:15px;margin:0"><circle cx="7" cy="7" r="4.6"/><path d="m10.6 10.6 3.4 3.4"/></svg>Search notes, tasks, commits</div>${["Every client", "Every project", "Every task", "Everyone"].map((x, i) => `<div class="in ${i > 1 ? "no" : ""}">${x}${arrow}</div>`).join("")}<div class="in no">Nov 30 to Dec 9${arrow}</div><button class="b no" style="margin-left:auto">Add time</button></div>
+<div class=views><a class=on>Everything ${sel.length}</a><a>Not billed ${open.length}</a><a>Needs approval ${wait}</a><a>Typed by hand ${sel.filter((e) => e.src == "Typed").length}</a><a>Not billable ${sel.filter((e) => e.state == "own").length}</a><a class="dl no">Download</a><a class="dl no">Save this view</a></div>
+<div class=tbl><div class=bulk><b>${picked.length} selected, ${hm(mins(picked))}, ${usd(cents(picked))}</b><a>Move to a project</a><a class=no>Set the task</a><a class=no>Change the rate</a><a>Put on an invoice</a><a class=no>Clear</a></div>
+<div class="g hd" style="margin-top:6px"><span></span><b>Newest first</b><span>Client</span><span>Project</span><span>Note</span><span>From</span><span>Who</span><span class=r>Time</span><span class=r>Amount</span><span class=r>State</span></div>${rows}
+<p style="padding-top:20px"><a>Show earlier days</a></p></div>${foot}`;
+    const a = document.querySelectorAll(".w"),
+      s1 = a[11].getBoundingClientRect(),
+      s2 = a[12].getBoundingClientRect(),
+      k = document.querySelector(".sky").getBoundingClientRect(),
+      q = document.querySelector(".sel");
+    q.style.left = s1.left - k.left + "px";
+    q.style.width = s2.right - s1.left + "px";
+  </script>
+</body>

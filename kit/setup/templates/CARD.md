@@ -1,12 +1,25 @@
-# T-0000 · <title, as a conventional commit subject>
+---
+format: 2
+id: T-0000
+status: draft # draft | ready | in progress | blocked | done
+risk: low # low | needs-you
+branch: card/T-0000
+held_by: nobody # the holding machine's hostname, or nobody
+created: YYYY-MM-DD
+source: prompt # spec section, issue, or prompt
+---
 
-Status: draft <!-- draft | ready | in progress | blocked | done -->
-Branch: card/T-0000 · Held by: <machine name, or nobody>
-Created: YYYY-MM-DD · Source: <spec section, issue, or "prompt">
+# T-0000 · <title, as a conventional commit subject>
 
 ## Why
 
 <Two or three sentences. What is wrong or missing today, and for whom.>
+
+## Assumptions
+
+What this card takes as given; a wrong one is a reason to stop and ask.
+
+- none
 
 ## Acceptance criteria
 
@@ -36,7 +49,7 @@ Named on purpose, so the session doesn't drift into them.
 
 ## Skills
 
-At most three, from `skills/INDEX.md`. Read these and no others.
+At most three, from `skills/INDEX.md` (a redesign has four). Read these and no others.
 
 - `<area>/<name>` — <why this card needs it>
 
@@ -66,8 +79,6 @@ One question per line, in this shape; options are separated by `;`.
 
 Anything noticed that isn't this card. One line each, no fixing. The merger appends these to `BACKLOG.md` on the integration branch.
 Format: `- YYYY-MM-DD [product|tool|checklist] <what> · seen on T-NNNN · <file or command>`
-
-- <line>
 
 ## Done
 

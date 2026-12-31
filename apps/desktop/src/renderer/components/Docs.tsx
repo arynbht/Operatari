@@ -1,24 +1,16 @@
-import mermaid from "mermaid";
 import { FileText } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { errorMessage } from "@/lib/errors";
 import { renderMarkdown } from "@/lib/markdown";
 
 import type { DocEntry } from "../../shared/ipc";
 
-mermaid.initialize({
-  startOnLoad: false,
-  theme: "dark",
-  securityLevel: "strict",
-});
-
 export function Docs({ repoPath }: { repoPath: string }) {
   const [docs, setDocs] = useState<DocEntry[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [html, setHtml] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setDocs(null);
@@ -46,20 +38,9 @@ export function Docs({ repoPath }: { repoPath: string }) {
     };
   }, [repoPath, selected]);
 
-  // Render any Mermaid diagrams once the HTML is in the DOM.
-  useEffect(() => {
-    const el = contentRef.current;
-    if (!el) return;
-    const nodes = el.querySelectorAll<HTMLElement>("pre.mermaid");
-    if (nodes.length === 0) return;
-    void mermaid.run({ nodes: Array.from(nodes) }).catch(() => {
-      // a malformed diagram shouldn't blank the doc; leave it as source text
-    });
-  }, [html]);
-
   if (error && !docs) {
     return (
-      <p className="text-sm text-rose-400" role="alert">
+      <p className="text-sm text-bad" role="alert">
         {error}
       </p>
     );
@@ -96,12 +77,11 @@ export function Docs({ repoPath }: { repoPath: string }) {
       </nav>
       <div className="min-w-0 flex-1">
         {error && (
-          <p className="mb-2 text-sm text-rose-400" role="alert">
+          <p className="mb-2 text-sm text-bad" role="alert">
             {error}
           </p>
         )}
         <div
-          ref={contentRef}
           className="doc-prose max-w-none"
           // Sanitized by DOMPurify in renderMarkdown.
           dangerouslySetInnerHTML={{ __html: html }}

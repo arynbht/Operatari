@@ -21,6 +21,15 @@ the current card's work and touches nothing else.
 4. **Report.** One line per removal: the file, the line and the slop it was. Then one line
    per thing you left, and why you weren't sure. If nothing was removed, say so.
 
+## Comments
+
+A comment the diff adds stays only if it is one of these: a license header; a rule set by
+a dependency, platform, vendor or protocol; a doc comment on a public API; a link to an
+issue, decision or finding that explains a constraint the code can't express; a
+style-only lint or formatter directive. Any other added comment is slop, even when you
+aren't sure. A comment that excuses a surprise in our own code goes, and the report names
+the code it excused. (`/no-comments` applies the same list to whole files.)
+
 ## Slop
 
 Defaults, used when the repo's `CONSTRAINTS.md` has no `## Slop` section:
@@ -28,7 +37,7 @@ Defaults, used when the repo's `CONSTRAINTS.md` has no `## Slop` section:
 - comments that restate the code, or narrate the change ("added", "now we", "fix")
 - try/catch that only logs, rethrows or swallows
 - null and type checks on values the types already guarantee
-- a helper, wrapper or abstraction used once
+- a helper, wrapper or abstraction used once, unless its name makes the caller clearer
 - unused exports, parameters, variables and branches; leftover debug logging
 - `any`, casts and suppressions used to quiet the type checker or linter
 - logic that duplicates an existing utility (search before writing)

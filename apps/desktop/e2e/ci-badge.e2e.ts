@@ -74,7 +74,6 @@ async function open(env: Record<string, string> = {}): Promise<Page> {
   launched = await launchApp({
     repos: [{ path: fx.repo, name: "kit-repo" }],
     env: {
-      RACHETARI_LIVE_STATUS: "",
       RACHETARI_GH: JSON.stringify([process.execPath, FAKE]),
       RACHETARI_CI_MIN_MS: "500",
       FAKE_GH_DATA: dataFile,
@@ -99,7 +98,7 @@ async function shot(page: Page, name: string): Promise<void> {
 }
 
 const board = (page: Page) => page.getByRole("region", { name: "Board" });
-const running = (page: Page) => page.getByRole("region", { name: "Running" });
+const running = (page: Page) => page.getByRole("region", { name: /^Running/ });
 
 test("a failing PR shows CI failed on its card", async () => {
   write({ "card/T-0003": "failure" });
@@ -111,7 +110,7 @@ test("a failing PR shows CI failed on its card", async () => {
     "href",
     "https://github.com/acme/kit/pull/10",
   );
-  await expect(badge).toHaveClass(/text-amber-400/);
+  await expect(badge).toHaveClass(/text-need/);
   await expect(page.getByRole("alert").filter({ hasText: /CI/ })).toHaveCount(
     0,
   );
@@ -122,9 +121,9 @@ test("no PR: no badge", async () => {
   const page = await open();
   await showTab(page, "Now");
   await expect(
-    running(page).getByText("feat: export the report as CSV"),
+    running(page).getByText("Export the report as CSV"),
   ).toBeVisible();
-  await showTab(page, "Tasks");
+  await showTab(page, "Cards");
   await expect(board(page).getByText("feat: dark mode")).toBeVisible();
   // Long enough for a read to have landed, were there one.
   await page.waitForTimeout(2000);
@@ -141,7 +140,7 @@ test("Tasks board: passed, failed and running badges", async () => {
     "card/T-0006": "failure",
   });
   const page = await open();
-  await showTab(page, "Tasks");
+  await showTab(page, "Cards");
   const links = board(page).getByRole("link", { name: /^CI / });
   await expect(
     board(page).getByRole("link", { name: "CI passed" }),
@@ -193,9 +192,9 @@ test("gh not installed: no badges, views still work", async () => {
   });
   await showTab(page, "Now");
   await expect(
-    running(page).getByText("feat: export the report as CSV"),
+    running(page).getByText("Export the report as CSV"),
   ).toBeVisible();
-  await showTab(page, "Tasks");
+  await showTab(page, "Cards");
   await expect(board(page).getByText("feat: dark mode")).toBeVisible();
   await page.waitForTimeout(2000);
   await expect(page.getByRole("link", { name: /^CI / })).toHaveCount(0);

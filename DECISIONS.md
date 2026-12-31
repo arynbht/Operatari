@@ -223,3 +223,204 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
   hand steps are written in `docs/kit-trial-2026-11-25.md`, and they touch only the
   scratch repo.
 - **Reverse:** n/a (a trial record).
+
+## D-20 · owner, 2026-12-21 · Design skills that ship hooks
+
+- **Question:** The design skills that set the owner's bar (impeccable, Emil design-eng,
+  taste, hallmark) ship hooks or hook installers, and the skill scan blocked them, so
+  cards had only mechanical checks and looked generic (postmortem failing 1).
+- **Options:** (a) allow-list those skills, hooks included; (b) install their text
+  without the hooks.
+- **Chose:** (b), the lightweight one. A skill is vendored as its `SKILL.md` and its
+  plain reference files only. No hook declaration, hook installer, install script or
+  remote script is copied, run or allow-listed, so nothing runs on its own. A skill
+  whose instructions need its hook to work is shelved with the reason.
+- **Reverse:** allow-list a named skill's hook in `.claude/settings.json` (agent config).
+
+## D-21 · owner, 2026-12-21 · Which pstack lessons to take, and doing them now
+
+- **Question:** pstack (michael-denyer/pstack-claude) has 74 skills, 22 playbooks and 4
+  agents. Which are worth taking into Rachetari, and when?
+- **Options:** (a) list them all, refine to what fits this project, and work through the
+  refined list now; (b) list only, owner picks later.
+- **Chose:** (a). The owner: "I want a full list of PSTACK items that are helpful, and
+  then a more refined list of what would be helpful for this project. Then, start
+  working through everything". Both lists are in `docs/pstack-lessons.md` §2 and §3;
+  the refined list was done in its order on 2026-12-21. Wiring `NOW.md` and `/pickup`
+  into `CLAUDE.md` (agent config) was taken as covered by "start working through
+  everything", since it is item 1 of that list.
+- **Reverse:** revert the commits named in §3; `NOW.md` and `/pickup` go with
+  `cbbceeb`.
+
+## D-22 · owner, 2026-12-21 · The Rivetari rename, contract included
+
+- **Question:** The names left from Rivetari were all contract: the npm package names,
+  the `rivetari` bin, the judge's `.rivetari/` state, its PR-comment marker and heading,
+  `refs/rivetari/*` and `RIVETARI_CALL_TIMEOUT_MINUTES` (refit 1.7, "needs you").
+- **Options:** (a) rename them as one change that still reads the old names; (b) keep
+  them.
+- **Chose:** (a). The owner: "Do the rename." Packages are `@arynbht/rachetari`,
+  `-engine` and `-runtime`; the bin is `rachetari`. The judge writes
+  `<!-- rachetari-judge-review` and reads both markers; banned patterns and the usage
+  log move to `.rachetari/`, the old files are still read; both state folders are
+  protected. History (cards, inventory, `EXTRACTED.md`, older decisions) keeps the old
+  name. `/setup` git-ignores `.rachetari/`, so a committed `.rachetari/banned.json`
+  needs `git add -f` (nothing writes one today).
+- **Reverse:** revert the rename commit; the old names are still read, so nothing
+  written under the new ones is needed by older code.
+
+## D-23 · owner, 2026-12-21 · The runner's role files get their own names
+
+- **Question:** The runner read `.claude/agents/builder.md` and `reviewer.md`. In this
+  repo `builder.md` is the manual line's (foreman, drafter, inspector, builder), and
+  there was no `reviewer.md`, so `rachetari run` could not drive this repo. Any repo
+  with its own `builder` subagent has the same clash.
+- **Options:** (a) rename the manual line's files; (b) give the runner its own names.
+- **Chose:** (b). The owner: "Work out the role files." The kit installs
+  `.claude/agents/rachetari-builder.md` and `rachetari-reviewer.md` (frontmatter names
+  `rachetari-builder`, `rachetari-reviewer`); the runner reads `rachetari-<role>.md`
+  and falls back to `<role>.md` for repos set up earlier. This repo carries both as
+  byte copies of the kit, checked by `kit/repo-sync.test.ts`. The manual line is
+  unchanged.
+- **Reverse:** point `readRoleFile` (`packages/runner/src/pipeline/run-card.ts`) and
+  `kit/install.mjs` back at `<role>.md`.
+
+## D-24 · owner, 2026-12-21 · The lint, test and format config changes stay
+
+- **Question:** This branch changed lint, test and format config, which the rules say
+  needs the owner: worktree ignores in eslint, vitest and prettier; eslint
+  `reportUnusedDisableDirectives: "error"`; vitest including `.claude/hooks/*.test.ts`;
+  `.prettierignore` skipping the kit's byte copies.
+- **Chose:** keep all four. The owner: "Do what you think best on config changes."
+  - Worktree ignores: `.claude/worktrees/` holds whole copies of the repo; without the
+    ignore, lint and tests run each file once per worktree. The kit asks target repos
+    for the same lines.
+  - Unused disable directives fail lint: a suppression that silences nothing is a
+    stale excuse (`/no-comments`). Lint was clean when it landed.
+  - The hook tests run with the suite; `.claude/rules/enforcement.md` relies on them.
+  - The kit copies (`.claude/skills/**`, `.claude/agents/rachetari-*.md`, `CLAUDE.md`)
+    must stay byte-identical to `kit/**`, which prettier already skips; rewrapping
+    them would fail `kit/repo-sync.test.ts`.
+- **Reverse:** remove the lines from `eslint.config.js`, `vitest.config.ts` and
+  `.prettierignore`.
+
+## D-25 · owner, 2026-12-21 · /plan starts from a floorplan map; the shell keeps it, drops the extras
+
+- **Question:** The floorplan plugin was shelved (S-05), and the review called the
+  shell's extras overbearing. The owner: "We can remove the desktop extras, but I would
+  still like to have a place to see Floorplan" and "in the plan command, is it possible
+  to first run Floorplan to create a picture in a currently in-progress repo, and so set
+  up everything from that understanding?"
+- **Chose:**
+  - `/plan` step 0 runs `plan.mjs map`: no map in a repo with code, it offers to build
+    one with `/floorplan`; a stale map is refreshed; a fresh one is used; a blueprint
+    outlines the cards. Cards are then named from `floorplan/query.mjs`, one part each
+    where possible. `/setup` drafts the fit files from the map when it drew one.
+  - The plugin stays outside the repo (not vendored); without it, both skills say so and
+    work from the code as before.
+  - The shell keeps the Map tab (the floorplan view) and drops the live dev shell,
+    Mermaid and the Settings page; the theme is a sidebar button.
+- **Reverse:** drop step 0 from `kit/setup/templates/skills/plan/SKILL.md` and the
+  `map` subcommand from `plan.mjs`; revert the desktop commit.
+
+## D-26 · owner, 2026-12-25 · The shell overhaul
+
+- **Question:** The shell showed none of a run's cards, and the owner found it hard to
+  use and bland. Asked: lift the freeze on shell views for this plan; let the shell start
+  and resume runs; and let it depend on this repo's card and runner packages.
+- **Chose:** yes to all. The owner: "I agree with the 4 questions you have posed, and you
+  can go. All I ask for is an appropriate UI developed through the Impeccable, Taste, and
+  Emil Kowalski skill for the shell so it doesn't look so bland, if possible".
+- **The look:** the owner picked it from pictures: "I like both B and C, is there a merge
+  that can happen there?", then of the merge, "Yes, build this one". One card at the top
+  in the colour of what it needs, and the board under it. The rules are in `DESIGN.md`.
+- **The checklist stays whole.** The owner: "I don't want to lose those since they keep a
+  constant reminder of all the checks that need to be present". The Checklist tab is now
+  Health with every line, and Now shows all fifteen areas at all times.
+- **How the skills were used:** their text only, as D-20 says. None of their scripts ran
+  and nothing was copied in from them. The Emil Kowalski skills are `skills/motion/`.
+- **Reverse:** revert the Phase 7 PRs; put the freeze lines back in `SCOPE.md`.
+
+## D-27 · owner, 2026-12-26 · A run carries on through the whole approved plan
+
+- **Question:** Whether a run should go on into the next part of an approved plan by itself,
+  and whether each card should be reviewed as soon as it is built.
+- **Chose:** both. The owner: "Yes, continue".
+- **How:** there are no parts. The review budget now counts only what the owner reads,
+  which is open pull requests, so cards that merge by themselves never stop a run. When it
+  is full, only cards that would open another pull request wait for the next run.
+- **Kept safe by:** a run ends when three cards in a row fail for a reason of their own.
+- **Risky cards too.** Asked whether runs should build approved cards on a risk path and
+  leave them as pull requests, the owner: "Just go through and work on everything you've
+  listed as unbuilt". They were refused, approved or not. Still refused: a card that changes
+  what steers the agents, since the reviewer would run with the card's own version of it.
+- **Replaces:** "A run stops when its reviewable lines or card count reach my budget", and
+  the judge at the end as the default (2026-12-21).
+- **Reverse:** `"review": "end"` in `rachetari.json` for the order; `--max-cards` for a
+  run that stops after a number of cards.
+
+## D-28 · owner, 2026-12-26 · Every card gets the skills of its discipline
+
+- **Question:** Cards hardly named the library's skills (2 of 25 in the trial), and nothing
+  checked. Whether to pick them automatically, copy them in with the plan, check that they
+  are used, and add the four design skills D-20 allowed.
+- **Chose:** all of it. The owner: "Do it, I'd like the skills to be included as a helper
+  for the card building, because a main gripe was on "full design overhauls", instead of
+  using impeccable, taste and emil kowalski, i'd just get a recolor and that irritates me
+  greatly", then "I need it applied to every discipline, like the security cards call
+  security skills, accessibility call those skills, etc".
+- **How:** `skills/map.json` says when a skill fits. `/plan` picks at most three per card
+  from it, and all four design skills for a redesign. The run puts their text in the
+  builder's and the reviewer's brief, so neither has to choose to open them.
+- **A recolor is refused, not advised against:** `/plan` compares the looks it draws, and
+  the page they replace, with the colours taken out. The run does the same to a redesign
+  card's diff and sends it back when only colours changed. It measures from the look the
+  card was approved against, so the second page of an overhaul isn't refused because the
+  first already replaced the stylesheet.
+- **Kept from D-20:** text only. No script, hook or installer of theirs is in the library.
+- **Reverse:** drop the `skills.mjs pick` line from `/plan`; a card that names no skill is
+  built as before.
+
+## D-29 · owner, 2026-12-27 · Say when a request is wrong, and what the first full run changes
+
+- **Question:** what to change after the first full run on a real project: 45 cards merged,
+  but only 16 of the 39 meant to merge by themselves would have finished with nobody there.
+- **Chose:** 14 cards in five pull requests, and a rule. The owner: "add in a "no bullshit"
+  clause that prevents you from blindly agreeing to something. If it isn't in the best
+  interest of the project, inefficient, or downright wrong, I need claude to let me know so
+  I can adjust the plan and we have good, clean cards to implement." Then: "I approve these
+  changes, and I agree with the recommendations in the 5 open questions."
+- **The rule** is `CLAUDE.md` 9. `/plan` already said "Agreeing is not the default" and
+  cards still had guessed targets, so `plan.mjs` now refuses a plan with no `pushback`.
+- **The five answers:**
+  1. A builder may update an older test that an approved change breaks. It never deletes or
+     skips one, and each change is listed for the owner.
+  2. Bugs wait in a bugs file until the end of the session, except a crash or lost data,
+     which is flagged at once.
+  3. A card added during a run waits until the cards going are finished, unless the owner
+     says "now" after seeing what it delays.
+  4. These changes are built in a session, not by a run: a run refuses cards that change
+     its own rules.
+  5. The project the run was on is finished first.
+- **Left out:** the online shell, more than three cards at once, cards that share a file
+  side by side, a narrower second review, and the desktop's card parser.
+- **Reverse:** drop rule 9 and the `pushbackMissing` calls in `plan.mjs`.
+
+## D-30 · owner, 2026-12-29 · Which model does what, and numbers to judge a run by
+
+- **Question:** not every agent needs Opus, and nothing recorded which one ran.
+- **Chose:** the recommendations of the 2026-12-29 plan, before the next project. The owner:
+  "I would like to take your recommendations and roll them into the rachetari system before
+  we start the portfolio overhaul", and earlier "The operator can answer reversible
+  questions fir me."
+- **Models:** planning on Opus; building on Sonnet, but on Opus for a redesign, sign-in,
+  personal data, a migration, or a third try (`models.roles.builderHard`); Haiku only words
+  an agent's report on the card (`models.roles.narrator`).
+- **Not changed yet:** reviews of up to 300 lines and repeat reviews stay on Opus. Sonnet
+  takes them only if a replay of about 30 old reviews misses at most 1 of the 16 that
+  blocked.
+- **The operator is not built yet.** Its order stands: the next project's run records each
+  time someone steps in, and the operator is built from that list.
+- **Numbers:** a run's report opens with how many cards finished with nobody stepping in,
+  how often someone did, the working time and the cost of each model.
+- **Reverse:** remove `builderHard` and `narrator` from `rachetari.json`.

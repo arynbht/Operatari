@@ -29,6 +29,8 @@ export interface Card {
    * "needs you" or "low"), or null when that line has none.
    */
   gate: string | null;
+  /** The cards that must land first (`depends_on:`); a v1 card has none. */
+  dependsOn: string[];
   why: string;
   criteria: Criterion[];
   filesInScope: string[];
@@ -147,10 +149,25 @@ function questionsOf(lines: string[]): Question[] {
   // The template's placeholders: `<…>` alone, or its shape with `<question>`.
   return found.filter(
     (q) =>
-      q.text !== "(none)" &&
+      !/^\(?none\.?\)?\.?$/i.test(q.text) &&
       !/^<.*>$/.test(q.text) &&
       !/^<[^>]*>$/.test(questionParts(q.text).ask),
   );
+}
+
+/** The list with each item's wrapped lines (as Prettier keeps them) joined to it. */
+function unwrapped(lines: string[]): string[] {
+  const out: string[] = [];
+  let open = false;
+  for (const line of lines) {
+    if (open && !QUESTION_END.test(line)) {
+      out[out.length - 1] += ` ${line.trim()}`;
+      continue;
+    }
+    out.push(line);
+    open = QUESTION.test(line);
+  }
+  return out;
 }
 
 /** One `- [ ] A1: text · check: cmd` line as a criterion; null when it isn't one. */
@@ -187,37 +204,74 @@ function evidenceOf(done: string): string {
   return e && e.trim() !== "<commands and results>" ? e : "";
 }
 
-/** Parse a CARD.md; null when it isn't one (no `# T-NNNN · title` and `Status:`). */
+/** The evidence of "Done"; a v2 card's builder pastes it with or without a fence. */
+function evidenceIn(done: string, v2: boolean): string {
+  if (!v2) return evidenceOf(done);
+  const e = /^### Evidence\n([\s\S]*)$/m.exec(done)?.[1]?.trim() ?? "";
+  return /^```[^\n]*\n[\s\S]*\n```$/.test(e) ? evidenceOf(done) : e;
+}
+
+/**
+ * A v2 card's frontmatter (`/plan` writes it: `---`, `key: value` lines, `---`) and the
+ * text after it. A v1 card has none: its fields are lines under the title.
+ */
+function splitFrontmatter(text: string): {
+  fields: Record<string, string>;
+  body: string;
+} {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text);
+  if (!m) return { fields: {}, body: text };
+  const fields: Record<string, string> = {};
+  for (const line of (m[1] ?? "").split(/\r?\n/)) {
+    const kv = /^([a-z_]+):\s*(.*)$/.exec(line);
+    if (kv?.[1]) fields[kv[1]] = (kv[2] ?? "").replace(/\s+#.*$/, "").trim();
+  }
+  return { fields, body: text.slice(m[0].length) };
+}
+
+const cardIds = (list: string | undefined): string[] =>
+  list?.match(/T-\d{4,}/g) ?? [];
+
+/**
+ * Parse a card, v1 (`# T-NNNN · title`, then `Status:` and the other lines) or v2
+ * (frontmatter, then the title); null when it is neither.
+ */
 export function parseCard(text: string): Card | null {
-  const first = text.split(/\r?\n/, 1)[0] ?? "";
+  const { fields: fm, body } = splitFrontmatter(text);
+  const first = body.split(/\r?\n/).find((l) => l.trim() !== "") ?? "";
   const header = HEADER.exec(first);
-  const status = field(text, "Status");
+  const status = fm.status ?? field(body, "Status");
   if (!header?.[1] || !header[2] || !status) return null;
-  const s = sections(text);
-  const createdLine = /^Created:.*$/m.exec(text)?.[0] ?? "";
+  const s = sections(body);
+  const createdLine = /^Created:.*$/m.exec(body)?.[0] ?? "";
   const done = s.get("Done")?.join("\n") ?? "";
   const pr = /Draft PR opened: #(\d+)/.exec(done)?.[1];
+  const v2 = fm.status !== undefined;
+  // /plan writes `- none` in a section with nothing to say.
+  const listed = (name: string) =>
+    bullets(s.get(name)).filter((l) => !v2 || l !== "none");
 
   return {
     id: header[1],
     title: header[2].trim(),
     status,
-    heldBy: heldByOf(field(text, "Held by")),
-    created: field(text, "Created"),
-    source: field(text, "Source"),
-    gate: field(createdLine, "Gate"),
+    heldBy: heldByOf(fm.held_by ?? field(body, "Held by")),
+    created: fm.created ?? field(body, "Created"),
+    source: fm.source ?? field(body, "Source"),
+    gate: fm.risk ?? field(createdLine, "Gate"),
+    dependsOn: cardIds(fm.depends_on),
     why: prose(s.get("Why")),
-    criteria: (s.get("Acceptance criteria") ?? [])
+    criteria: unwrapped(s.get("Acceptance criteria") ?? [])
       .map(criterionOf)
       .filter((c): c is Criterion => c !== null),
-    filesInScope: bullets(s.get("Files in scope")),
-    outOfScope: bullets(s.get("Out of scope")),
-    constraints: bullets(s.get("Constraints")),
-    skills: bullets(s.get("Skills")),
+    filesInScope: listed("Files in scope"),
+    outOfScope: listed("Out of scope"),
+    constraints: listed("Constraints"),
+    skills: listed("Skills"),
     nextStep: prose(s.get("Next step")),
-    decisions: bullets(s.get("Decisions")),
+    decisions: listed("Decisions"),
     questions: questionsOf(s.get("Questions for me") ?? []),
-    evidence: evidenceOf(done),
+    evidence: evidenceIn(done, v2),
     pr: pr ? Number(pr) : null,
   };
 }

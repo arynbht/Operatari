@@ -91,7 +91,9 @@ Kept from Rivetari, used as-is: `review --pr` as advice, and each repo's own CI 
   hook and the runner refuse instead, and the checklist says so.
 - **Worktrees** live in a sibling folder, `<repo>.wt/<card-id>`, never inside the repo.
   The runner creates one when a card starts, and after the merge removes it, deletes the
-  card branch locally and on origin, and prunes. Nothing merged is left lying around.
+  card branch locally and on origin, and prunes. Nothing merged is left lying around: each
+  run starts by removing `card/*` leftovers merged since, such as a card you merged from its
+  PR, and `rachetari clean` lists the rest, of any name, and deletes it with `--go`.
 
 ## CI and CD
 
@@ -118,7 +120,10 @@ get a review packet per card and a digest.
 - Only cards from a plan I approved, each with runnable checks for every criterion, files
   in scope, out of scope, its assumptions, and no open question.
 - A card that touches a risk path (auth, personal data, migrations, contracts, CI or agent
-  config, dependencies) is `needs-you`. It never runs unattended.
+  config, dependencies) is `needs-you`. It never merges unattended. It is built and
+  reviewed, then ends as a PR for me (owner, 2026-12-26). A risky file the card doesn't name
+  stops it, and so does a new package. A run never builds a card that changes what steers
+  the agents (`.claude/`, `CLAUDE.md`, `AGENTS.md`, `rachetari.json`).
 - For a fix or feature card, the card names the new tests, and they must fail on the base.
 
 **Per card**
@@ -130,20 +135,35 @@ get a review packet per card and a digest.
 3. On failure, one fix round by a fresh builder with the failure output. A second
    failure holds the card.
 4. A fresh reviewer that didn't see the build judges the diff against the card. Its
-   verdict covers one commit. A blocking finding needs a failing test or command, and
-   it holds the card; it doesn't loop.
-5. `develop` is merged into the card and the checks run again. Then a `low` card merges
-   into `develop`; a `needs-you` card waits as a PR for me.
+   verdict covers one commit. A blocking finding needs a failing test or command. It gets
+   one fix round by a fresh builder and a fresh re-review; a second block holds the card.
+   **Each card is judged as soon as it is built** (owner, 2026-12-26), so a card that needs
+   it can start. This replaces the ruling of 2026-12-21 that the judge runs at the end,
+   when one card ran at a time; `"review": "end"` in `rachetari.json` keeps that order:
+   every runnable card is built and pre-checked, then all are reviewed in one batch.
+   For a screen with a drawing you picked, the reviewer also gets pictures of it and what an
+   agent that saw only the pictures and the drawing found different.
+5. `develop` is merged into the card and the checks run again. Then a `needs-you` card
+   waits as a PR for me, and a `low` card does too when `rachetari.json` says
+   `"deliver": "pr"`; with `"deliver": "merge"` a `low` card merges into `develop`.
 6. When only part of a card needs me, the rest merges and the held part becomes a
    drafted follow-up card carrying its question (owner, 2026-12-02).
 
 **Limits**
 
-- **The review budget sets the size of a run, not the machine.** A run stops when its
-  reviewable lines or card count reach my budget.
-- **Width.** One lane by default. Up to 3 lanes is the ceiling, for cards whose files in
-  scope don't overlap, within the machine's slots. It drops to 2 while the machine has
-  under 4 GB free (owner, 2026-12-02).
+- **The review budget is my reading, and a run carries on through everything I approved**
+  (owner, 2026-12-26). Only a card that ends in a pull request counts. When the open pull
+  requests reach my budget, the cards that would add one wait for the next run and the
+  rest go on.
+- **A card doesn't wait for me to merge the one it needs** (4.17; owner, 2026-12-26). It is
+  built on that card's branch and ends as a pull request too, which says what to merge
+  first. A card on a held one still waits.
+- **A run ends when three cards in a row fail** for a reason of their own, since the next
+  would likely fail too. Questions for me don't count.
+- **Width.** Lanes by default: as many as the machine's slots allow, at most 3, for cards
+  whose files in scope don't overlap. It drops to 2 while the machine has under 4 GB free
+  (owner, 2026-12-02; one lane stopped being the default on 2026-12-21, after the WorkStep
+  trial measured the one-lane runner at one PR in the time the manual line made four).
 - **Per card:** a time cap and one fix round. **Per run:** a card cap, a time cap, and a
   clean stop when the usage limit is hit.
 - **Where runs execute:** natively on this PC for now (owner, 2026-12-02). Claude Code's
@@ -156,8 +176,15 @@ get a review packet per card and a digest.
   the report (owner, 2026-12-02).
 - Nothing is pushed to `staging` or `main` by the runner. I merge those.
 - Tool problems are parked with `[tool]`, never fixed during a run.
+- What a run's agents notice and leave alone goes in `.rachetari/bugs.md`, written only by
+  the runner. The owner marks each fix, keep or drop, and `/card bugs` acts on it. A crash
+  or lost data is told at once.
 - The report is written after every merge, so a crash loses nothing, and a run resumes
   where it stopped.
+- A card a builder stopped with a question carries on once I answer: I answer it on the
+  shell's Now, or in `.rachetari/questions.md`. A run that is still going, which stays open for the
+  answer, or `rachetari run --resume` (a plan first, then `--go`) gives the next builder the question and my answer, on the card's own branch. A question
+  I left open stays held.
 
 **What this does and doesn't promise.** Every merged card passed its own checks, the
 repo's checks and an independent review, and anything doubtful was held rather than
@@ -174,6 +201,14 @@ drafted card:
   criterion, that the checks pass.
 - Then build, checks, a short review, merge.
 - If the change turns out bigger, or hits a risk path, it stops and becomes a normal card.
+
+Built as `rachetari fast "<request>" [--files a,b] [--go]` (dry run without `--go`). The
+card takes the next free id and is committed as the card branch's first commit. With no
+`--files`, any file is in scope and the size limit does the fencing. Past 50 lines or 2
+files it is still reviewed, but goes to me as a PR instead of merging. A risk path holds
+it like any card. Any diff of 50 lines or fewer gets a lighter reviewer (`sonnet`, medium
+effort), unless `rachetari.json` `models.roles.reviewer` names one other than the kit's
+default (`opus`, high), or `userOwned` lists it.
 
 ## More than one machine
 
@@ -212,7 +247,7 @@ Claude Code sessions, not by this repo's own card process** (owner, 2026-12-02).
 work package is one branch, `refit/<wp>-<slug>`, and one PR into `develop` that I merge.
 
 **Freeze until Phase 8:** no runs of the line or night mode on this repo, and no new
-shell views.
+shell views except the overhaul in Phase 7 (owner, 2026-12-25, D-26).
 
 Phase 8 is the full audit: the refit's `/setup` and guidelines run on Rachetari itself,
 and its findings are the first cards Rachetari builds for itself. The done tests run
@@ -230,8 +265,8 @@ Not built, not extended, not fixed:
 - Team, roles, client repos, eject, GitHub App features, billing.
 - The posture catalog's engine and the nine gates. Only its list of controls feeds the
   checklist.
-- New shell views, or shell logic that doesn't read the files above or the runner's
-  events.
+- New shell views beyond Phase 7's, or shell logic that doesn't read the files above or
+  the runner's records.
 - Signed ledgers. Git history and the run reports are the record.
 - More than 3 lanes, army mode, Managed Agents, a merge queue.
 
@@ -241,7 +276,7 @@ Not built, not extended, not fixed:
    showing it would save my time.
 2. Tool work and product work never share a session. A tool problem found during product
    work gets a workaround and a `[tool]` line in `BACKLOG.md`.
-3. Width follows "Limits" above: one lane by default, at most 3, within the machine's
+3. Width follows "Limits" above: lanes by default, at most 3, within the machine's
    slots and my review budget.
 4. This file is reviewed once a week, not mid-session.
 

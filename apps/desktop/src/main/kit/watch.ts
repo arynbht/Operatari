@@ -1,7 +1,15 @@
-// A repo's kit files, read whole on each tick: the watcher the Now hub polls
-// with. It only reads (through the file source) and never fetches; it tells
-// its listener when what it read changed, or when a read failed.
+// A repo's kit files: the watcher the Now hub polls with. Each tick reads a
+// cheap fingerprint (fingerprint.ts, no git process) and reads the kit whole
+// only when that changed (or every FULL_READ_EVERY ticks, to be safe). The
+// runner's two files change with every step of a run and cost little to read,
+// so each tick reads them. It only reads (through the file source) and never
+// fetches; it tells its listener when what it read changed, or when a read
+// failed.
 import type { DisplayBranch } from "../../shared/ipc";
+import type { RunView } from "../../shared/run";
+import { readCardFiles } from "./card-files";
+import { kitFingerprint } from "./fingerprint";
+import { readRun, type RunAlive } from "./run";
 import {
   displayBranch,
   type DoneCard,
@@ -9,6 +17,7 @@ import {
   type LiveCard,
   type Night,
   readBacklog,
+  readCardBranches,
   readDoneCards,
   readEvents,
   readLiveCards,
@@ -24,12 +33,14 @@ export interface KitSnapshot {
   /** The branch the kit files were read from; null before the first read. */
   display: DisplayBranch | null;
   backlog: Backlog | null;
-  /** The finished cards in cards/done/ on the display and default branches. */
+  /** The finished cards: cards/done/, and the planned cards that landed. */
   done: DoneCard[];
   nights: Night[];
   skills: SkillRow[];
   events: RepoEvent[];
   map: boolean;
+  /** The runner's current or last run, or null when there's none. */
+  run: RunView | null;
 }
 
 export const EMPTY_SNAPSHOT: KitSnapshot = {
@@ -41,24 +52,42 @@ export const EMPTY_SNAPSHOT: KitSnapshot = {
   skills: [],
   events: [],
   map: false,
+  run: null,
 };
 
-/** Read a repo's kit files once, from the display branch read once first. */
-export async function readKit(repo: string): Promise<KitSnapshot> {
+/**
+ * Read a repo's kit files once, from the display branch read once first.
+ * `lastRun` is the run to keep on show if run.json can't be read just now.
+ */
+export async function readKit(
+  repo: string,
+  lastRun: RunView | null = null,
+  alive?: RunAlive,
+): Promise<KitSnapshot> {
   const display = await displayBranch(repo);
-  const [cards, backlog, done, nights, skills, events, map] = await Promise.all(
-    [
-      readLiveCards(repo, display),
+  const [files, branches] = await Promise.all([
+    readCardFiles(repo, display.ref),
+    readCardBranches(repo),
+  ]);
+  const [cards, backlog, done, nights, skills, events, map, run] =
+    await Promise.all([
+      readLiveCards(repo, display, files, branches),
       readBacklog(repo, display),
-      readDoneCards(repo, display),
+      readDoneCards(repo, display, files),
       readNights(repo, display),
       readSkills(repo, display),
-      readEvents(repo, 50, display),
+      readEvents(repo, 50, display, branches),
       hasMap(repo),
-    ],
-  );
-  return { cards, display, backlog, done, nights, skills, events, map };
+      readRun(repo, lastRun, alive),
+    ]);
+  return { cards, display, backlog, done, nights, skills, events, map, run };
 }
+
+/**
+ * A full read every this many ticks (5 minutes for the repo on show), even when
+ * the fingerprint held: a net under a change the file times didn't show.
+ */
+export const FULL_READ_EVERY = 150;
 
 export type KitEvent =
   | { kind: "snapshot"; snapshot: KitSnapshot }
@@ -73,28 +102,65 @@ export interface KitWatcher {
 export type WatchRepo = (
   repo: string,
   onEvent: (event: KitEvent) => void,
-  options: { intervalMs: number },
+  options: {
+    intervalMs: number;
+    /** For tests; production uses kitFingerprint and readKit. */
+    fingerprint?: (repo: string) => Promise<string>;
+    read?: (
+      repo: string,
+      lastRun?: RunView | null,
+      alive?: RunAlive,
+    ) => Promise<KitSnapshot>;
+    /** Whether a run still has a process; without it, run.json is believed. */
+    alive?: RunAlive | undefined;
+  },
 ) => KitWatcher;
 
 /**
- * Read `repo` now and every `intervalMs`, telling `onEvent` the first read and
- * then only what changed. A failed read is told once until it changes.
+ * Read `repo` now and check it every `intervalMs`, telling `onEvent` the first
+ * read and then only what changed. A tick whose fingerprint matches the last
+ * full read reads only the run, except every FULL_READ_EVERY ticks. A failed
+ * read is told once until it changes.
  */
-export const watchRepo: WatchRepo = (repo, onEvent, { intervalMs }) => {
+export const watchRepo: WatchRepo = (
+  repo,
+  onEvent,
+  { intervalMs, fingerprint = kitFingerprint, read = readKit, alive },
+) => {
   let stopped = false;
   let last = "";
+  let kit: KitSnapshot | null = null;
+  let lastMark: string | null = null;
+  let sinceFull = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let running: Promise<void> = Promise.resolve();
 
+  const tell = (snapshot: KitSnapshot): void => {
+    const said = JSON.stringify(snapshot);
+    if (stopped || said === last) return;
+    last = said;
+    onEvent({ kind: "snapshot", snapshot });
+  };
+
   const tick = async (): Promise<void> => {
     try {
-      const snapshot = await readKit(repo);
-      const said = JSON.stringify(snapshot);
-      if (!stopped && said !== last) {
-        last = said;
-        onEvent({ kind: "snapshot", snapshot });
+      // The run first, and told at once: a full read can take seconds. Not
+      // after a failed read, whose error stays until a full read works, nor
+      // with a `read` given for a test, which has its own say on the run.
+      if (kit && lastMark !== null && read === readKit) {
+        kit = { ...kit, run: await readRun(repo, kit.run, alive) };
+        tell(kit);
       }
+      const mark = await fingerprint(repo).catch(() => null);
+      sinceFull += 1;
+      if (mark !== null && mark === lastMark && sinceFull < FULL_READ_EVERY)
+        return;
+      sinceFull = 0;
+      kit = await read(repo, kit?.run ?? null, alive);
+      lastMark = mark;
+      tell(kit);
     } catch (err) {
+      lastMark = null;
       const message = err instanceof Error ? err.message : String(err);
       const said = `error:${message}`;
       if (!stopped && said !== last) {

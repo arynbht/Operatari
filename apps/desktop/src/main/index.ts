@@ -36,14 +36,14 @@ import {
   NowRepoRequest,
   NowSelectRequest,
   NowState,
-  PingRequest,
-  type PingResponse,
   RepoFetchRequest,
   RepoList,
   RepoRemoveRequest,
   SettingsSaveRequest,
   SettingsView,
   ShellStatus,
+  ShotsRequest,
+  ShotsView,
   TaskDetail,
   TaskDetailRequest,
   TasksRequest,
@@ -65,9 +65,12 @@ import {
 } from "./engine/map";
 import { readHistory, readNight } from "./engine/history";
 import { readHome } from "./engine/home";
-import { liveStatus, type LiveStatus } from "./engine/live-status";
 import { itemKey, NowHub } from "./engine/now";
+import { registerRunAnswer } from "./engine/run-answer";
+import { registerRunStart, runCommand, RunStarter } from "./engine/run-start";
+import { readShots } from "./engine/shots";
 import { taskDetail, tasksState } from "./engine/tasks";
+import { RunProcesses } from "./kit/run-process";
 import { fetchRepo } from "./kit/source";
 import { registeredRepo } from "./store/registered";
 import { addRepo, listRepos, removeRepo } from "./store/repos";
@@ -120,19 +123,30 @@ const NEEDS_YOU_ASK: Record<NeedsYouItem["kind"], string> = {
   approve: "approve the card",
   question: "answer a question",
   held: "it was held overnight",
+  "run-held": "the runner held it",
   merge: "a PR to merge",
   unreadable: "its card can't be read",
 };
 
+function showWindow(): BrowserWindow | null {
+  if (mainWindow?.isMinimized()) mainWindow.restore();
+  mainWindow?.show();
+  mainWindow?.focus();
+  return mainWindow;
+}
+
 /** Bring the window up on a Needs-you item (a clicked notification). */
 function focusItem(focus: NowFocus): void {
-  const window = mainWindow;
-  if (!window) return;
-  if (window.isMinimized()) window.restore();
-  window.show();
-  window.focus();
-  window.webContents.send(IpcChannel.NowFocus, focus);
+  showWindow()?.webContents.send(IpcChannel.NowFocus, focus);
 }
+
+/** Two shells would overwrite each other's list of repos: a second one shows the first. */
+const isOnlyShell = app.requestSingleInstanceLock();
+if (!isOnlyShell) {
+  process.stderr.write("[main] the shell is already open; showing that one\n");
+  app.quit();
+}
+app.on("second-instance", showWindow);
 
 /**
  * Notifications raised under E2E, which shows none on the desktop: the suite
@@ -158,7 +172,10 @@ const noticeKey = (repoPath: string, key: string) => `${repoPath}\0${key}`;
 
 /** Tell the person, through the OS, that something new waits on them. */
 function notifyNeedsYou(repoPath: string, item: NeedsYouItem): void {
-  const title = `${item.id} needs you: ${NEEDS_YOU_ASK[item.kind]}`;
+  const ask = item.answered
+    ? "resume the run, its question is answered"
+    : NEEDS_YOU_ASK[item.kind];
+  const title = `${item.id} needs you: ${ask}`;
   if (isE2E) {
     e2eNotices.push({ repoPath, id: item.id, title });
     return;
@@ -192,6 +209,10 @@ function push(channel: string, schema: ZodType, payload: unknown): void {
     );
 }
 
+/** Rachetari's own command, which starts and plans runs, and the runs it has going. */
+const runner = runCommand(isE2E, app.getAppPath());
+const runProcesses = new RunProcesses();
+
 /** Every sidebar repo's kit files, watched while the window is open (see engine/now). */
 const nowHub = new NowHub({
   onState: (state) => {
@@ -210,6 +231,11 @@ const nowHub = new NowHub({
   },
   onBadges: (badges) => push(IpcChannel.NowBadgesUpdate, NowBadges, badges),
   onNew: notifyNeedsYou,
+  // The e2e seeds runs that never had a process, so there it takes a command.
+  runAlive:
+    isE2E && !runner
+      ? undefined
+      : (repo, heardAt) => runProcesses.alive(repo, heardAt),
   onGone: withdrawNotice,
 });
 
@@ -239,44 +265,15 @@ const fetchLoop = new FetchLoop({
 
 /** The repo on show, as `now:select` last named it. */
 let shownRepo: string | null = null;
-/** The live shell's status as last read, null when not live. */
-let live: LiveStatus | null = null;
-
-/** The header's status: the live shell, and the repo on show's fetch. */
+/** The header's status: the repo on show's background fetch. */
 function shellStatus(): ShellStatus {
   return {
-    live,
     fetch: shownRepo === null ? null : fetchLoop.state(shownRepo),
   };
 }
 
 function pushShellStatus(): void {
   push(IpcChannel.ShellStatusUpdate, ShellStatus, shellStatus());
-}
-
-/** The live status is read every 2 s while the window is open, when live. */
-const LIVE_STATUS_MS = 2000;
-let liveTimer: ReturnType<typeof setTimeout> | null = null;
-/** Bumped on each start and stop, so a read that lands late starts nothing. */
-let liveRun = 0;
-
-/** Read the live status now and every 2 s after each read settles; told on a change. */
-function readLiveStatus(run: number): void {
-  liveTimer = null;
-  void liveStatus().then((read) => {
-    if (run !== liveRun) return;
-    if (JSON.stringify(read) !== JSON.stringify(live)) {
-      live = read;
-      pushShellStatus();
-    }
-    liveTimer = setTimeout(() => readLiveStatus(run), LIVE_STATUS_MS);
-  });
-}
-
-function stopLiveStatus(): void {
-  liveRun += 1;
-  if (liveTimer) clearTimeout(liveTimer);
-  liveTimer = null;
 }
 
 /** Watch exactly these repos (the sidebar's list); a failure is said, not thrown. */
@@ -357,10 +354,12 @@ function openExternalIfAllowed(url: string): void {
 
 function createWindow(): void {
   const window = new BrowserWindow({
-    width: 1140,
-    height: 780,
+    width: 1280,
+    height: 800,
+    minWidth: 860,
+    minHeight: 560,
     show: false,
-    backgroundColor: "#0b0f17",
+    backgroundColor: "#16181d",
     webPreferences: {
       preload: join(import.meta.dirname, "../preload/index.cjs"),
       contextIsolation: true,
@@ -377,13 +376,8 @@ function createWindow(): void {
     if (mainWindow === window) mainWindow = null;
     void nowHub.stop();
     fetchLoop.stop();
-    stopLiveStatus();
   });
   watchSidebarRepos();
-  if (process.env.RACHETARI_LIVE_STATUS) {
-    stopLiveStatus();
-    readLiveStatus(liveRun);
-  }
 
   // Show as soon as the first paint is ready; in E2E show immediately so a slow or
   // non-painting headless renderer can't keep the window (and Playwright) waiting.
@@ -459,16 +453,17 @@ async function registered(asked: string): Promise<string> {
   return registeredRepo(asked, await listRepos());
 }
 
-function registerIpcHandlers(): void {
-  ipcMain.handle(IpcChannel.Ping, (_event, raw: unknown) => {
-    const request = PingRequest.parse(raw); // re-validate the renderer's request
-    const response: PingResponse = {
-      reply: `pong: ${request.message}`,
-      version: app.getVersion(),
-    };
-    return response;
+function registerRunFiles(): void {
+  registerRunAnswer(ipcMain, registered);
+  registerRunStart(ipcMain, registered, new RunStarter(runner, runProcesses));
+  ipcMain.handle(IpcChannel.ShotsGet, async (_event, raw: unknown) => {
+    const { repoPath: asked, cardId } = ShotsRequest.parse(raw);
+    const repoPath = await registered(asked);
+    return ShotsView.parse(await readShots(repoPath, cardId));
   });
+}
 
+function registerIpcHandlers(): void {
   ipcMain.handle(IpcChannel.ReposList, async () =>
     RepoList.parse(await listRepos()),
   );
@@ -584,6 +579,7 @@ function registerIpcHandlers(): void {
     return readDoc(repoPath, path);
   });
 
+  registerRunFiles();
   ipcMain.handle(IpcChannel.MapGet, async (_event, raw: unknown) => {
     const { repoPath: asked } = MapGetRequest.parse(raw);
     const repoPath = await registered(asked);
@@ -603,6 +599,7 @@ function registerIpcHandlers(): void {
 
 app.whenReady().then(
   () => {
+    if (!isOnlyShell) return;
     // Enforce a CSP on every response. Strict in prod; dev loosens only enough for
     // Vite's inline bootstrap + HMR websocket (see contentSecurityPolicy). The Docs
     // screen renders arbitrary repo Markdown, so even dev keeps a policy backstop.

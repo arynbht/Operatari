@@ -1,14 +1,21 @@
-// The shell frame: the window, the sidebar, the tab bar and the theme, before
-// any view is built. Each tab is an honest placeholder that names its card.
+// The shell frame: the window, the header, the tab bar and the theme.
+import { execFile } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { promisify } from "node:util";
 
 import { expect, test } from "@playwright/test";
 
-import { closeApp, launchApp, runAxe, type LaunchedApp } from "./helpers";
+import {
+  APP_MAIN,
+  closeApp,
+  launchApp,
+  runAxe,
+  type LaunchedApp,
+} from "./helpers";
 
-const TABS = ["Now", "Tasks", "Checklist", "History", "Map"];
+const TABS = ["Now", "Cards", "Health", "History", "Map"];
 
 let repo: string;
 let launched: LaunchedApp;
@@ -29,10 +36,10 @@ async function shot(name: string): Promise<void> {
   if (dir) await launched.page.screenshot({ path: join(dir, `${name}.png`) });
 }
 
-test("Home opens first, and the sidebar says sign-in is shelved", async () => {
+test("the list of repos opens first", async () => {
   const { page } = launched;
-  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
-  await expect(page.getByText(/GitHub sign-in isn't built/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "All repos" })).toBeVisible();
+  await expect(page.getByRole("tab")).toHaveCount(0);
   await shot("frame-home");
 });
 
@@ -57,8 +64,8 @@ test("the tab bar moves with the arrow keys, Home and End, and wraps", async () 
   const selected = page.locator('[role="tab"][aria-selected="true"]');
 
   await page.keyboard.press("ArrowRight");
-  await expect(selected).toHaveText("Tasks");
-  await expect(page.getByRole("heading", { name: "Tasks" })).toBeVisible();
+  await expect(selected).toHaveText("Cards");
+  await expect(page.getByRole("heading", { name: "Cards" })).toBeVisible();
   await page.keyboard.press("End");
   await expect(selected).toHaveText("Map");
   await page.keyboard.press("ArrowRight");
@@ -69,17 +76,39 @@ test("the tab bar moves with the arrow keys, Home and End, and wraps", async () 
   await expect(selected).toHaveText("Now");
 });
 
-test("Settings holds only the theme, and the theme applies", async () => {
+test("the theme button cycles dark, light and system, and the theme applies", async () => {
   const { page } = launched;
-  await page.getByRole("button", { name: "Settings" }).click();
-  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
-  await expect(page.getByText(/Anthropic/)).toHaveCount(0);
-  await expect(page.getByText(/Check for updates/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Settings" })).toHaveCount(0);
+  const theme = page.getByRole("button", { name: /^Theme: / });
+  await expect(theme).toHaveText("Theme: Dark");
+  await expect(page.locator("html")).toHaveClass(/dark/);
 
-  await page.getByLabel("Theme").selectOption("light");
+  await theme.click();
+  await expect(theme).toHaveText("Theme: Light");
   await expect(page.locator("html")).not.toHaveClass(/dark/);
-  await shot("frame-settings-light");
-  await page.getByLabel("Theme").selectOption("dark");
+  await shot("frame-theme-light");
+  await theme.click();
+  await expect(theme).toHaveText("Theme: System");
+  await theme.click();
+  await expect(theme).toHaveText("Theme: Dark");
   await expect(page.locator("html")).toHaveClass(/dark/);
   expect(await runAxe(page)).toEqual([]);
+});
+
+test("a second shell shows the first one and closes", async () => {
+  const { app, userDataDir } = launched;
+  const electron = await app.evaluate(() => process.execPath);
+  await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0]?.minimize(),
+  );
+  const { stderr } = await promisify(execFile)(
+    electron,
+    [APP_MAIN, `--user-data-dir=${userDataDir}`, "--no-sandbox"],
+    { env: { ...process.env, RACHETARI_E2E: "1" }, timeout: 20_000 },
+  );
+  expect(stderr).toContain("the shell is already open");
+  const windows = await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows().map((w) => w.isMinimized()),
+  );
+  expect(windows).toEqual([false]);
 });

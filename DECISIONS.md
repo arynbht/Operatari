@@ -240,7 +240,7 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
 ## D-21 · owner, 2026-12-21 · Which pstack lessons to take, and doing them now
 
 - **Question:** pstack (michael-denyer/pstack-claude) has 74 skills, 22 playbooks and 4
-  agents. Which are worth taking into Rachetari, and when?
+  agents. Which are worth taking into Operatari, and when?
 - **Options:** (a) list them all, refine to what fits this project, and work through the
   refined list now; (b) list only, owner picks later.
 - **Chose:** (a). The owner: "I want a full list of PSTACK items that are helpful, and
@@ -259,12 +259,12 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
   `refs/rivetari/*` and `RIVETARI_CALL_TIMEOUT_MINUTES` (refit 1.7, "needs you").
 - **Options:** (a) rename them as one change that still reads the old names; (b) keep
   them.
-- **Chose:** (a). The owner: "Do the rename." Packages are `@arynbht/rachetari`,
-  `-engine` and `-runtime`; the bin is `rachetari`. The judge writes
-  `<!-- rachetari-judge-review` and reads both markers; banned patterns and the usage
-  log move to `.rachetari/`, the old files are still read; both state folders are
+- **Chose:** (a). The owner: "Do the rename." Packages are `@arynbht/operatari`,
+  `-engine` and `-runtime`; the bin is `operatari`. The judge writes
+  `<!-- operatari-judge-review` and reads both markers; banned patterns and the usage
+  log move to `.operatari/`, the old files are still read; both state folders are
   protected. History (cards, inventory, `EXTRACTED.md`, older decisions) keeps the old
-  name. `/setup` git-ignores `.rachetari/`, so a committed `.rachetari/banned.json`
+  name. `/setup` git-ignores `.operatari/`, so a committed `.operatari/banned.json`
   needs `git add -f` (nothing writes one today).
 - **Reverse:** revert the rename commit; the old names are still read, so nothing
   written under the new ones is needed by older code.
@@ -273,12 +273,12 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
 
 - **Question:** The runner read `.claude/agents/builder.md` and `reviewer.md`. In this
   repo `builder.md` is the manual line's (foreman, drafter, inspector, builder), and
-  there was no `reviewer.md`, so `rachetari run` could not drive this repo. Any repo
+  there was no `reviewer.md`, so `operatari run` could not drive this repo. Any repo
   with its own `builder` subagent has the same clash.
 - **Options:** (a) rename the manual line's files; (b) give the runner its own names.
 - **Chose:** (b). The owner: "Work out the role files." The kit installs
-  `.claude/agents/rachetari-builder.md` and `rachetari-reviewer.md` (frontmatter names
-  `rachetari-builder`, `rachetari-reviewer`); the runner reads `rachetari-<role>.md`
+  `.claude/agents/operatari-builder.md` and `operatari-reviewer.md` (frontmatter names
+  `operatari-builder`, `operatari-reviewer`); the runner reads `operatari-<role>.md`
   and falls back to `<role>.md` for repos set up earlier. This repo carries both as
   byte copies of the kit, checked by `kit/repo-sync.test.ts`. The manual line is
   unchanged.
@@ -298,7 +298,7 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
   - Unused disable directives fail lint: a suppression that silences nothing is a
     stale excuse (`/no-comments`). Lint was clean when it landed.
   - The hook tests run with the suite; `.claude/rules/enforcement.md` relies on them.
-  - The kit copies (`.claude/skills/**`, `.claude/agents/rachetari-*.md`, `CLAUDE.md`)
+  - The kit copies (`.claude/skills/**`, `.claude/agents/operatari-*.md`, `CLAUDE.md`)
     must stay byte-identical to `kit/**`, which prettier already skips; rewrapping
     them would fail `kit/repo-sync.test.ts`.
 - **Reverse:** remove the lines from `eslint.config.js`, `vitest.config.ts` and
@@ -356,7 +356,7 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
   what steers the agents, since the reviewer would run with the card's own version of it.
 - **Replaces:** "A run stops when its reviewable lines or card count reach my budget", and
   the judge at the end as the default (2026-12-21).
-- **Reverse:** `"review": "end"` in `rachetari.json` for the order; `--max-cards` for a
+- **Reverse:** `"review": "end"` in `operatari.json` for the order; `--max-cards` for a
   run that stops after a number of cards.
 
 ## D-28 · owner, 2026-12-26 · Every card gets the skills of its discipline
@@ -410,7 +410,7 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
 
 - **Question:** not every agent needs Opus, and nothing recorded which one ran.
 - **Chose:** the recommendations of the 2026-12-29 plan, before the next project. The owner:
-  "I would like to take your recommendations and roll them into the rachetari system before
+  "I would like to take your recommendations and roll them into the operatari system before
   we start the portfolio overhaul", and earlier "The operator can answer reversible
   questions fir me."
 - **Models:** planning on Opus; building on Sonnet, but on Opus for a redesign, sign-in,
@@ -423,21 +423,23 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
   time someone steps in, and the operator is built from that list.
 - **Numbers:** a run's report opens with how many cards finished with nobody stepping in,
   how often someone did, the working time and the cost of each model.
-- **Reverse:** remove `builderHard` and `narrator` from `rachetari.json`.
+- **Reverse:** remove `builderHard` and `narrator` from `operatari.json`.
 
-## D-31 · owner, 2026-12-30 · Rachetari becomes Operatari
+## D-31 · owner, 2026-12-30 · The system is renamed Operatari
 
-- **Question:** "Ratchet has a negative connotation, i need another name to rename
-  ratchetari to". Fabricari was looked at first: a developer already uses it on GitHub, a
+- **Question:** the owner asked for another name, because the old one had a negative
+  connotation. Fabricari was looked at first: a developer already uses it on GitHub, a
   product with nearly the same name also builds apps with AI, and "fabricate" can mean
   making things up.
 - **Chose:** the owner: "yes, rename it to Operatari". npm, PyPI and GitHub showed nobody
   using it. Trademarks and web domains were not checked.
 - **Renamed:** the command, the packages, the desktop app, `operatari.json`, `.operatari/`,
   `OPERATARI_*`, the role files and the living documents.
-- **Old projects keep working:** `rachetari.json` is read until `/setup` renames it;
-  `.rachetari/` moves to `.operatari/` the first time a command or the desktop app opens
-  the project; a repo's own screenshot command gets both sets of variables.
-- **Dropped:** reading the names from before Rachetari (D-22).
-- **Left alone:** dated records keep the name they were written with.
+- **Old projects keep working:** the old settings file is read until `/setup` renames it;
+  the old state folder moves to `.operatari/` the first time a command or the desktop app
+  opens the project; a repo's own screenshot command gets both sets of variables.
+- **Dropped:** reading the names from before that one (D-22).
+- **Records too:** the owner, 2026-12-31: "I need the name erased in this repo and
+  completely set to Operatari". Dated records, quotes included, now say Operatari where
+  they said the old name.
 - **Reverse:** revert the pull request; `.operatari/` has to be renamed back by hand.

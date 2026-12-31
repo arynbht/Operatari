@@ -47,7 +47,7 @@ Last written: 2026-12-30, cloud session, branch `claude/rename-operatari`.
 - "something to shelve: an online version of the shell that I can log into to see the
   progress you do on the cloud from here"
 - "The goal, ultimately, is that I can give a giant doc of everything I want to do, and the
-  Rachetari system just takes it, makes the cards, breaks it down into sections, and then
+  Operatari system just takes it, makes the cards, breaks it down into sections, and then
   gets it done as efficiently and quickly as possible."
 - "The operator can answer reversible questions fir me."
 - "we can measure from the start the impact this system has"

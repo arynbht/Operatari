@@ -34,13 +34,19 @@ For a part:
 - When I say one should stay as it is, run `operatari-json.mjs --leave "<id>"` for each of
   its ids (`drift.mjs --json` lists them), so it isn't said again.
 - For `/setup security`, look for private files in the history, which the scan on a pull request
-  doesn't read: `git log --all --diff-filter=A --name-only --format= -- '*.db' '*.sqlite*' '*.env*' '*.pem' '*.key' '*.p12' '*.csv' '*.dump'`.
+  doesn't read: `git log --all --diff-filter=A --name-only --format= -- '*.db' '*.db-*' '*.sqlite*' '*.env*' '*.pem' '*.key' '*.p12' '*.csv' '*.dump' '*uploads/*'`.
   Open none that may hold real people's data. Name what it finds, say whether the repo is
   public (ask me when you can't tell), and never rewrite history: that is mine to decide.
 - When the lines of `CHECKLIST.md` don't match its `Stage:`, say which stage they show. Changing
   it is mine, and `drift.mjs` only asks for a break-in test from hardening on.
 - The settings script brings every kit default up to date, whatever the part: when its `added`
   or `updated` line names something of another part, such as `riskPaths.money` or a new check, say so.
+- For `/setup ci`, when a package scan finds a hole now: one that is high or critical stays a
+  failure, and is the first thing to tell me. Any other may be let through by its name, with
+  a comment saying why it can wait, and a line in "Next up" to update the package. Never
+  turn the scan off, and change no package yourself.
+- For `/setup rules`, run `apply-templates.mjs --dry-run` first and show me its lines. The role
+  files and the `CLAUDE.md` section say the same rules, so propose both together.
 - Run `drift.mjs` again at the end. A line of this part that is still there goes in the report
   with why.
 - Work on the branch step 2 says, and commit as step 5 says, `chore(kit): <part> follows the code`.
@@ -72,7 +78,8 @@ For a part:
   `BACKLOG.md`, `cards/TEMPLATE.md`, the commands (`card`, `park`, `done`, `handoff`,
   `pickup`, `no-comments`, `plan`), the runner's role files and the guard hook. It leaves the
   commands out when this machine's own copies are current or the repo ignores
-  `.claude/skills/`. It replaces an older kit file, and puts a copy beside one I edited.
+  `.claude/skills/`. It replaces an older kit file, and puts a copy beside one I edited; a
+  command with one edited file gets copies of all that changed, because its files work together.
   Report its lines.
 - Run `node ${CLAUDE_SKILL_DIR}/guards.mjs`: it turns the guard rules on in
   `.claude/settings.json` (no merging, no marking a pull request ready, no push to `main` or

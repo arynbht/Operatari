@@ -13,7 +13,8 @@ import { pathToFileURL } from "node:url";
 
 import { detectEol, withEol } from "./eol.mjs";
 import { extraScripts } from "./check-commands.mjs";
-import { missingIn, partSteps, withOwnChecks } from "./ci-parts.mjs";
+import { CARGO_AUDIT, cargoCache, missingIn, partSteps, withOwnChecks } from "./ci-parts.mjs";
+import { configPath } from "./old-name.mjs";
 import { findStacks } from "./stacks.mjs";
 
 // Same pins as this repo's own ci.yml.
@@ -173,12 +174,8 @@ function stackSteps(s) {
   }
   return {
     // rust: the toolchain is on ubuntu-latest already; cache what cargo fetches and builds.
-    setup: [
-      step(
-        `name: Cache cargo\n  uses: ${CACHE}\n  with:\n    path: |\n      ~/.cargo/bin\n      ~/.cargo/registry\n      ~/.cargo/git\n      target\n    key: cargo-\${{ hashFiles('**/Cargo.lock') }}\n    restore-keys: cargo-`,
-      ),
-    ],
-    audit: "cargo audit --version || cargo install cargo-audit --locked\n    cargo audit",
+    setup: [step(cargoCache(CACHE, ""))],
+    audit: CARGO_AUDIT.replaceAll("\n", "\n    "),
     checks: [
       step("name: lint\n  run: cargo clippy --all-targets -- -D warnings"),
       step("name: test\n  run: cargo test"),
@@ -199,14 +196,35 @@ const item = (n, { text, gated, part }) => {
   return indent(n, [`- ${first}`, ...(gated ? [`  ${gate}`] : []), ...rest].join("\n"));
 };
 
-/** The lines that say which parts a PR changes, so the others cost nothing; a push checks all. */
+/**
+ * The step that says what a pull request needs. The comparison is a command of its own, so that
+ * one git can't make stops the run: in a pipe it would read as "only docs", and pass unchecked.
+ */
+function scopeStep(stack) {
+  const rust = stack.kind === "rust" || (stack.parts ?? []).some((p) => p.stack === "Rust");
+  return `name: Scope
+  id: scope
+  run: |
+    docs=false
+    if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+      changed=$(git -c core.quotePath=false diff --no-renames --name-only "origin/$GITHUB_BASE_REF...HEAD")
+      other=$(echo "$changed" | grep -Ev '^(docs/|\\.changeset/)|\\.md$' || true)
+      if [ -z "$other" ]; then docs=true; fi
+    fi
+    echo "docs=$docs" | tee -a "$GITHUB_OUTPUT"${rust ? `\n    echo "rustc=$(rustc --version | cut -d ' ' -f 2)" | tee -a "$GITHUB_OUTPUT"` : ""}${scopeOf(stack.parts ?? [])}`;
+}
+
+/**
+ * The lines that say which parts a PR changes, so the others cost nothing; a push checks all.
+ * So does a change of the workflow itself, or of data more than one part may read.
+ */
 function scopeOf(parts) {
   const folders = [...new Set(parts.map((p) => p.path).filter(Boolean))];
   if (folders.length === 0) return "";
   return `
     parts=
     for part in ${folders.join(" ")}; do
-      if [ "$GITHUB_EVENT_NAME" != pull_request ] || echo "$other" | grep -Eq "^$part/|\\.(sql|proto|graphqls?|gql|fbs|avsc)$"; then parts="$parts($part)"; fi
+      if [ "$GITHUB_EVENT_NAME" != pull_request ] || echo "$other" | grep -Eq "^$part/|^\\.github/workflows/|(^|/)migrations?/|\\.(sql|proto|graphqls?|gql|fbs|avsc)$"; then parts="$parts($part)"; fi
     done
     echo "parts=$parts" | tee -a "$GITHUB_OUTPUT"`;
 }
@@ -214,8 +232,18 @@ function scopeOf(parts) {
 const labelOf = ({ kind, manager, parts = [] }) =>
   [...(kind === "parts" ? [] : [kind, manager]), ...parts.map((p) => (p.path ? `${p.stack} in ${p.path}` : p.stack))].filter(Boolean).join(", ");
 
+/** The branches whose pushes are checked: cards merge into `integration` with no pull request. */
+const pushed = (integration) => [...new Set(["main", "staging", "develop", integration])];
+
+/** Whether a push to `branch` starts a workflow that names the branches it starts on; true when it names none. */
+export function runsOnPush(text, branch) {
+  const push = /^ +push:\n((?: {4,}.*\n| *\n)*)/m.exec(text)?.[1] ?? "";
+  const named = /\bbranches: *(\[[^\]]*\]|(?:\n +- .*)+)/.exec(push)?.[1];
+  return !named || named.includes("*") || named.split(/[\s,[\]"']+/).includes(branch);
+}
+
 /** The workflow text for a detected stack. */
-export function renderWorkflow(stack) {
+export function renderWorkflow(stack, integration = "develop") {
   const { setup, audit, checks } = stack.kind === "parts" ? { setup: [], checks: [] } : stackSteps(stack);
   const parts = stack.parts ?? [];
   const steps = [
@@ -225,10 +253,7 @@ export function renderWorkflow(stack) {
       false,
     ),
     // Docs-only PRs stop after the secret scan, as the plan's table says.
-    step(
-      `name: Scope\n  id: scope\n  run: |\n    docs=false\n    if [ "$GITHUB_EVENT_NAME" = pull_request ]; then\n      other=$(git diff --name-only "origin/$GITHUB_BASE_REF...HEAD" | grep -Ev '^(docs/|\\.changeset/)|\\.md$' || true)\n      [ -z "$other" ] && docs=true\n    fi\n    echo "docs=$docs" | tee -a "$GITHUB_OUTPUT"${scopeOf(parts)}`,
-      false,
-    ),
+    step(scopeStep(stack), false),
     step(`name: Code scan\n  run: pipx run semgrep==${SEMGREP} scan --error --metrics=off --config ${RULES}`),
     ...setup,
     ...(audit ? [step(`name: Package scan\n  run: |\n    ${audit}`)] : []),
@@ -264,7 +289,7 @@ ${[
 # - A ready PR runs one Ubuntu job: secret scan, code scan and package scan, then lint, typecheck, tests
 #   and the build (when the repo has one).
 #   A docs-only PR stops after the secret scan.
-# - A push to develop, staging or main runs the same job (docs-only pushes run nothing).
+# - A push to ${pushed(integration).reverse().join(", ")} runs the same job (docs-only pushes run nothing).
 # - Add Windows or macOS legs and a nightly only when the repo ships on them,
 #   and run them on staging, not on every PR.
 name: CI
@@ -273,7 +298,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, labeled]
   push:
-    branches: [main, staging, develop]
+    branches: [${pushed(integration).join(", ")}]
     paths-ignore:
       - "docs/**"
       - ".changeset/**"
@@ -389,7 +414,7 @@ export function run(dir, { dryRun = false, minutesPerRun, prsPerDay } = {}) {
   } else {
     if (!dryRun) {
       mkdirSync(dirname(join(dir, name)), { recursive: true });
-      writeFileSync(join(dir, name), withEol(renderWorkflow(stack), detectEol(dir)));
+      writeFileSync(join(dir, name), withEol(renderWorkflow(stack, readJson(configPath(dir))?.integration), detectEol(dir)));
     }
     const draft = `, a draft GitHub doesn't run. On a pull request, the repo's own CI (${existing.join(", ")}) has no ${lacks.join(", ")}: copy those steps into it, then delete the draft`;
     out.push(`${name} ${dryRun ? "would be written" : "written"} (${labelOf(stack)})${existing.length ? draft : ""}`);

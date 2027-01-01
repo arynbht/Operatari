@@ -1,6 +1,7 @@
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -263,6 +264,35 @@ describe("a repo with more than one language", () => {
     for (const s of rust) expect(s).toContain("contains(steps.scope.outputs.parts, '(src-tauri)')");
     expect(steps(app).join("\n")).toContain("for part in src-tauri; do");
     expect(steps(app).join("\n")).toContain("\\.(sql|proto");
+  });
+
+  it.skipIf(process.platform === "win32")("works out what a pull request needs, and stops when git can't compare", () => {
+    const dir = repo({ "package.json": "{}", "src-tauri/Cargo.toml": "", "src-tauri/src/a.rs": "a\n".repeat(9), "src/a.ts": "" });
+    const script = /name: Scope\n.*\n.*run: \|\n([\s\S]*?)\n {6}- /.exec(renderWorkflow(detectStack(dir)))?.[1]?.replace(/^.*rustc.*$/m, "") ?? "";
+    const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: dir, encoding: "utf8" });
+    git("init", "-q");
+    git("add", "-A");
+    git("commit", "-qm", "start");
+    git("update-ref", "refs/remotes/origin/develop", "HEAD");
+    const scope = (change: () => void, base = "develop") => {
+      git("reset", "-q", "--hard", "origin/develop");
+      change();
+      git("add", "-A");
+      git("commit", "-qm", "change");
+      const env = { ...process.env, GITHUB_EVENT_NAME: "pull_request", GITHUB_BASE_REF: base, GITHUB_OUTPUT: join(dir, ".git", "out") };
+      const r = spawnSync("bash", ["-e", "-c", script], { cwd: dir, encoding: "utf8", env });
+      return r.status === 0 ? r.stdout.trim().split("\n").join(" ") : "stopped";
+    };
+    const wrote = (path: string) => () => {
+      mkdirSync(dirname(join(dir, path)), { recursive: true });
+      writeFileSync(join(dir, path), "new");
+    };
+    expect(scope(wrote("README.md"))).toBe("docs=true parts=");
+    expect(scope(wrote("src/a.ts"))).toBe("docs=false parts=");
+    for (const path of ["src-tauri/src/b.rs", ".github/workflows/ci.yml", "migrations/cases.json"])
+      expect(scope(wrote(path)), path).toBe("docs=false parts=(src-tauri)");
+    expect(scope(() => git("mv", "src-tauri/src/a.rs", "src/a.rs"))).toBe("docs=false parts=(src-tauri)");
+    expect(scope(wrote("README.md"), "gone")).toBe("stopped");
   });
 
   it("leaves a repo with one language as it was", () => {

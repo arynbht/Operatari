@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Puts the kit's whole-file templates in a repo: what is missing is written, what is the
 // same is left, an older version of the kit's own file is replaced, and a file the owner
-// edited gets the kit's version beside it as `<name>.kit.<ext>`. Part of the installed skill, so /setup runs it on any machine, with
+// edited gets the kit's version beside it as `<name>.kit.<ext>`. A command's files go together:
+// with one of them edited, none is replaced. Part of the installed skill, so /setup runs it on any machine, with
 // or without the Operatari checkout. `kit/install.mjs --apply` is the same thing.
-// Usage: node apply-templates.mjs [<repo dir>] [--target <dir>]
+// Usage: node apply-templates.mjs [<repo dir>] [--target <dir>] [--dry-run]
+//   --dry-run        write nothing, and say what would be written
 //   --target <dir>   where this machine's commands are (default ~/.claude)
 // Exit: 0 done; 2 bad arguments.
 import { Buffer } from "node:buffer";
@@ -43,6 +45,13 @@ export const FILE_TEMPLATES = [
 
 /** Files the owner fills in: theirs always differs, so a copy beside it says nothing. */
 const OWNERS = new Set(["BACKLOG.md", "CHECKLIST.md"]);
+
+/** The section of a repo's CLAUDE.md that is the kit's: its template, and its text in a CLAUDE.md. */
+export const SECTION = "CLAUDE-section.md";
+export function sectionIn(text) {
+  const [, section] = /^(## How work is done here[\s\S]*?)(?=^## |(?![\s\S]))/m.exec(withEol(text, "lf")) ?? [];
+  return section && `${section.trimEnd()}\n`;
+}
 
 /** The command skills that are also installed at user level, from templates/skills/<name>. */
 export const COMMANDS = ["card", "park", "done", "handoff", "pickup", "no-comments", "plan"];
@@ -122,7 +131,7 @@ export const HISTORY = fileURLToPath(new URL("./template-history.json", import.m
 export const fingerprint = (rel, text) =>
   createHash("sha256").update(withEol(rel === PLAN_COMMAND ? withoutModel(text) : text, "lf")).digest("hex").slice(0, 16);
 
-function shippedBefore(source) {
+export function shippedBefore(source = SOURCE) {
   try {
     return JSON.parse(readFileSync(join(source, basename(HISTORY)), "utf8"));
   } catch {
@@ -153,41 +162,48 @@ export function applyTemplates({ repo, source = SOURCE, target = defaultTarget()
   const eol = detectEol(root);
   const history = shippedBefore(source);
   const isSkipped = (rel) => {
-    const command = /^\.claude\/skills\/([^/]+)\//.exec(rel)?.[1];
+    const command = commandOf(rel);
     if (!command) return false;
     return ignored || (userLevel.get(command) === "current" && !existsSync(join(root, ".claude", "skills", command)));
   };
+  const write = dryRun ? () => {} : writeTo;
+  const files = [];
   for (const [name, rel, marker] of templatesOf(source)) {
     const from = join(source, "templates", name);
     if (!existsSync(from)) continue;
     if (marker && !existsSync(join(root, marker))) out.notOptedIn.push(rel);
     else if (isSkipped(rel)) out.skipped.push(rel);
-    else applyOne({ rel, to: join(root, rel), want: withEol(readFileSync(from, "utf8"), eol), older: history[name] ?? [], out, write: dryRun ? () => {} : writeTo });
+    else files.push(stateOf({ rel, to: join(root, rel), want: withEol(readFileSync(from, "utf8"), eol), older: history[name] ?? [] }));
   }
+  // A new SKILL.md beside an old script of the owner's asks it for what it can't do.
+  const edited = new Set(files.filter((f) => f.state === "kit").map((f) => commandOf(f.rel)).filter(Boolean));
+  for (const file of files) applyOne(file.state === "refreshed" && edited.has(commandOf(file.rel)) ? { ...file, state: "kit" } : file, out, write);
   return out;
 }
+
+const commandOf = (rel) => /^\.claude\/skills\/([^/]+)\//.exec(rel)?.[1];
 
 function writeTo(to, text) {
   mkdirSync(dirname(to), { recursive: true });
   writeFileSync(to, Buffer.from(text));
 }
 
-function applyOne({ rel, to, want, older, out, write }) {
+/** A file of the kit's and the list of applyTemplates it goes in. */
+function stateOf({ rel, to, want, older }) {
   const mine = existsSync(to) && fingerprint(rel, readFileSync(to, "utf8"));
-  if (!mine) {
-    write(to, want);
-    out.written.push(rel);
-  } else if (mine === fingerprint(rel, want)) {
-    out.same.push(rel);
-  } else if (OWNERS.has(rel)) {
-    out.yours.push(rel);
-  } else if (older.includes(mine)) {
-    write(to, want);
-    out.refreshed.push(rel);
-  } else {
-    write(join(dirname(to), basename(kitName(rel))), want);
-    out.kit.push(kitName(rel));
-  }
+  const state = () => {
+    if (!mine) return "written";
+    if (mine === fingerprint(rel, want)) return "same";
+    if (OWNERS.has(rel)) return "yours";
+    return older.includes(mine) ? "refreshed" : "kit";
+  };
+  return { rel, to, want, state: state() };
+}
+
+function applyOne({ rel, to, want, state }, out, write) {
+  if (state === "written" || state === "refreshed") write(to, want);
+  if (state === "kit") write(join(dirname(to), basename(kitName(rel))), want);
+  out[state].push(state === "kit" ? kitName(rel) : rel);
 }
 
 /** What applyTemplates did, one line for each outcome that has files. */
@@ -196,7 +212,7 @@ export const describeApplied = (r) =>
     ["written", r.written],
     ["refreshed (an older kit file, replaced)", r.refreshed],
     ["same", r.same],
-    ["you edited it (the kit's version is beside it)", r.kit],
+    ["you edited it, or a file it works with (the kit's version is beside it)", r.kit],
     ["yours, left as it is", r.yours],
     ["skipped (gitignored, or the user-level copy is current)", r.skipped],
     ["not opted in (left out)", r.notOptedIn],
@@ -206,8 +222,10 @@ export const describeApplied = (r) =>
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
-    const { values, positionals } = parseArgs({ allowPositionals: true, options: { target: { type: "string" } } });
-    for (const line of describeApplied(applyTemplates({ repo: positionals[0] ?? ".", target: values.target ?? defaultTarget() })))
+    const { values, positionals } = parseArgs({ allowPositionals: true, options: { target: { type: "string" }, "dry-run": { type: "boolean" } } });
+    const dryRun = values["dry-run"] ?? false;
+    if (dryRun) console.log("Nothing is written. It would be:");
+    for (const line of describeApplied(applyTemplates({ repo: positionals[0] ?? ".", target: values.target ?? defaultTarget(), dryRun })))
       console.log(line);
   } catch (e) {
     console.error(e.message);

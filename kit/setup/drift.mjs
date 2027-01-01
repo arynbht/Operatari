@@ -14,10 +14,10 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { applyTemplates, defaultTarget } from "./apply-templates.mjs";
+import { applyTemplates, defaultTarget, fingerprint, SECTION, sectionIn, shippedBefore, SOURCE } from "./apply-templates.mjs";
 import { detectDeploy } from "./cd-template.mjs";
 import { gaps } from "./check-commands.mjs";
-import { detectStack, isKitDraft, missingSteps, runsOnPrs } from "./ci-template.mjs";
+import { detectStack, isKitDraft, missingSteps, runsOnPrs, runsOnPush } from "./ci-template.mjs";
 import { run as guards } from "./guards.mjs";
 import { configPath } from "./old-name.mjs";
 import { run as settings } from "./operatari-json.mjs";
@@ -38,9 +38,9 @@ const readText = (file) => {
   }
 };
 
-function trackedFiles(dir) {
+function trackedFiles(dir, ...more) {
   try {
-    return execFileSync("git", ["ls-files", "-z"], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }).split("\0").filter(Boolean);
+    return execFileSync("git", ["ls-files", "-z", ...more], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }).split("\0").filter(Boolean);
   } catch {
     return [];
   }
@@ -100,9 +100,10 @@ const workflowsOf = (dir) => {
 };
 
 /** What GitHub runs on a pull request, against the same. A draft of the kit's isn't the repo's CI. */
-function ci(dir, commands, all) {
+function ci(dir, { commands, integration = "develop" }, all) {
   const drafts = all.filter((w) => isKitDraft(w.file)).map((w) => w.file);
-  const own = ownCi(dir, commands, all.filter((w) => !isKitDraft(w.file)));
+  const live = all.filter((w) => !isKitDraft(w.file));
+  const own = [...ownCi(dir, commands, live), ...afterMerge(integration, live)];
   return drafts.length
     ? [...own, { part: "ci", ids: ["ci:draft"], say: `GitHub runs ${drafts.join(", ")} beside the project's own workflow. It is a draft: move what that lacks over, then delete it` }]
     : own;
@@ -119,6 +120,13 @@ function ownCi(dir, commands, workflows) {
       ? { part: "ci", ids: [`ci:${part}`], say: `On a pull request, GitHub doesn't check the ${inWords(part)} (${some(what)})` }
       : { part: "ci", ids: what.map((w) => `ci:${w}`), say: `On a pull request, GitHub's checks leave out: ${some(what, 8)}` },
   );
+}
+
+/** A low-risk card merges with no pull request, so the push is when GitHub can check it. */
+function afterMerge(integration, workflows) {
+  const checks = workflows.filter((w) => runsOnPrs(w.text));
+  if (checks.length === 0 || checks.some((w) => runsOnPush(w.text, integration))) return [];
+  return [{ part: "ci", ids: [`ci:push:${integration}`], say: `Cards merge into ${integration}, and GitHub checks no push to it` }];
 }
 
 /** Words in a file's path that say what it handles. A design's tokens are not a secret. */
@@ -173,7 +181,7 @@ function security(dir, riskPaths, workflows) {
   return scans ? [...found, { part: "security", ids: ["security:rules"], say: "The code scan on GitHub has no rules file (.github/semgrep.yml)" }] : found;
 }
 
-function rules(dir, target) {
+function rules(dir, target, history) {
   const found = [];
   const add = (id, say) => found.push({ part: "rules", ids: [id], say });
   const guard = guards(dir, { dryRun: true });
@@ -181,7 +189,15 @@ function rules(dir, target) {
   const { written, refreshed } = applyTemplates({ repo: dir, target, dryRun: true });
   if (written.length) add("rules:missing", `Files of Operatari's own are missing: ${some(written)}`);
   if (refreshed.length) add("rules:old", `Files of Operatari's own are older than this machine's copy: ${some(refreshed)}`);
-  if (!/^#+ How work is done here/m.test(readText(join(dir, "CLAUDE.md")))) add("rules:section", 'CLAUDE.md has no "How work is done here" section, so a session here doesn\'t know the rules');
+  const claude = readText(join(dir, "CLAUDE.md"));
+  const section = sectionIn(claude);
+  const latest = sectionIn(readText(join(SOURCE, "templates", SECTION)));
+  if (!/^#+ How work is done here/m.test(claude)) add("rules:section", 'CLAUDE.md has no "How work is done here" section, so a session here doesn\'t know the rules');
+  else if (section && section !== latest && list(history[SECTION]).includes(fingerprint("CLAUDE.md", section)))
+    add("rules:section-old", 'The "How work is done here" section of CLAUDE.md is an older one, and the files of Operatari\'s own may say something else');
+  // `.github/ci.kit.yml` has a line of its own.
+  const beside = trackedFiles(dir, "--cached", "--others", "--exclude-standard").filter((f) => /\.kit\.[^./]+$/.test(f) && !f.startsWith(".github/") && existsSync(join(dir, f)));
+  if (beside.length) found.push({ part: "rules", ids: beside.map((f) => `kit-copy:${f}`), say: `Operatari's newer files wait beside yours, to be merged and then deleted: ${some(beside)}` });
   return found;
 }
 
@@ -202,7 +218,7 @@ function deploy(dir, workflows) {
  * `/setup` part that settles it and `ids` are what `--leave` takes. Sensitive files come
  * with `globs`, patterns that would cover them.
  */
-export function drift(dir, { target = defaultTarget() } = {}) {
+export function drift(dir, { target = defaultTarget(), history = shippedBefore() } = {}) {
   if (!existsSync(configPath(dir))) return { status: "not set up", found: [] };
   const { status, lines, config } = settings(dir, { dryRun: true });
   if (status === "error") return { status, lines, found: [] };
@@ -211,9 +227,9 @@ export function drift(dir, { target = defaultTarget() } = {}) {
   const workflows = workflowsOf(dir);
   const found = [
     ...checks(dir, now.commands ?? {}, config.commands),
-    ...ci(dir, config.commands, workflows),
+    ...ci(dir, config, workflows),
     ...security(dir, now.riskPaths, workflows),
-    ...rules(dir, target),
+    ...rules(dir, target, history),
     ...deploy(dir, workflows),
   ].flatMap(({ files, ...f }) => {
     const ids = f.ids.filter((id) => !left.has(id));

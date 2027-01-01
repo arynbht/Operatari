@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { applyTemplates, SOURCE } from "./apply-templates.mjs";
+import { applyTemplates, fingerprint, SECTION, shippedBefore, SOURCE } from "./apply-templates.mjs";
 import { run as writeCi } from "./ci-template.mjs";
 import { describe as inWords, drift } from "./drift.mjs";
 import { run as writeGuards } from "./guards.mjs";
@@ -103,6 +103,21 @@ describe("what no longer fits the code", () => {
     expect(ids(dir)).toEqual(["checks:Rust, src-tauri", gap, "ci:draft"]);
   });
 
+  it("says when cards merge into a branch whose pushes GitHub doesn't check", () => {
+    const integration = (dir: string, branch: string) => {
+      const file = join(dir, "operatari.json");
+      writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), integration: branch }));
+    };
+    const dir = project();
+    integration(dir, "installed-app");
+    expect(ids(dir)).toEqual(["ci:push:installed-app"]);
+    rmSync(join(dir, ".github/workflows/ci.yml"));
+    writeCi(dir);
+    expect(ids(dir)).toEqual([]);
+    integration(dir, "app");
+    expect(ids(dir)).toEqual(["ci:push:app"]);
+  });
+
   it("says when GitHub checks nothing at all", () => {
     const dir = project();
     rmSync(join(dir, ".github/workflows/ci.yml"));
@@ -176,6 +191,23 @@ describe("the kit's own files", () => {
     writeFileSync(join(dir, ".claude/agents/operatari-builder.md"), "mine");
     expect(at(dir).found).toEqual([]);
     expect(existsSync(join(dir, ".claude/agents/operatari-builder.kit.md"))).toBe(false);
+  });
+
+  it("names the copies that wait beside the owner's files", () => {
+    const dir = project();
+    writeFileSync(join(dir, ".claude/agents/operatari-builder.kit.md"), "newer");
+    expect(ids(dir)).toEqual(["kit-copy:.claude/agents/operatari-builder.kit.md"]);
+  });
+
+  it("knows an older CLAUDE.md section, and leaves one the owner changed", () => {
+    const now = readFileSync(join(SOURCE, "templates/CLAUDE-section.md"), "utf8");
+    const before = shippedBefore();
+    const old = now.replace("2. **Stay with the card.**", "2. **Edit only the card.**");
+    expect(old).not.toBe(now);
+    const dir = project({ "CLAUDE.md": `# App\n\n${old}\n## Ours\n\nMore.\n` });
+    expect(at(dir).found).toEqual([]);
+    const history = { ...before, [SECTION]: [fingerprint("CLAUDE.md", old)] };
+    expect(drift(dir, { target: join(dir, "none"), history }).found.flatMap((f: { ids: string[] }) => f.ids)).toEqual(["rules:section-old"]);
   });
 });
 

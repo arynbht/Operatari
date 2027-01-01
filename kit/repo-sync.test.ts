@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,6 +36,19 @@ describe("the repo runs the kit's own copies", () => {
       .filter(([name, rel]) => !history[name]?.includes(fingerprint(rel, read(templates, name))))
       .map(([name]) => name);
     expect(missing, "run: node kit/template-history.mjs").toEqual([]);
+  });
+
+  // A repo set up between two versions holds the one in the middle. CI's clone may be shallow.
+  const shallow = execFileSync("git", ["rev-parse", "--is-shallow-repository"], { cwd: root, encoding: "utf8" }).trim() === "true";
+  it.skipIf(shallow)("and so is every version this branch ever had", () => {
+    const history = JSON.parse(readFileSync(HISTORY, "utf8")) as Record<string, string[]>;
+    const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
+    const missing = templatesOf(SOURCE).flatMap(([name = "", rel = ""]) => {
+      const path = `kit/setup/templates/${name}`;
+      const commits = git("log", "--format=%h", "--diff-filter=AM", "--", path).split("\n").filter(Boolean);
+      return commits.filter((c) => !history[name]?.includes(fingerprint(rel, git("show", `${c}:${path}`)))).map((c) => `${name} at ${c}`);
+    });
+    expect(missing, "run: node kit/template-history.mjs --from-git").toEqual([]);
   });
 
   it("the guard hook matches kit/setup/templates/hooks", () => {

@@ -16,14 +16,22 @@ const ACTIONS = {
   Dart: ["subosito/flutter-action@v2", "channel: stable"],
   Deno: ["denoland/setup-deno@v2", "deno-version: v2.x"],
 };
+/** The scanner's own program, pinned and checked: building it takes minutes of every run. */
+export const CARGO_AUDIT = [
+  'name="cargo-audit-x86_64-unknown-linux-gnu-v0.23.0"',
+  'curl -sSfL --retry 3 -o "$RUNNER_TEMP/audit.tgz" "https://github.com/rustsec/rustsec/releases/download/cargo-audit%2Fv0.23.0/$name.tgz"',
+  'echo "b77993532b253fcbf550996d7716465ec3d734d4e74e7f87bfb65a19add0fb59  $RUNNER_TEMP/audit.tgz" | sha256sum --check',
+  'tar -xzf "$RUNNER_TEMP/audit.tgz" -C ~/.cargo/bin --strip-components=1 "$name/cargo-audit"',
+  "cargo audit",
+].join("\n");
 const AUDITS = {
-  Rust: "cargo audit --version || cargo install cargo-audit --locked\ncargo audit",
+  Rust: CARGO_AUDIT,
   Go: "go run golang.org/x/vuln/cmd/govulncheck@latest ./...",
   PHP: "composer audit",
   Python: "python -m pip install pip-audit\npip-audit",
 };
-/** What a Tauri app's Rust half needs to compile on Linux. */
-const TAURI = "sudo apt-get update\nsudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf";
+/** What a Tauri app's Rust half links to, for lint and tests: the web view, which brings GTK, and D-Bus. */
+const TAURI = "sudo apt-get update\nsudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libdbus-1-dev";
 
 const NODE_INSTALLS = [
   ["pnpm-lock.yaml", "pnpm", "corepack enable && pnpm install --frozen-lockfile"],
@@ -78,8 +86,9 @@ function workOf(part) {
   return { install: how ? how() : install?.join(" "), checks };
 }
 
-const cargoCache = (cache, path) =>
-  `name: Cache cargo\n  uses: ${cache}\n  with:\n    path: |\n      ~/.cargo/bin\n      ~/.cargo/registry\n      ~/.cargo/git\n      ${path ? `${path}/` : ""}target\n    key: cargo-\${{ hashFiles('**/Cargo.lock') }}\n    restore-keys: cargo-`;
+/** Keyed by the Rust version too: what another version built can't be used again. */
+export const cargoCache = (cache, path) =>
+  `name: Cache cargo\n  uses: ${cache}\n  with:\n    path: |\n      ~/.cargo/registry\n      ~/.cargo/git\n      ${path ? `${path}/` : ""}target\n    key: cargo-\${{ steps.scope.outputs.rustc }}-\${{ hashFiles('**/Cargo.lock') }}\n    restore-keys: cargo-\${{ steps.scope.outputs.rustc }}-`;
 
 /**
  * The steps for every part, as `{ text, gated, part }`: `part` is the folder whose change
@@ -121,7 +130,7 @@ function markOf(command) {
 export function missingIn(part, text) {
   if (part.stack === "Node") return text.includes(part.path) ? [] : [`Node checks in ${part.path}`];
   if (part.own) return text.includes(part.path || part.stack) ? [] : [part.stack];
-  const scan = { Rust: "cargo audit", Go: "govulncheck", PHP: "composer audit", Python: "pip-audit" }[part.stack];
-  const needed = [...workOf(part).checks, ...(scan ? [["package scan", scan]] : [])];
-  return needed.filter(([, run]) => !text.includes(markOf(run))).map(([id]) => checkName(id, part));
+  const scan = { Rust: /cargo[ -]audit/, Go: /govulncheck/, PHP: /composer audit/, Python: /pip-audit/ }[part.stack];
+  const lacking = workOf(part).checks.filter(([, run]) => !text.includes(markOf(run))).map(([id]) => id);
+  return [...lacking, ...(scan && !scan.test(text) ? ["package scan"] : [])].map((id) => checkName(id, part));
 }

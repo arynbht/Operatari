@@ -297,6 +297,26 @@ describe("applyTemplates and an older kit", () => {
     expect(r.kit).toEqual([".claude/agents/operatari-builder.kit.md"]);
     expect(readFileSync(join(repo, ".claude", "agents", "operatari-builder.md"), "utf8")).toBe("mine\n");
   });
+
+  it("replaces a command's files together, or none of them, and says so on a dry run", () => {
+    const repo = join(tmp, "together");
+    const [theirs, kits] = [join(repo, ".claude", "skills", "plan"), join(source, "templates", "skills", "plan")];
+    for (const dir of [theirs, kits]) mkdirSync(dir, { recursive: true });
+    writeFileSync(join(kits, "SKILL.md"), "runs plan.mjs setup\n");
+    writeFileSync(join(kits, "plan.mjs"), "has setup\n");
+    writeFileSync(
+      join(source, "template-history.json"),
+      JSON.stringify({ "skills/plan/SKILL.md": [fingerprint(".claude/skills/plan/SKILL.md", "older\n")] }),
+    );
+    writeFileSync(join(theirs, "SKILL.md"), "older\n");
+    writeFileSync(join(theirs, "plan.mjs"), "mine\n");
+    const copies = [".claude/skills/plan/SKILL.kit.md", ".claude/skills/plan/plan.kit.mjs"];
+    expect(applyTemplates({ repo, source, dryRun: true }).kit).toEqual(copies);
+    expect(existsSync(join(theirs, "SKILL.kit.md"))).toBe(false);
+    const r = applyTemplates({ repo, source });
+    expect([r.kit, r.refreshed]).toEqual([copies, []]);
+    expect(readFileSync(join(theirs, "SKILL.md"), "utf8")).toBe("older\n");
+  });
 });
 
 describe("applyTemplates and /setup's opt-ins", () => {

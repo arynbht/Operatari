@@ -52,7 +52,8 @@
   "hooks/guard-commands.mjs": [
     "64a78a0cdb51b0a1",
     "972e15703343e440",
-    "6409f6f9feed30b7"
+    "6409f6f9feed30b7",
+    "7c01fc0b59dd2acc"
   ],
   "skills/card/SKILL.md": [
     "c5eac06665a8059d",
@@ -112,7 +113,8 @@
   ],
   "skills/pickup/branch-age.mjs": [
     "1c29e95c46078c67",
-    "c56d57c12dcfcfcc"
+    "c56d57c12dcfcfcc",
+    "445adef55f49c0c1"
   ],
   "skills/pickup/latest-now.mjs": [
     "584be32b663fdfb5",
@@ -151,7 +153,8 @@
   "skills/plan/faults.mjs": [
     "9b377f894e995558",
     "12a4bd3687320a66",
-    "398abbb799b146cd"
+    "398abbb799b146cd",
+    "9c368f16226251e7"
   ],
   "skills/plan/looks.mjs": [
     "47bad3046b6d4e7c"
@@ -173,7 +176,8 @@
     "1e63ce8afcc1a248",
     "4bcaf9fb90daf435",
     "8b040955473de42b",
-    "acc995e63ed0f90c"
+    "acc995e63ed0f90c",
+    "80bd0c7c0fb37453"
   ],
   "skills/plan/skills.mjs": [
     "30f010eafb68e65f",
@@ -204,5 +208,24 @@
   ],
   "skills/plan/lessons.mjs": [
     "facc690f9b8ea61e"
+  ],
+  "CLAUDE-section.md": [
+    "5e30f9c764b5f9da",
+    "90d9b6bf1210e72d",
+    "7e912d6167684625",
+    "502a90ea083ee8ec",
+    "579209fb61f9158d",
+    "7c0053e26678a5cc",
+    "2a4f83f35f22866b",
+    "0259943206efebec",
+    "de811493ee9437ca",
+    "81a6c10497f50747",
+    "2fcf8e434af81532",
+    "bc84172b2566d884",
+    "3820f6360ee26db3",
+    "2924337f72b9da45",
+    "bdd1b5231418e76a",
+    "037ec735459d7cb5",
+    "09e247a864a2fb43"
   ]
 }

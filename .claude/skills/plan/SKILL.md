@@ -82,7 +82,7 @@ Day doc: $ARGUMENTS
    recolor, and never a polish of the old page. Put a whole screen in one card (its markup
    and its styles), name those files, and write criteria about the new composition. The run
    sends back a card that only changes colours.
-   Say which disciplines a card is about when its files and words may not show it, as
+   Say which disciplines a card is about when its files and title may not show it, as
    `"disciplines"`: accessibility, cicd, cloud, data, development, documentation, hygiene,
    legal, observability, performance, product, quality, security, testing, ux. The helper in
    step 4 names its skills from that.

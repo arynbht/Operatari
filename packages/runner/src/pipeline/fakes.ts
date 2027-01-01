@@ -38,6 +38,9 @@ export function fakeGit(rules: GitRule[] = []) {
   return { git, calls };
 }
 
+/** Nothing is done on the base: an unanswered `cat-file` would say that every card is. */
+export const noneDone: GitRule = [(a) => a[0] === "cat-file", { code: 1 }];
+
 /** The base moved while each card was built: merging it in gives the card a new commit. */
 export function baseMoved(before = "sha1", after = "sha2"): GitRule[] {
   const merged = new Set<string>();
@@ -96,7 +99,12 @@ export function fakePipelineDeps(
   return {
     git,
     proc,
-    fs: { readText: () => Promise.resolve("---\nname: x\n---\nRole rules.") },
+    fs: {
+      readText: (p) =>
+        p.includes("/cards/")
+          ? Promise.reject(new Error("no such card file"))
+          : Promise.resolve("---\nname: x\n---\nRole rules."),
+    },
     now: () => (t += 10),
     prs: {
       open: () =>

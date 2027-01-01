@@ -102,7 +102,10 @@ For one small change without a plan: `operatari fast "fix the typo in the footer
     code, every five merges and at the end. When it fails you are told at once, with the cards
     merged since it last passed; the run goes on.
   - `"commands": { "screenshots": [...] }` saves pictures of the screens. A card with a look
-    to match then has them compared with the drawing you picked, before its review ends.
+    to match then has them compared with the drawing you picked, before its review ends. A
+    picture of an error page or an empty page sends any card back.
+- A run stops when GitHub's checks fail on the branch your cards merge into, and tells you
+  which one. Repair it, or run the card that does with `--even-if-failing`.
 
 ## Before you launch
 

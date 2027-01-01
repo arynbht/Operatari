@@ -55,7 +55,7 @@ export function noticeFor(e: RunEvent): Notice | undefined {
         body:
           e.reason === "complete"
             ? "Every card ran. The report is in .operatari/run-report.md."
-            : `Stopped: ${e.reason}. The report is in .operatari/run-report.md.`,
+            : `Stopped: ${e.detail ?? e.reason}. The report is in .operatari/run-report.md.`,
       };
     default:
       return undefined;

@@ -590,3 +590,38 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
   for Ruby, PHP and Java were run on small projects, good and broken; those for .NET, Elixir,
   Dart, Swift and Deno are each tool's standard ones and have not been run.
 - **Reverse:** delete `commands.also` from a repo's `operatari.json`, or set a check's `run` to `[]`.
+
+## D-40 · owner, 2027-01-01 · Six things that slowed runs down are gone
+
+- **Question:** what to do about the slowdowns measured on the last projects.
+- **Chose:** the owner approved the plan that names them, with "builders may touch ordinary
+  files not on their card", then: "start on the slowdowns once setup is done".
+- **How:**
+  - **Ordinary files.** One the card didn't name no longer stops it. The reviewer is told and
+    blocks a change the card doesn't need, and the report and the pull request list it. Sign-in,
+    money, personal data, migrations, packages, CI and what steers the agents still stop when
+    the card didn't name them. Another card's file still has to be put back. This replaces the
+    scope rounds of D-32.
+  - **GitHub's checks.** A run looks at them before each card and each merge. When one fails on
+    the branch it merges into, a finished card becomes a pull request, no other starts, and the
+    owner hears which check and where. Each workflow's newest finished run counts, so a check
+    still running stops nothing. `--even-if-failing` lets the card that repairs them through.
+    Where GitHub can't be asked, the run goes on as before.
+  - **Broken screens.** A picture of an error page, a crash or an empty page sends the card back
+    before a reviewer reads it. It is looked for on every card that changes a screen, when the
+    repo takes pictures, not only on cards with a drawing.
+  - **Waiting cards.** A card is read again when it starts. One held for another card goes on
+    once that card is done, in the run or outside it. A repo with only `main` is brought up to
+    date at the start of a run.
+  - **Skills.** They follow the files a card changes, then the words of its title. On 98 real
+    cards that took the picks from 208 to 152, nearly all of those lost being stray words. A few that
+    fit were lost too, such as accessibility found by a word in a criterion: `"disciplines"` in the plan asks for one by name.
+  - **The guard.** It reads a command as a shell does, so text in quotes, a commit message or a
+    file being written is no longer taken for a command. What a shell inside it is told to run
+    still counts, and a line it can't follow is read the old, strict way. Commands in a loop
+    or a condition count now too; they never did.
+- **Not done:** the cheaper reviewer for small, safe changes. It stays off until it passes the
+  owner's test on 30 old reviews, which costs money and waits for a yes.
+- **Limits:** two cards side by side may now change the same unnamed file. The second to merge
+  then meets a conflict or has its checks run again, as it does today when `develop` moves.
+- **Reverse:** revert the commit. Nothing on disk changes its form.

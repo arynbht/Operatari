@@ -29,7 +29,7 @@ Request: $ARGUMENTS
    "Out of scope" with the two or three adjacent things most likely to tempt a session.
    For "Skills", run `node <plan skill>/skills.mjs pick CARD.md` (`<plan skill>` is
    `.claude/skills/plan`, or `~/.claude/skills/plan`). It prints up to three that fit the
-   card's files and words. Put in those that do, then run it with `add` in place of `pick`:
+   card's files and title. Put in those that do, then run it with `add` in place of `pick`:
    it copies them into the repo's `skills/`. Commit that with the card.
    When the request is a redesign or an overhaul of a screen, stop and say to use `/plan`,
    which shows me three designs to pick from first.

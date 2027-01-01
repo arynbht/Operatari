@@ -17,6 +17,7 @@ import { dirname } from "node:path";
 
 import {
   createFileStore,
+  createGhChecks,
   createGhPrOpener,
   createGitRunner,
   createProcessRunner,
@@ -49,6 +50,7 @@ async function cpuPercent(): Promise<number> {
 /** The real set: real git, `claude -p` spawner, `gh`, files in `.operatari/`. */
 export function createRealRunEnv(): RunEnv {
   const proc = createProcessRunner();
+  const git = createGitRunner();
   return {
     fs: {
       exists: (p) =>
@@ -84,9 +86,10 @@ export function createRealRunEnv(): RunEnv {
           throw e;
         }),
     },
-    git: createGitRunner(),
+    git,
     proc,
     prs: createGhPrOpener(proc, process.env),
+    readChecks: createGhChecks(proc, git, process.env),
     store: createFileStore(),
     os: {
       platform: process.platform,

@@ -380,7 +380,7 @@ ${questions || "- none"}
 
 - [ ] Every criterion ticked, with the command run and its result pasted below
 - [ ] Tests, lint and typecheck run; output below
-- [ ] No edits outside "Files in scope"
+- [ ] Every file outside "Files in scope" is needed and named with why
 - [ ] Anything not run is marked UNTESTED, never "verified"
 
 ### Evidence

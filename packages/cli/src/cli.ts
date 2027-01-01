@@ -152,6 +152,10 @@ export function buildProgram(): Command {
       "--no-wait",
       "end the run when only a question is left, instead of staying open for your answer",
     )
+    .option(
+      "--even-if-failing",
+      "go on although GitHub's checks fail on the branch cards merge into: for the card that repairs them",
+    )
     .option("--max-cards <n>", "stop after this many cards")
     .option("--max-minutes <n>", "stop after this many minutes")
     .option(

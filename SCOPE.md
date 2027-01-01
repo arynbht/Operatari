@@ -134,8 +134,9 @@ get a review packet per card and a digest.
 2. The runner, not the agent, runs the checks and compares the diff against "Files in
    scope" and the risk paths.
 3. On failure, one fix round by a fresh builder with the failure output. A second
-   failure holds the card. A diff that left "Files in scope" gets one round of its own to
-   take that back, unless it also touches something only I decide (D-32).
+   failure holds the card. An ordinary file the card didn't name stops nothing: the reviewer
+   is told and blocks a change the card doesn't need, and the report lists it (D-40). Another
+   card's file has to be put back, and a risky file the card didn't name stops for me.
 4. A fresh reviewer that didn't see the build judges the diff against the card. Its
    verdict covers one commit. A blocking finding needs a failing test or command. It gets
    one fix round by a fresh builder and a fresh re-review; a second block holds the card.
@@ -143,7 +144,9 @@ get a review packet per card and a digest.
    it can start. This replaces the ruling of 2026-12-21 that the judge runs at the end,
    when one card ran at a time; `"review": "end"` in `operatari.json` keeps that order:
    every runnable card is built and pre-checked, then all are reviewed in one batch.
-   For a screen with a drawing you picked, the reviewer also gets pictures of it and what an
+   When the repo takes pictures, an agent that sees nothing else looks at the ones of a card
+   that changes a screen. An error page or an empty page sends the card back before any
+   reviewer reads it, and holds it when it stays (D-40). For a screen with a drawing you picked, the reviewer also gets pictures of it and what an
    agent that saw only the pictures and the drawing found different.
 5. `develop` is merged into the card and the checks run again. When they fail there, one fix
    round and a fresh review, then it is tried again (D-32). Then a `needs-you` card
@@ -160,9 +163,14 @@ get a review packet per card and a digest.
   rest go on.
 - **A card doesn't wait for me to merge the one it needs** (4.17; owner, 2026-12-26). It is
   built on that card's branch and ends as a pull request too, which says what to merge
-  first. A card on a held one still waits.
+  first. A card on a held one still waits, and goes on once that one is done, in the run or
+  by hand.
 - **A run ends when three cards in a row fail** for a reason of their own, since the next
   would likely fail too. Questions for me don't count.
+- **Nothing is merged onto a branch whose GitHub checks fail.** The run looks before each card
+  and each merge. When they fail, a card that is ready becomes a pull request instead, no
+  other starts, and I'm told which check and where (D-40). `--even-if-failing` is for the
+  card that repairs them.
 - **Width.** Lanes by default: as many as the machine's slots allow, at most 3, for cards
   whose files in scope don't overlap. It drops to 2 while the machine has under 4 GB free
   (owner, 2026-12-02; one lane stopped being the default on 2026-12-21, after the WorkStep

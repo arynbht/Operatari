@@ -13,6 +13,7 @@ import type {
   RunSummary,
   StopReason,
 } from "./types.js";
+import { createWaiting } from "./waiting.js";
 import { createWork } from "./work.js";
 
 /** Only waits while another card is going, so it never keeps the process alive itself. */
@@ -63,7 +64,8 @@ async function waitForOwner(
  * on it. With `live`, the owner's answers and new cards are taken as they come, and the
  * run stays open while a question waits. The review budget is the owner's reading: when it is full only the cards that end
  * in a pull request are left for the next run. The run stops on a budget (cards, time,
- * usage limit), on cards failing in a row, or when no card is left to run. State goes to disk before and after each step, so `resume` can
+ * usage limit), on cards failing in a row, when GitHub's checks fail on the branch it merges
+ * into, or when no card is left to run. State goes to disk before and after each step, so `resume` can
  * pick up after a crash. At the end it writes the report and one batched question list.
  */
 export async function runLoop(
@@ -73,10 +75,11 @@ export async function runLoop(
 ): Promise<RunSummary> {
   const ctx = createRunContext(deps, input, resumeState);
   const { state, lanes, base, save, writeReport, emit, records } = ctx;
-  const inbox = createInbox(ctx);
+  const waiting = createWaiting(ctx);
+  const inbox = createInbox(ctx, waiting);
   const fullCheck = createFullCheck(ctx);
   const finish = createFinish(ctx, fullCheck);
-  const gate = createGate(ctx, finish);
+  const gate = createGate(ctx, finish, waiting);
   const steps: CardSteps = {
     state,
     lanes,
@@ -93,7 +96,7 @@ export async function runLoop(
     beforeCard: gate.beforeCard,
     gate: gate.gate,
     hasRoom: gate.hasRoom,
-    ...createWork(ctx, finish, gate),
+    ...createWork(ctx, finish, gate, waiting),
     ...(input.live
       ? { news: inbox.take, look: () => (deps.wait ?? lanePause)(LOOK_MS) }
       : {}),
@@ -128,6 +131,12 @@ export async function runLoop(
   }
 
   await fullCheck.finish();
+  // Every card is done, and what they made together fails on GitHub: that is not complete.
+  const failing = stop ? undefined : await ctx.failingOnBase();
+  if (failing) {
+    stop = "github-failing";
+    state.stopDetail = failing;
+  }
   await ctx.settleAsides();
   state.workedMs =
     (state.workedMs ?? 0) + ctx.now() - ctx.sessionStart - ctx.idle.ms;
@@ -138,7 +147,11 @@ export async function runLoop(
   await writeReport();
   await ctx.writeQuestions();
   const reason: StopReason = stop ?? "complete";
-  emit({ type: "run-stopped", reason });
+  emit({
+    type: "run-stopped",
+    reason,
+    ...(state.stopDetail ? { detail: state.stopDetail } : {}),
+  });
   await records.flush();
   return summarize(state, reason);
 }

@@ -42,10 +42,10 @@ const card = (o: object = {}) => ({
 const names = (o: object) => pickFor(card(o), map).map((s: { name: string }) => s.name);
 
 describe("which skills a card gets", () => {
-  it("goes by its files, its words, or a discipline asked for", () => {
+  it("goes by its files, the words of its title, or a discipline asked for", () => {
     expect(names({})).toEqual([]);
     expect(names({ files: ["src/auth/session.ts"] })).toContain("security/hardening");
-    expect(names({ why: "People can't log in by keyboard." })).toEqual([
+    expect(names({ title: "fix: people can't log in by keyboard" })).toEqual([
       "security/hardening",
       "a11y/core",
     ]);
@@ -53,14 +53,28 @@ describe("which skills a card gets", () => {
     expect(names({ title: "fix: a passwordless keyboardist" })).toEqual([]);
   });
 
+  it("does not go by a word in the why or a criterion, or by a screenshot it saves", () => {
+    const criteria = [{ text: "the password field stays as it is", check: "`pnpm test`" }];
+    expect(names({ why: "People log in by keyboard.", criteria })).toEqual([]);
+    expect(names({ files: ["src/a.ts", "src/auth/after.png"] })).toEqual([]);
+  });
+
+  it("puts what the files say before what the title says", () => {
+    expect(names({ title: "feat: show the password by keyboard", files: ["README.md"] })).toEqual([
+      "docs/writing",
+      "security/hardening",
+      "a11y/core",
+    ]);
+  });
+
   it("covers each discipline before a second skill of one, and stops at three", () => {
-    const o = { ui: true, why: "The password form fails by keyboard.", files: ["README.md"] };
-    expect(names(o)).toEqual(["security/hardening", "a11y/core", "ui/screens"]);
-    expect(names({ why: "The password is shown." })).toEqual(["security/hardening", "security/review"]);
+    const o = { ui: true, title: "fix: the password form fails by keyboard", files: ["README.md"] };
+    expect(names(o)).toEqual(["ui/screens", "docs/writing", "security/hardening"]);
+    expect(names({ title: "fix: the password is shown" })).toEqual(["security/hardening", "security/review"]);
   });
 
   it("puts a discipline asked for first, by the card or by the repo's risk paths", () => {
-    const o = { why: "The password form fails by keyboard.", files: ["README.md", "db/1.sql"] };
+    const o = { title: "fix: the password form fails by keyboard", files: ["README.md", "db/1.sql"] };
     expect(names({ ...o, disciplines: ["documentation"] })[0]).toBe("docs/writing");
     const risk = pickFor(card({ files: ["lib/session.ts"] }), map, { auth: ["lib/session.ts"] });
     expect(risk.map((s: { name: string; because: string }) => [s.name, s.because])).toEqual([
@@ -69,7 +83,7 @@ describe("which skills a card gets", () => {
   });
 
   it("gives a redesign all the design skills and nothing else", () => {
-    expect(names({ redesign: true, why: "The password page looks bland." })).toEqual([
+    expect(names({ redesign: true, title: "feat: a new password page" })).toEqual([
       "ui/redesign",
       "ui/impeccable",
       "ui/taste",
@@ -78,7 +92,7 @@ describe("which skills a card gets", () => {
   });
 
   it("keeps what the plan named, and what it turned down out", () => {
-    const o = { skills: ["`own/one`: ours"], skipSkills: ["ui/screens"], ui: true, why: "By keyboard." };
+    const o = { skills: ["`own/one`: ours"], skipSkills: ["ui/screens"], ui: true, title: "fix: by keyboard" };
     const plan = { cards: [card(o)] };
     pickAll(plan, map);
     expect((plan.cards[0] as { skills?: string[] }).skills).toEqual(["`own/one`: ours", "`a11y/core`: keyboard"]);
@@ -142,7 +156,7 @@ describe("copying them in", () => {
 
   it("CLI: picks into the plan, copies, and says when a skill is nowhere", () => {
     const plan = join(repo, "plan.json");
-    write(plan, JSON.stringify({ cards: [card({ why: "The password is shown." })] }));
+    write(plan, JSON.stringify({ cards: [card({ title: "fix: the password is shown" })] }));
     const env = { ...process.env, OPERATARI_KIT_TARGET: join(dir, "claude") };
     const run = (cmd: string) =>
       spawnSync(process.execPath, [script, cmd, plan], { cwd: repo, env, encoding: "utf8" });

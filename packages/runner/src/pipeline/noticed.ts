@@ -22,7 +22,7 @@ const SHOWN = { lines: 40, chars: 240 };
 const leftForIt = (notes: string[]): string =>
   notes.length === 0
     ? ""
-    : `\nThe cards before this one left these notes. Where one is about what this card builds, this card has to get it right, within its own files in scope. Don't park or note them again:\n${notes
+    : `\nThe cards before this one left these notes. Where one is about what this card builds, this card has to get it right, within its own goal. Don't park or note them again:\n${notes
         .map((note) => `- ${note}`)
         .join("\n")}`;
 

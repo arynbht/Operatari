@@ -71,6 +71,8 @@ export {
   parseNameStatus,
 } from "./pipeline/diff.js";
 export { createGhPrOpener, GH_TIMEOUT_MS } from "./pipeline/pr.js";
+export { createGhChecks } from "./pipeline/remote-checks.js";
+export { loopCard } from "./loop/waiting.js";
 export { HOLD_CLASSES, holdClass } from "./pipeline/hold-class.js";
 export { createProcessRunner } from "./pipeline/process.js";
 export { normalizeFinding, parseVerdict } from "./pipeline/review.js";

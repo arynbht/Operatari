@@ -19,7 +19,6 @@ import {
   permissionArgs,
   resolvePermissions,
   resume,
-  type RunEvent,
   runLoop,
   runPreflight,
   type RunState,
@@ -31,6 +30,7 @@ import {
 import { repoDir } from "../repo-dir.js";
 import { type Notifier, unreachableLine } from "./notify.js";
 import { type CleanEnv, sweepMergedCards } from "./clean.js";
+import { eventLine } from "./run-events.js";
 import { missingRoles, roleFileProblems } from "./role-files.js";
 import { takeOver } from "./take-over.js";
 import {
@@ -63,6 +63,8 @@ export interface RunFlags {
    * `--no-wait` ends the run then. Absent (the fast lane): neither.
    */
   wait?: boolean;
+  /** Go on although GitHub's checks fail on the base: for the card that repairs them. */
+  evenIfFailing?: boolean;
   /** Actually run. Without it, print the plan. */
   go?: boolean;
   /**
@@ -86,6 +88,8 @@ export interface RunEnv {
   git: GitRunner;
   proc: ProcessRunner;
   prs: PrOpener;
+  /** Reads GitHub's checks on the branch a run merges into; without it, they are not looked at. */
+  readChecks?: LoopDeps["readChecks"];
   store: StateStore;
   os: PreflightDeps["os"];
   env: Readonly<Record<string, string | undefined>>;
@@ -213,75 +217,6 @@ function renderPlan(p: Plan, go: boolean, failed: boolean): string {
   return `${l.join("\n")}\n`;
 }
 
-function fullCheckLine(e: Extract<RunEvent, { type: "full-check" }>): string {
-  const cards = e.cards.join(", ");
-  switch (e.result) {
-    case "started":
-      return `full check of the merged code started (${cards})`;
-    case "passed":
-      return `full check of the merged code passed (${cards})`;
-    case "failed":
-      return `FULL CHECK FAILED on the merged code; merged since ${e.passed ? "it last passed" : "the run began"}: ${cards}. What failed is in .operatari/run-report.md`;
-    case "not-run":
-      return `full check could not run: ${(e.detail ?? "").split("\n")[0]}`;
-  }
-}
-
-/** An event of the run itself, not of one card. */
-function runLine(e: Exclude<RunEvent, { cardId: string }>): string {
-  switch (e.type) {
-    case "waiting":
-      return `waiting for your answer: ${e.cardIds.join(", ")}. Write it after "Answer:" in .operatari/questions.md; this run picks it up by itself`;
-    case "full-check":
-      return fullCheckLine(e);
-    case "stepped-in":
-      return `someone stepped in: ${e.how}`;
-    case "run-stopped":
-      return `run stopped: ${e.reason}`;
-  }
-}
-
-function startedLine(e: Extract<RunEvent, { type: "agent-started" }>): string {
-  const skills = e.skills?.length ? ` (skills: ${e.skills.join(", ")})` : "";
-  return `${e.cardId}: ${e.role} started on ${e.model}${skills}`;
-}
-
-export function eventLine(e: RunEvent): string {
-  switch (e.type) {
-    case "card-started":
-      return `${e.cardId}: started`;
-    case "agent-started":
-      return startedLine(e);
-    case "agent-finished":
-      return `${e.cardId}: ${e.role} ${e.kind} ($${e.costUsd.toFixed(2)})`;
-    case "check-finished":
-      return `${e.cardId}: checks ${e.ok ? "pass" : `fail (${e.failed.join(", ")})`}${e.skipped ? ` [skipped: ${e.skipped.join(", ")}]` : ""}`;
-    case "agent-doing":
-    case "said":
-      return `${e.cardId}: ${e.text}`;
-    case "noticed":
-      return `${e.cardId}: ${e.urgent ? "CRASH OR LOST DATA" : "noticed"} (${e.by}): ${e.text.split("\n")[0]}`;
-    case "verdict":
-      return `${e.cardId}: review ${e.approved ? "approved" : `blocked (${e.blocking})`}`;
-    case "merged":
-      return `${e.cardId}: merged ${e.sha}`;
-    case "pr-opened":
-      return `${e.cardId}: PR ${e.url}`;
-    case "held":
-      return `${e.cardId}: HELD ${e.reason}: ${e.detail.split("\n")[0]}`;
-    case "question":
-      return `${e.cardId}: needs you: ${e.detail.split("\n")[0]}`;
-    case "cleanup":
-      return `${e.cardId}: cleanup ${e.status}`;
-    case "note":
-      return `${e.cardId}: note: ${e.detail}`;
-    case "usage-warning":
-      return `${e.cardId}: usage limit: ${e.detail}`;
-    default:
-      return runLine(e);
-  }
-}
-
 /** The config with each role's flags; refused when it is wrong or its checks can't run. */
 async function usableConfig(
   env: RunEnv,
@@ -406,6 +341,9 @@ const decisionsOf = (flags: RunFlags, { state }: SavedRun): string[] => [
   ]),
 ];
 
+const goOnOf = ({ evenIfFailing }: RunFlags): Pick<LoopInput, "goOnFailing"> =>
+  evenIfFailing ? { goOnFailing: true } : {};
+
 const liveOf = ({ wait }: RunFlags): Pick<LoopInput, "live"> =>
   wait === undefined ? {} : { live: { stayOpen: wait } };
 
@@ -434,6 +372,7 @@ async function execute(
     preflight: loop.preflightDeps,
     store: env.store,
     ...(env.procs ? { procs: env.procs } : {}),
+    ...(env.readChecks ? { readChecks: env.readChecks } : {}),
     emit: (e) => {
       // `operatari status` shows these; printed here, they would bury the rest.
       if (e.type === "agent-doing") return;
@@ -462,6 +401,28 @@ async function execute(
   if (!flags.json)
     env.out(bugLines(await env.store.readText(bugsPath(loop.input.repoPath))));
   return OK_STOPS.has(summary.stopReason) ? 0 : 2;
+}
+
+/** What stands in each card's way now, before anything runs. */
+async function checkEach(
+  preflight: (i: PreflightInput) => Promise<PreflightReport>,
+  cards: readonly LoopCard[],
+  repoPath: string,
+  operatariJsonPath: string,
+): Promise<Plan["preflight"]> {
+  const results: Plan["preflight"] = [];
+  for (const c of cards)
+    results.push({
+      cardId: c.cardId,
+      report: await preflight({
+        repoPath,
+        operatariJsonPath,
+        cardText: c.cardText,
+        usage: { runningAgents: 0, reviewableLines: 0, cards: 0 },
+        validator: cardPackageValidator,
+      }),
+    });
+  return results;
 }
 
 /**
@@ -506,18 +467,7 @@ export async function runRun(
       env.seams?.preflightFn ??
       ((i: PreflightInput): Promise<PreflightReport> =>
         runPreflight(preflightDeps, i));
-    const results: Plan["preflight"] = [];
-    for (const c of cards)
-      results.push({
-        cardId: c.cardId,
-        report: await preflight({
-          repoPath: repo,
-          operatariJsonPath,
-          cardText: c.cardText,
-          usage: { runningAgents: 0, reviewableLines: 0, cards: 0 },
-          validator: cardPackageValidator,
-        }),
-      });
+    const results = await checkEach(preflight, cards, repo, operatariJsonPath);
     const failed = results.some((r) =>
       r.report.results.some((x) => x.status === "fail" && RUN_LEVEL.has(x.id)),
     );
@@ -567,6 +517,7 @@ export async function runRun(
         lanes,
         decisions: plan.decisions,
         ...liveOf(flags),
+        ...goOnOf(flags),
         ...(Object.keys(limits).length ? { limits } : {}),
       },
     });

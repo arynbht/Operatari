@@ -69,9 +69,12 @@ describe("an older test outside the card's files", () => {
     ).toEqual([]);
   });
 
-  it("does not open the door to other files, new tests, or a risk path", async () => {
-    for (const line of ["M\tsrc/b.ts", "A\tsrc/c.test.ts", "D\te2e/x.mjs"])
-      expect((await check(line)).outOfScope, line).toHaveLength(1);
+  it("is told apart from other files, and opens no door to a risk path", async () => {
+    for (const line of ["M\tsrc/b.ts", "A\tsrc/c.test.ts", "D\te2e/x.mjs"]) {
+      const r = await check(line);
+      expect(r.olderTests, line).toEqual([]);
+      expect(r.unnamed, line).toHaveLength(1);
+    }
     const risky = await check("M\te2e/auth.mjs", "", { auth: ["**/auth*"] });
     expect(risky.stopAndAsk.map((f) => f.kind)).toEqual(["risk-path"]);
   });

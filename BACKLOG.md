@@ -28,3 +28,4 @@ Format: `- YYYY-MM-DD [product|tool|checklist] <what> · seen on T-NNNN · <file
 - 2027-01-01 [product] The code scan's rules (`kit/setup/templates/semgrep.yml`) cover JavaScript, TypeScript and Python only, and the SQL rule misses calls such as `db.all` and `db.batch`.
 - 2027-01-01 [product] The CI steps for a second language pin their set-up actions by tag (`actions/setup-python@v5`), which fails the kit's own `ci.actions-pinned-sha` checklist line.
 - 2027-01-01 [product] The Actions minutes `/setup` prints leave out the `e2e` job that each push to `develop` starts.
+- 2027-01-01 [product] The guard catches `gh pr merge`, but not the same merge through `gh api` (`-X PUT .../pulls/N/merge`), `gh -R repo pr merge`, or one started by `find -exec`, `timeout` or a script written first · seen on D-40 · `kit/setup/templates/hooks/guard-commands.mjs`

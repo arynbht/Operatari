@@ -11,7 +11,8 @@
     "122f62c6dec1f7d3",
     "4223469c20a3ee57",
     "9e742963a2be6ad4",
-    "ccb2afa08118e1f9"
+    "ccb2afa08118e1f9",
+    "2974ecff5d3c23fd"
   ],
   "CHECKLIST.md": [
     "9feca3f1cdb5c64e",
@@ -33,7 +34,8 @@
     "5d0c626ff424eebe",
     "d340218a25c0a82a",
     "b7159271c598e0a8",
-    "a85fddb8fc04fd8c"
+    "a85fddb8fc04fd8c",
+    "556d947da3a6b0db"
   ],
   "agents/reviewer.md": [
     "004ba5c344faaa42",
@@ -44,11 +46,13 @@
     "d4d574de5e62c8b5",
     "10eb5c706c72e8ee",
     "56821c8c51251dc6",
-    "15e0d56ac2f5aa5f"
+    "15e0d56ac2f5aa5f",
+    "f1cfa3422344d82a"
   ],
   "hooks/guard-commands.mjs": [
     "64a78a0cdb51b0a1",
-    "972e15703343e440"
+    "972e15703343e440",
+    "6409f6f9feed30b7"
   ],
   "skills/card/SKILL.md": [
     "c5eac06665a8059d",
@@ -60,7 +64,8 @@
     "f983e7b7c979d154",
     "48b5c2087d061e97",
     "40d62be5d9b97dcd",
-    "a9fab28df5381bf1"
+    "a9fab28df5381bf1",
+    "584ec725b2138ec2"
   ],
   "skills/park/SKILL.md": [
     "6998ee5aef7639f8",
@@ -81,7 +86,8 @@
     "828f3351fc3b4232",
     "c1482aa7cba62d22",
     "f397316f911bb86d",
-    "85070f0d30139329"
+    "85070f0d30139329",
+    "c7a3333b6ecdffc5"
   ],
   "skills/done/comment-report.mjs": [
     "23657c0fca104165",
@@ -135,7 +141,8 @@
     "9c23bd17bcabff83",
     "d1b8bea66f3be3a2",
     "082a25ee74a0c4ff",
-    "859e94ec08aa4fba"
+    "859e94ec08aa4fba",
+    "c682ea911c4c903f"
   ],
   "skills/plan/faults.mjs": [
     "9b377f894e995558",
@@ -157,12 +164,14 @@
     "5a77b4185866e299",
     "56dc3f0cc704e7a8",
     "f52d8f5aa0a971f8",
-    "d60008b8eb269193"
+    "d60008b8eb269193",
+    "1e63ce8afcc1a248"
   ],
   "skills/plan/skills.mjs": [
     "30f010eafb68e65f",
     "6cb1ff92a3aaa837",
     "26eb23f79933c75e",
-    "601fe9d2e61d9c05"
+    "601fe9d2e61d9c05",
+    "ebb06d1bd5c02ef2"
   ]
 }

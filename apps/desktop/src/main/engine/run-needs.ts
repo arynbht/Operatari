@@ -32,7 +32,7 @@ function heldTodo(id: string, reason: string): string {
     case "builder-question":
       return `Answer it on Now, or after "Answer:" under ${id} in .operatari/questions.md. A run that is still going carries on by itself; otherwise run \`operatari run --resume --go\`.`;
     case "out-of-scope":
-      return `Add those files to "Files in scope" in the card if they belong to it, or give them a card of their own, then ${again}.`;
+      return `It changed another card's file. Change that card yourself if it was wrong, then ${again}.`;
     case "stop-and-ask":
       return `Read that part of the diff on card/${id}. If the card should do it, finish it by hand; if not, change the card and ${again}.`;
     case "card-refused":

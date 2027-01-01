@@ -332,7 +332,9 @@ change a section whose heading is already there.
 
 Off unless I pick it, because it takes time on every card. When a card merges, opens a PR
 or stops for me, the runner runs one command that saves pictures of the screens, and the
-shell shows them. They stay on this machine, in `.operatari/shots/<card>/`.
+shell shows them. A card that changes a screen is also pictured before its review, and one
+that shows an error page or an empty page goes back to its builder. They stay on this machine,
+in `.operatari/shots/<card>/`.
 
 - Use the repo's own screenshot command when it has one that can write its `.png` files to
   the folder named by `OPERATARI_SHOTS_DIR`. Otherwise, when the repo already has

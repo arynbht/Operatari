@@ -106,7 +106,7 @@ export function dependents(state: RunState, id: string): string[] {
 
 const RECOMMENDED: Record<string, string> = {
   scope:
-    "Yes if the files belong to this change: add them to the card's Files in scope. Otherwise no, and give them a card of their own.",
+    "No: a card never changes what another card asks for. Put that file back on the card's branch, and change the other card yourself if it was wrong.",
   "stop-and-ask":
     "Read that part of the diff first. Approve only what the card asked for.",
   "builder-question":

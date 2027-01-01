@@ -101,6 +101,9 @@ export type DiffFindingKind =
   | "test-updated"
   | "secret"
   | "ci-agent-config"
+  /** An ordinary file the card didn't name: no stop, the reviewer asks if the card needs it. */
+  | "unnamed"
+  /** Another card's file: it is never this card's to change. */
   | "out-of-scope";
 
 export interface DiffFinding {
@@ -127,13 +130,15 @@ export interface CheckRun {
 export interface ChecksReport {
   ok: boolean;
   runs: CheckRun[];
-  /** Diff detectors that mean stop and ask (everything but out-of-scope and forOwner). */
+  /** Diff detectors that mean stop and ask: a risk the card didn't name, a test taken out. */
   stopAndAsk: DiffFinding[];
   /** Findings the card planned (risky files it names): delivered as a PR naming them. */
   forOwner: DiffFinding[];
   /** Older tests the card changed outside its Files in scope: no hold, listed for the owner. */
   olderTests: DiffFinding[];
-  /** Changed files outside Files in scope (evidence folders never count). */
+  /** Ordinary files it changed outside its Files in scope: for the reviewer and the report. */
+  unnamed: DiffFinding[];
+  /** Other cards' files it changed. */
   outOfScope: DiffFinding[];
 }
 
@@ -190,7 +195,7 @@ export type HeldReason =
  * What kind of problem held a card. Each class has its own handling:
  * - `infra`: the machine or remote, never the card. Clean up, retry once, then hold the card.
  * - `check`, `review`: the builder's. One fix round each, then hold the card.
- * - `scope`: a file outside Files in scope. Holds with the path named.
+ * - `scope`: another card's file. Holds with the path named.
  * - `question`: a decision for the owner. Holds the card and its dependents.
  * - `blocked`: a card it depends on is held. Never built without it.
  * A non-blocking review finding is not a hold: it rides along as a note.
@@ -205,7 +210,7 @@ export type Outcome =
   | { kind: "stopped"; reason: "usage-limit" | "timeout"; detail: string };
 
 /**
- * `scope`: the diff left the card's files and the builder takes that back. `integration`:
+ * `scope`: the diff changed another card's file and the builder takes that back. `integration`:
  * the checks failed once the newest base was merged in.
  */
 export type FixRoundKind = "check" | "review" | "scope" | "integration";
@@ -252,6 +257,11 @@ export interface PipelineDeps {
   /** Milliseconds since the epoch. */
   now(): number;
   prs: PrOpener;
+  /**
+   * What fails among GitHub's checks on the integration branch, in one line; undefined when
+   * nothing does or it can't be read. A low card is not merged onto a failing branch.
+   */
+  failingOnBase?: () => Promise<string | undefined>;
   /** The runner's own environment, to build agent environments from. */
   env: Readonly<Record<string, string | undefined>>;
   /** Optional event hook; a throwing listener never stops a run. */
@@ -420,4 +430,4 @@ export type RunEvent =
       passed?: string;
       detail?: string;
     }
-  | { type: "run-stopped"; reason: string };
+  | { type: "run-stopped"; reason: string; detail?: string };

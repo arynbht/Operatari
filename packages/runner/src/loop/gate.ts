@@ -2,7 +2,8 @@ import { keepLeftBranchOf } from "./cleanup.js";
 import { dependencyProblem, stackOn } from "./dependencies.js";
 import type { Finish } from "./finish.js";
 import { limitStop, preflightInput, waitingForJudge } from "./loop-helpers.js";
-import { mayRepush, syncDevelop } from "./repush.js";
+import { catchUp, mayRepush, syncDevelop } from "./repush.js";
+import type { createWaiting } from "./waiting.js";
 import type { RunContext } from "./run-context.js";
 import type { CardSteps } from "./schedule.js";
 import type { CardState, StopReason } from "./types.js";
@@ -38,9 +39,39 @@ function createWaits(note: RunContext["note"]) {
   };
 }
 
+/** Brings the base up to date with GitHub once, before the first card. */
+function createSyncBase(ctx: RunContext) {
+  const { deps, input, state, base, integration, turns } = ctx;
+  let synced = false;
+  return async (): Promise<StopReason | undefined> => {
+    if (synced) return undefined;
+    synced = true;
+    if (!mayRepush(base, integration)) {
+      await turns.git(() => catchUp(deps.pipeline.git, input.repoPath, base));
+      return undefined;
+    }
+    const sync = await turns.git(() =>
+      syncDevelop(deps.pipeline.git, {
+        repoPath: input.repoPath,
+        base,
+        fastForward: true,
+        integration,
+      }),
+    );
+    if (sync.status !== "diverged" && sync.status !== "fetch-failed")
+      return undefined;
+    state.stopDetail = sync.detail;
+    return "develop-hold";
+  };
+}
+
 /** Everything between a card's turn and its work: the run's limits, its parents, preflight. */
-export function createGate(ctx: RunContext, { holdWithoutRun }: Finish) {
-  const { deps, input, state, base, integration, turns, care } = ctx;
+export function createGate(
+  ctx: RunContext,
+  { holdWithoutRun }: Finish,
+  waiting: ReturnType<typeof createWaiting>,
+) {
+  const { deps, input, state, base, turns, care } = ctx;
   const { now, note, preflight, sessionStart } = ctx;
 
   const checkBefore = (cs: CardState, going: readonly CardState[]) =>
@@ -80,23 +111,7 @@ export function createGate(ctx: RunContext, { holdWithoutRun }: Finish) {
     }
   };
 
-  let synced = false;
-  const syncBase = async (): Promise<StopReason | undefined> => {
-    if (synced || !mayRepush(base, integration)) return undefined;
-    synced = true;
-    const sync = await turns.git(() =>
-      syncDevelop(deps.pipeline.git, {
-        repoPath: input.repoPath,
-        base,
-        fastForward: true,
-        integration,
-      }),
-    );
-    if (sync.status !== "diverged" && sync.status !== "fetch-failed")
-      return undefined;
-    state.stopDetail = sync.detail;
-    return "develop-hold";
-  };
+  const syncBase = createSyncBase(ctx);
 
   const beforeCard: CardSteps["beforeCard"] = async (rec, going) => {
     if (rec === "hold") return { stop: "develop-hold" };
@@ -113,13 +128,19 @@ export function createGate(ctx: RunContext, { holdWithoutRun }: Finish) {
         now() - sessionStart - ctx.idle.ms,
       ) ?? (await syncBase());
     if (stop === "card-cap" && going.length > 0) return "wait";
-    return stop && { stop };
+    if (stop) return { stop };
+    const failing = await ctx.failingOnBase();
+    if (!failing) return undefined;
+    state.stopDetail = failing;
+    return { stop: "github-failing" };
   };
 
   const clearLeftBranch = createClearLeftBranch(ctx);
 
   const gate: CardSteps["gate"] = async (cs, going) => {
     await care.sweepEarlier();
+    if (await waiting.atStart(cs, going))
+      return waits(cs, "the card now names files of a card that is going");
     const { git } = deps.pipeline;
     const at = { repoPath: input.repoPath, base, cards: state.cards };
     const { on, problem } = await stackOn(git, at, cs);

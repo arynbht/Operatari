@@ -257,8 +257,7 @@ export async function runChecks(
     });
   }
   const stopAndAsk = findings.filter(
-    (f) =>
-      f.kind !== "out-of-scope" && f.kind !== "test-updated" && !f.forOwner,
+    (f) => !GOES_ON.has(f.kind) && !f.forOwner,
   );
   return {
     ok: runs.every((r) => r.ok) && stopAndAsk.length === 0,
@@ -266,9 +265,17 @@ export async function runChecks(
     stopAndAsk,
     forOwner: findings.filter((f) => f.forOwner),
     olderTests: findings.filter((f) => f.kind === "test-updated"),
+    unnamed: findings.filter((f) => f.kind === "unnamed"),
     outOfScope: findings.filter((f) => f.kind === "out-of-scope"),
   };
 }
+
+/** Findings that are not a question for the owner; `out-of-scope` fails its own check. */
+const GOES_ON: ReadonlySet<DiffFinding["kind"]> = new Set<DiffFinding["kind"]>([
+  "out-of-scope",
+  "unnamed",
+  "test-updated",
+]);
 
 /**
  * Secrets any commit of the card adds, also one a later commit takes out again: the

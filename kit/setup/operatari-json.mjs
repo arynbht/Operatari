@@ -290,6 +290,8 @@ function checkCardBudget(config, want) {
   const usd = get(config, "budget.cardUsd");
   const every = config?.fullCheckEvery;
   want(every === undefined || (Number.isInteger(every) && every >= 1 && every <= 50), "fullCheckEvery", "a whole number, 1 to 50");
+  const looks = config?.lastLook;
+  want(looks === undefined || (Array.isArray(looks) && looks.every((r) => ["tester", "attacker"].includes(r))), "lastLook", 'a list of "tester" and "attacker"');
   const minutes = config?.agentMinutes;
   want(minutes === undefined || (Number.isInteger(minutes) && minutes >= 1 && minutes <= 240), "agentMinutes", "a whole number, 1 to 240");
   want(usd === undefined || (typeof usd === "number" && usd > 0), "budget.cardUsd", "a dollar amount above 0");

@@ -25,7 +25,7 @@ describe("the repo runs the kit's own copies", () => {
     for (const f of files) expect(read(repoDir, f), `${name}/${f}`).toBe(read(kitDir, f));
   });
 
-  it.each(["builder", "reviewer"])("the runner's %s role file matches kit/setup/templates/agents", (role) => {
+  it.each(["builder", "reviewer", "tester", "attacker", "plan-checker"])("the runner's %s role file matches kit/setup/templates/agents", (role) => {
     expect(read(root, ".claude", "agents", `operatari-${role}.md`)).toBe(read(templates, "agents", `${role}.md`));
   });
 

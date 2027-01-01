@@ -14,6 +14,15 @@ function fullCheckLine(e: Extract<RunEvent, { type: "full-check" }>): string {
   }
 }
 
+function lastLookLine(e: Extract<RunEvent, { type: "last-look" }>): string {
+  if (e.result === "started") return `${e.role} started on the whole run`;
+  if (e.result === "not-run")
+    return `${e.role} gave no answer: ${(e.detail ?? "").split("\n")[0]}`;
+  const all = e.findings ?? [];
+  const broken = all.filter((f) => f.severity === "broken");
+  return `${e.role}: ${broken.length} broken, ${all.length - broken.length} notes ($${(e.costUsd ?? 0).toFixed(2)})${broken.map((f) => `\n  BROKEN: ${f.what}`).join("")}`;
+}
+
 /** An event of the run itself, not of one card. */
 function runLine(e: Exclude<RunEvent, { cardId: string }>): string {
   switch (e.type) {
@@ -21,6 +30,8 @@ function runLine(e: Exclude<RunEvent, { cardId: string }>): string {
       return `waiting for your answer: ${e.cardIds.join(", ")}. Write it after "Answer:" in .operatari/questions.md; this run picks it up by itself`;
     case "full-check":
       return fullCheckLine(e);
+    case "last-look":
+      return lastLookLine(e);
     case "stepped-in":
       return `someone stepped in: ${e.how}`;
     case "run-stopped":

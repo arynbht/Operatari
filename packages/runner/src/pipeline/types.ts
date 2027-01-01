@@ -35,6 +35,16 @@ export interface RoleModel {
   effort: string;
 }
 
+/** Who looks at a run's work once it is all there (loop/last-look.ts). */
+export type LookRole = "tester" | "attacker";
+
+/** `broken` only with `how`: what to do to see it again. */
+export interface LookFinding {
+  severity: "broken" | "note";
+  what: string;
+  how: string;
+}
+
 /** operatari.json `models.roles`. */
 export type RoleModels = Partial<
   Record<
@@ -42,7 +52,8 @@ export type RoleModels = Partial<
     /** Builds the cards where a mistake costs most (builder-model.ts). */
     | "builderHard"
     /** Puts agents' reports into one sentence for the board (narrate.ts). */
-    | "narrator",
+    | "narrator"
+    | LookRole,
     RoleModel
   >
 >;
@@ -319,6 +330,8 @@ export interface CardRunInput {
     agentMinutes?: number;
     /** operatari.json `fullCheckEvery`: merges between two full checks. Default 5. */
     fullCheckEvery?: number;
+    /** operatari.json `lastLook`: who looks at the whole run at its end. Default both. */
+    lastLook?: LookRole[];
     commands?: Partial<CheckCommands>;
     /** operatari.json `agentPermissions` (see permissions.ts). */
     agentPermissions?: AgentPermissionsConfig;
@@ -429,5 +442,16 @@ export type RunEvent =
       sha?: string;
       passed?: string;
       detail?: string;
+    }
+  /** The tester or the attacker, on everything the run made (loop/last-look.ts). */
+  | {
+      type: "last-look";
+      role: LookRole;
+      result: "started" | "finished" | "not-run";
+      findings?: LookFinding[];
+      costUsd?: number;
+      minutes?: number;
+      model?: string;
+      detail?: string | undefined;
     }
   | { type: "run-stopped"; reason: string; detail?: string };

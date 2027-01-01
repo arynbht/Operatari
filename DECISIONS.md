@@ -711,3 +711,39 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
 - **Limits:** nothing can check that an "already" is true or that the words after `Accepted:` are
   the owner's. The skill says to look first, and to quote.
 - **Reverse:** delete `brief.mjs`, `BRIEF.md` and the skill's section, and set `LIMITS.lines` back.
+
+## D-43 · owner, 2027-01-01 · Three new roles and a lessons file, each on trial
+
+- **Question:** the owner: "I would like a few more agent profiles [...] Tool use, reflection on
+  built code (generator to evaluator), task decomp in the planner, memory and context management
+  if we don't have it already." Step 5 of the plan they approved.
+- **Chose:** the owner: "Alright, I approve and agree with the points you raise in the plan", then
+  "Alright start the items that are still left to do".
+- **How:**
+  - **Tester**, at the end of a run: uses what the run made, all cards together, as a user would,
+    then tries what should fail. Sonnet, high effort.
+  - **Attacker**, at the end of a run, only when a card changed sign-in, money or personal data:
+    tries to get in, on this computer. Opus, high effort.
+  - **Plan checker**, in `/plan`, once, only for a brief or more than ten cards: sees the owner's
+    words, the brief, the cards and the code, and not the planner's reasons.
+  - None can edit, and none holds up a card. What the first two find goes in the report and
+    `.operatari/bugs.md`, and something broken gives a notice. `"lastLook": []` in `operatari.json`
+    turns them off. A repo without the role files has neither.
+  - **`LESSONS.md`**, at most 200 lines. `/plan` shows what went wrong in the runs since the last
+    time and asks which to keep. A card's builder and reviewer get only the lines about its files.
+    What went wrong twice becomes a check, not a second line.
+- **Against fourteen specialists, one for each area:** the knowledge is in the skills a card gets.
+  A separate agent for each would read the same code again and cost each time.
+- **The rule for keeping one:** a role that finds nothing useful in two real runs goes.
+- **First trials, on finished work that had passed its review:**
+
+  | Role         | On                                        | Found                                                                                                                  | Cost  |
+  | ------------ | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----- |
+  | Tester       | Six merged cards of Applitari             | Two things wrong on screen, three smaller ones                                                                         | $1.31 |
+  | Attacker     | The same six                              | A private question worded so that the answer is saved and offered to other employers                                   | $2.02 |
+  | Plan checker | A trial plan of ten cards, for Trackitari | Seven gaps: two cards in the wrong order, a missing file, a link to a page another card makes, a check that can't fail | $2.46 |
+
+  Three of the plan checker's seven were looked up in the code, and hold.
+
+- **Not proved:** a whole run with these at its end, and the second trial of each.
+- **Reverse:** `"lastLook": []`; take the plan checker's line out of `/plan`; delete `LESSONS.md`.

@@ -53,6 +53,22 @@ function wholeNumber<K extends string>(
   return { [key]: v } as Partial<Record<K, number>>;
 }
 
+const LOOKS = ["tester", "attacker"] as const;
+
+/** operatari.json `lastLook`: who looks at the whole run; `[]` is nobody. */
+function lastLook(
+  path: string,
+  v: unknown,
+): { lastLook?: (typeof LOOKS)[number][] } {
+  if (v === undefined) return {};
+  const ok = Array.isArray(v) && v.every((r) => LOOKS.includes(r as "tester"));
+  if (!ok)
+    throw new Error(
+      `${path}: lastLook must be a list of "tester" and "attacker"`,
+    );
+  return { lastLook: v as (typeof LOOKS)[number][] };
+}
+
 /** A plausible git branch name: no spaces, no leading `-`, no `..`. */
 export function isBranchName(v: unknown): v is string {
   return (
@@ -164,6 +180,7 @@ export async function loadConfig(
     ...(j.agentPermissions && typeof j.agentPermissions === "object"
       ? { agentPermissions: j.agentPermissions as never }
       : {}),
+    ...lastLook(path, j.lastLook),
     ...oneOf(path, j, "deliver", ["merge", "pr"] as const),
     ...oneOf(path, j, "review", ["end", "per-card"] as const),
   };

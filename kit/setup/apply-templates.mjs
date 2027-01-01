@@ -34,6 +34,9 @@ export const FILE_TEMPLATES = [
   // Prefixed, so a repo's own builder.md or reviewer.md is left alone.
   ["agents/builder.md", ".claude/agents/operatari-builder.md"],
   ["agents/reviewer.md", ".claude/agents/operatari-reviewer.md"],
+  ["agents/tester.md", ".claude/agents/operatari-tester.md"],
+  ["agents/attacker.md", ".claude/agents/operatari-attacker.md"],
+  ["agents/plan-checker.md", ".claude/agents/operatari-plan-checker.md"],
   // Turned on in .claude/settings.json by guards.mjs.
   ["hooks/guard-commands.mjs", ".claude/hooks/guard-commands.mjs"],
 ];

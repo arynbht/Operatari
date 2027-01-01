@@ -319,6 +319,12 @@ describe("writing the cards", () => {
     expect([again.status, again.stdout]).toEqual([1, ""]);
   });
 
+  it("gives the plan checker the cards without the planner's reasons", () => {
+    const bare = run("bare", "plan.json").stdout;
+    expect(bare).toContain("src/auth/x.ts");
+    expect(bare).not.toMatch(/It is missing|pushback|assumptions|"why"/);
+  });
+
   it("numbers from after every card the repo had, in the log of a run too", () => {
     expect(run("next").stdout).toBe("T-0003\n");
     mkdirSync(join(dir, ".operatari/metrics"), { recursive: true });

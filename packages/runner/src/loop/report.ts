@@ -59,6 +59,35 @@ function fullCheckLines({ fullCheck: f }: RunState): string[] {
   ];
 }
 
+const LOOKED = {
+  tester: "Tester, on everything together",
+  attacker: "Attacker, because sign-in, money or personal data changed",
+};
+
+/** What the tester and the attacker did and found, each with its cost: it has to earn it. */
+function lastLookLines({ lastLook }: RunState): string[] {
+  return Object.entries(lastLook ?? {}).map(([role, l]) =>
+    [
+      `## ${LOOKED[role as keyof typeof LOOKED]}`,
+      `- Cost: $${l.costUsd.toFixed(2)}, ${Math.round(l.minutes)} min${l.model ? ` on ${l.model}` : ""}`,
+      ...(l.error ? [`- No answer: ${l.error}`] : []),
+      ...(l.left.length > 0
+        ? [`- Not looked at, because it conflicts: ${l.left.join(", ")}`]
+        : []),
+      ...l.findings.map(
+        (f) =>
+          `- ${f.severity === "broken" ? "BROKEN" : "Note"}: ${f.what}${f.how ? `\n  How: ${f.how}` : ""}`,
+      ),
+      ...(l.findings.length === 0 && !l.error
+        ? ["- Found nothing wrong."]
+        : []),
+      ...(l.tried.length > 0
+        ? ["- Tried:", ...l.tried.map((t) => `  - ${t}`)]
+        : []),
+    ].join("\n"),
+  );
+}
+
 /** Held cards per class, every class listed so a zero is visible. */
 export function classCounts(state: RunState): Record<HoldClass, number> {
   const counts = Object.fromEntries(HOLD_CLASSES.map((k) => [k, 0])) as Record<
@@ -89,7 +118,7 @@ export function renderReport(state: RunState, questionsPath?: string): string {
   const body = state.cards
     .filter((c) => c.outcome !== undefined || c.status !== "pending")
     .map(section);
-  return `${[head, howItWent(state), ...body].join("\n\n")}\n`;
+  return `${[head, howItWent(state), ...lastLookLines(state), ...body].join("\n\n")}\n`;
 }
 
 /** The cards that wait on `id`, directly or through another card. */

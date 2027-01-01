@@ -1,6 +1,7 @@
 import { dependencyProblem } from "./dependencies.js";
 import { createFinish, createRecover } from "./finish.js";
 import { createFullCheck } from "./full-check.js";
+import { createLastLook } from "./last-look.js";
 import { createGate } from "./gate.js";
 import { createInbox, type Inbox, LOOK_MS, unanswered } from "./inbox.js";
 import { keptBack, summarize } from "./loop-helpers.js";
@@ -131,6 +132,7 @@ export async function runLoop(
   }
 
   await fullCheck.finish();
+  await createLastLook(ctx).finish(stop);
   // Every card is done, and what they made together fails on GitHub: that is not complete.
   const failing = stop ? undefined : await ctx.failingOnBase();
   if (failing) {

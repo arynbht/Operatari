@@ -15,6 +15,7 @@ import type {
 } from "./types.js";
 import { createJudge } from "./judge.js";
 import { excludeLinkedDeps, linkDependencies, linkNote } from "./link-deps.js";
+import { lessonsBrief } from "./lessons.js";
 import { cutFrom } from "./diff-base.js";
 import { held } from "./hold-class.js";
 import { conflictMarks, mergeBaseIn } from "./integrate.js";
@@ -207,7 +208,7 @@ function openSession(
     (await deps.git.run(["rev-parse", "HEAD"], cwd)).stdout.trim();
   const checkLines = describeChecks(platform, input.config.commands, base);
   const brief = async (role: Role, as: SkillsAs, extra = "", against = base) =>
-    `Card: ${input.cardPath}\nCard id: ${input.cardId}\nWorktree: ${cwd}\nBranch: ${branch}\nBase: ${against}\n${CHECKS_FOR[role]}\n${checkLines}${decisionsBrief(input.decisions)}${answersBrief(input.answers)}${skillsBrief(role, await help.read(), as)}${await noticed.known()}${extra}`;
+    `Card: ${input.cardPath}\nCard id: ${input.cardId}\nWorktree: ${cwd}\nBranch: ${branch}\nBase: ${against}\n${CHECKS_FOR[role]}\n${checkLines}${decisionsBrief(input.decisions)}${answersBrief(input.answers)}${skillsBrief(role, await help.read(), as)}${await lessonsBrief(deps.fs, cwd, input.filesInScope)}${await noticed.known()}${extra}`;
 
   const fixRound = async (
     kind: FixRoundKind,

@@ -157,6 +157,11 @@ get a review packet per card and a digest.
    `"deliver": "pr"`; with `"deliver": "merge"` a `low` card merges into `develop`.
 6. When only part of a card needs me, the rest merges and the held part becomes a
    drafted follow-up card carrying its question (owner, 2026-12-02).
+7. At the end, a tester opens what the run made, all cards together, and does what a user would
+   and then what should fail. When sign-in, money or personal data changed, an attacker tries to
+   break in. Neither can edit, and nothing waits for them: what they find is in the report and
+   the bugs list, and something broken is told at once (D-43). `"lastLook": []` in
+   `operatari.json` turns them off.
 
 **Limits**
 
@@ -194,6 +199,9 @@ get a review packet per card and a digest.
   the runner. The owner marks each fix, keep or drop, and `/card bugs` acts on it. A crash
   or lost data is told at once. A reviewer's proof that a change is safe stays in the
   report.
+- `LESSONS.md` holds what earlier runs got wrong, a line each, at most 200 in the file. `/plan`
+  asks me which new ones to keep, and a card's builder and reviewer get the lines about its
+  files. A mistake made twice becomes a check instead (D-43).
 - The report is written after every merge, so a crash loses nothing, and a run resumes
   where it stopped.
 - A card a builder stopped with a question carries on once I answer: I answer it on the

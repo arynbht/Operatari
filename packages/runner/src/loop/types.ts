@@ -2,6 +2,8 @@ import type {
   CardRunInput,
   CardRunResult,
   FixRoundKind,
+  LookFinding,
+  LookRole,
   StackedOn,
   Gate,
   Outcome,
@@ -103,6 +105,18 @@ export interface FullCheckState {
   last?: { ok: boolean; sha: string; minutes: number; tail: string };
 }
 
+export interface LastLookState {
+  tried: string[];
+  findings: LookFinding[];
+  /** Branches that conflict with the rest, so nobody looked at them. */
+  left: string[];
+  costUsd: number;
+  minutes: number;
+  model?: string;
+  /** Why there is no answer. */
+  error?: string | undefined;
+}
+
 /** A time someone had to act for the run to go on; `cardId` when it was about one card. */
 export interface StepIn {
   how: StepInKind;
@@ -139,6 +153,8 @@ export interface RunState {
   agentMinutes?: number;
   /** The full check on the merged code, when the repo has one. */
   fullCheck?: FullCheckState;
+  /** What the tester and the attacker tried and found on the whole run's work. */
+  lastLook?: Partial<Record<LookRole, LastLookState>>;
   /** Each time someone had to step in, for judging how alone the run could be left. */
   steppedIn?: Array<StepIn & { at: number }>;
   /** What each model ran and cost. */

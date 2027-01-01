@@ -101,8 +101,9 @@ export function fakePipelineDeps(
     proc,
     fs: {
       readText: (p) =>
-        p.includes("/cards/")
-          ? Promise.reject(new Error("no such card file"))
+        // Without their role files, no tester and no attacker end a run.
+        /\/cards\/|operatari-(?:tester|attacker)\.md$/.test(p)
+          ? Promise.reject(new Error("no such file"))
           : Promise.resolve("---\nname: x\n---\nRole rules."),
     },
     now: () => (t += 10),

@@ -7,6 +7,7 @@
 // Usage: node plan.mjs size|tier|render <plan.json>
 //        node plan.mjs approve <plan.json> "<reply>"
 //        node plan.mjs cards <plan.json>  writes cards/<id>.md for each card that wasn't cut
+//        node plan.mjs bare <plan.json>   the plan without its reasons, for the plan checker
 //        node plan.mjs next [<repo dir>]  the first card id nothing has used
 //        node plan.mjs map [<repo dir>]   whether floorplan/ has a map, and how stale
 //        node plan.mjs setup [<repo dir>] what in the setup no longer fits the code
@@ -590,6 +591,12 @@ function writeCards(plan) {
   return there ? 1 : 0;
 }
 
+/** What a plan asks for and how it is checked. Whoever checks it judges without its reasons. */
+export function barePlan({ cards, stage }) {
+  const bare = ({ id, title, criteria, files, data, dependsOn }) => ({ id, title, criteria, files, data, dependsOn });
+  return JSON.stringify({ stage, cards: cards.map(bare) }, null, 2);
+}
+
 /** The commands about a repo rather than a plan. */
 const ABOUT_REPO = {
   setup: (repo) => setupLines(repo),
@@ -604,8 +611,8 @@ function main(argv) {
     console.log(ABOUT_REPO[cmd](resolve(file ?? ".")));
     return 0;
   }
-  if (!["size", "tier", "render", "cards", "approve"].includes(cmd) || !file) {
-    console.error('usage: node plan.mjs size|tier|render|cards <plan.json> | approve <plan.json> "<reply>" | map|setup|look|next [<repo dir>]');
+  if (!["size", "tier", "render", "cards", "bare", "approve"].includes(cmd) || !file) {
+    console.error('usage: node plan.mjs size|tier|render|cards|bare <plan.json> | approve <plan.json> "<reply>" | map|setup|look|next [<repo dir>]');
     return 2;
   }
   const plan = JSON.parse(readFileSync(resolve(file), "utf8"));
@@ -625,6 +632,10 @@ function main(argv) {
   if (missing.length > 0) {
     console.error(missing.join("\n"));
     return 1;
+  }
+  if (cmd === "bare") {
+    console.log(barePlan(plan));
+    return 0;
   }
   if (cmd === "cards") return writeCards(plan);
   if (cmd === "render") {

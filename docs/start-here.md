@@ -90,6 +90,8 @@ Say what should stay as it is, and you aren't asked about it again.
    - **what the agents noticed and left alone**: the run ends with that list. Write `fix`,
      `keep` or `drop` after each `Decision:` in `.operatari/bugs.md`, then run `/card bugs` in
      Claude Code. A crash or lost data doesn't wait for the end: you get a notice at once.
+   - **what the tester found**: someone who didn't build it used what the run made, and says
+     what is broken and how to see it. Mark it like the lines above.
 6. While a run is going, from another terminal:
    - `operatari add T-0050` shows when a new approved card would start and what it would
      delay; `--go` adds it after the cards the run has, `--now --go` before the ones that

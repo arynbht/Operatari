@@ -19,7 +19,7 @@ export function stepIn(state: RunState, at: number, how: StepIn): void {
 
 /** Adds an agent's cost to the model that ran it. */
 export function countModel(state: RunState, e: RunEvent): void {
-  if ((e.type !== "agent-finished" && e.type !== "said") || !e.model) return;
+  if (!("costUsd" in e) || e.costUsd === undefined || !e.model) return;
   state.models ??= {};
   const was = state.models[e.model] ?? { runs: 0, usd: 0 };
   state.models[e.model] = { runs: was.runs + 1, usd: was.usd + e.costUsd };

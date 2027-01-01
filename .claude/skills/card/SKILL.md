@@ -37,7 +37,8 @@ Request: $ARGUMENTS
    that doesn't exist (write `(new)` after one the card makes), or a protected file inside a
    folder the card names. Read what it lists under "Look at".
 6. A card may be a vertical slice (a migration, schema, route, component and their
-   tests). If the work needs more than about ten files, five criteria or 300 lines,
+   tests). If the work needs more than about ten files, five criteria or 600 lines with
+   its tests,
    propose splitting it and put the remainder in "Next up".
 7. Leave `status: draft` and `held_by: nobody`, commit and push the card, and
    show it to me. I change it to `ready`.

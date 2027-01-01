@@ -60,7 +60,7 @@ teams or clients.
 | Piece                   | File                                                     | Job                                                                                                     |
 | ----------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | Day doc                 | `days/<date>.md`                                         | What I want today: must, should, could; what done means; what not to touch; today's review budget      |
-| Plan                    | `/plan <day doc>`                                        | Turns the day doc into cards sized to my review budget, with the questions it must ask before starting |
+| Plan                    | `/plan <day doc>`                                        | Turns the day doc into cards sized to my review budget, with the questions it must ask before starting; a new product or client job is agreed on one page first (D-42) |
 | Card                    | `CARD.md` on its own `card/<id>-<slug>` branch           | What one session does, how it's checked, what's out of scope, the assumptions it starts from            |
 | Runner                  | `packages/runner`                                        | Runs approved cards unattended: build, check, review, re-check, merge, clean up, report                 |
 | Review packet           | The PR body, and `days/<date>-report.md`                 | What I read before release, riskiest first                                                              |

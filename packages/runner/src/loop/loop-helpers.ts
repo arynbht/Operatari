@@ -63,7 +63,7 @@ export function limitStop(
   return undefined;
 }
 
-/** The size a card is planned at (`/plan`): what one that isn't done yet may still add. */
+/** What a card that isn't done yet may still add: half of what `/plan` lets one hold. */
 const PLANNED_LINES = 300;
 
 /**

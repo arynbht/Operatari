@@ -115,6 +115,9 @@ const bulletOf = (s) => `\`${s.name}\`: ${s.why}`;
 /** Names skills on every card of a plan. Returns what was added, card by card. */
 export function pickAll(plan, map) {
   return plan.cards.map((card) => {
+    // What an earlier run of this put there and was turned down since.
+    const skip = new Set(card.skipSkills ?? []);
+    if (card.skills) card.skills = card.skills.filter((s) => !skip.has(skillName(s)));
     const added = pickFor(card, map, plan.riskPaths);
     card.skills = [...(card.skills ?? []), ...added.map(bulletOf)];
     return { id: card.id, added, skills: card.skills.map(skillName).filter(Boolean) };

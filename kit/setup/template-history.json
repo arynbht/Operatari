@@ -65,7 +65,8 @@
     "48b5c2087d061e97",
     "40d62be5d9b97dcd",
     "a9fab28df5381bf1",
-    "584ec725b2138ec2"
+    "584ec725b2138ec2",
+    "55dc894856310b28"
   ],
   "skills/park/SKILL.md": [
     "6998ee5aef7639f8",
@@ -143,11 +144,13 @@
     "082a25ee74a0c4ff",
     "859e94ec08aa4fba",
     "c682ea911c4c903f",
-    "c62b64215158d9cd"
+    "c62b64215158d9cd",
+    "c62ad91ce0c4b3c0"
   ],
   "skills/plan/faults.mjs": [
     "9b377f894e995558",
-    "12a4bd3687320a66"
+    "12a4bd3687320a66",
+    "398abbb799b146cd"
   ],
   "skills/plan/looks.mjs": [
     "47bad3046b6d4e7c"
@@ -167,7 +170,8 @@
     "f52d8f5aa0a971f8",
     "d60008b8eb269193",
     "1e63ce8afcc1a248",
-    "4bcaf9fb90daf435"
+    "4bcaf9fb90daf435",
+    "8b040955473de42b"
   ],
   "skills/plan/skills.mjs": [
     "30f010eafb68e65f",
@@ -175,6 +179,16 @@
     "26eb23f79933c75e",
     "601fe9d2e61d9c05",
     "ebb06d1bd5c02ef2",
-    "c044dc3b284ef31e"
+    "c044dc3b284ef31e",
+    "2ca24e279dc11804"
+  ],
+  "skills/plan/BRIEF.md": [
+    "692144df1145507a"
+  ],
+  "skills/plan/brief.mjs": [
+    "14f48093c994229e"
+  ],
+  "skills/plan/repo.mjs": [
+    "401f8a4283460328"
   ]
 }

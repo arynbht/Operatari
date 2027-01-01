@@ -60,6 +60,11 @@ Say what should stay as it is, and you aren't asked about it again.
    into the project when you approve. To change one, say so: `T-3: use security/x`.
    For a whole new design, say "redesign" and which screens. It draws three, and a card that
    comes back with only new colours is sent back to be rebuilt.
+
+   For a new product, a client's job or a big change it first writes one page: who it is for,
+   what they can do, what it won't do, and the stages. Change it until you agree, then say
+   yes. Only then does it write cards, and only for the next stage. A small change skips this.
+
 3. Start the run, either way:
    - the shell, on Now: **Start a run**, read the plan, **Start the run**;
    - a terminal in the project: `operatari run` shows the plan, `operatari run --go`

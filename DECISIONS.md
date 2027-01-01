@@ -666,3 +666,48 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
   `member.ts` that says who is signed in isn't found (`/setup security` has an agent read for those), and
   a music app's `session.ts` is asked about once. The desktop app doesn't show it yet.
 - **Reverse:** delete `drift.mjs` and the lines that call it. `setup.leave` is then ignored.
+
+## D-42 · owner, 2027-01-01 · A big job is agreed on one page first, and planned one stage at a time
+
+- **Question:** the owner: "I want the planning agent to be more thorough. We want to be able to
+  ship enterprise work and workflows." Step 4 of the plan they approved.
+- **Chose:** the owner, of step 4: "yes, add both to step 4 and start on it". The brief, the areas
+  and the stages are for new products and client jobs, "not for a button", as the plan says.
+- **How:**
+  - `/plan` writes `docs/briefs/<name>.md`, one page, and stops until it is accepted. Software that
+    exists is run and read first. A job for another company also answers for company sign-in, roles,
+    a record of who did what, keeping clients' data apart, where data stays, and uptime.
+  - Only the next stage becomes cards, and it ends in something a person can use.
+  - Each of the fifteen areas of `CHECKLIST.md` gets its cards, or "already", "setup", "later" or
+    "doesn't apply, because". No card is made only to fill one.
+  - `plan.mjs` refuses to show or approve a big plan without these. Big is a brief, or more than
+    ten cards. A smaller plan is asked for none of it.
+  - A card that changes a screen names the file that gives it its data. `faults.mjs` checks that it
+    exists or that an earlier card makes it.
+  - `brief.mjs past` compares the last thirty guesses with what was built.
+- **The card limit goes from 300 lines to 600, tests included.** Guesses ran at a half to a third
+  of what was built, so the old limit never held. Measured on the 73 finished cards of three
+  projects, by what they came out at:
+
+  | Lines  | Cards | Sent back at least once | Cost per 100 lines | Needed a person |
+  | ------ | ----- | ----------------------- | ------------------ | --------------- |
+  | to 300 | 24    | 8%                      | $0.92              | 0               |
+  | to 500 | 14    | 7%                      | $0.38              | 0               |
+  | to 800 | 21    | 19%                     | $0.33              | 0               |
+  | over   | 14    | 28%                     | $0.30              | 6               |
+
+  Honest guesses with the old limit would have made two to three times as many cards. These are
+  finished cards only, of one owner's projects, so the limit is a guide and not a law.
+
+- **Proof:** agents planned three days on throwaway copies.
+  - A client's new idea: the brief asked what the clinics keep their diary in today, before
+    building one, and kept real patients out until there are backups and a privacy text.
+  - A big change to software that exists: reading it first showed that hours sent back could not
+    be corrected by anyone, and that a new role would still have seen the money.
+  - One button: all of this was skipped, and it took three minutes. Naming the data file showed
+    that the page didn't have the link to copy.
+  - The areas were mostly paperwork in both big plans. They stay because one line each is cheap.
+    Drop them if two real jobs find nothing by them.
+- **Limits:** nothing can check that an "already" is true or that the words after `Accepted:` are
+  the owner's. The skill says to look first, and to quote.
+- **Reverse:** delete `brief.mjs`, `BRIEF.md` and the skill's section, and set `LIMITS.lines` back.

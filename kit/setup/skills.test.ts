@@ -97,6 +97,17 @@ describe("which skills a card gets", () => {
     pickAll(plan, map);
     expect((plan.cards[0] as { skills?: string[] }).skills).toEqual(["`own/one`: ours", "`a11y/core`: keyboard"]);
   });
+
+  it("takes one out that an earlier run picked, when it is turned down", () => {
+    const plan = { cards: [card({ ui: true, title: "fix: by keyboard" })] };
+    const at = () => (plan.cards[0] as { skills: string[] }).skills.join();
+    pickAll(plan, map);
+    expect(at()).toContain("ui/screens");
+    Object.assign(plan.cards[0] ?? {}, { skipSkills: ["ui/screens"] });
+    pickAll(plan, map);
+    expect(at()).not.toContain("ui/screens");
+    expect(at()).toContain("a11y/core");
+  });
 });
 
 describe("a card file", () => {

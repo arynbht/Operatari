@@ -21,7 +21,7 @@ whole install. A project changes after it is set up; this is how one part catche
 | `/setup ci` | In step 2 the `operatari-json.mjs` item and **The checks**; then "CI template"; and "Screenshots" and "Full check" when they are off and the repo has what they need. |
 | `/setup rules` | In step 2 `apply-templates.mjs`, `guards.mjs` and the `CLAUDE.md` section; then "Fit files", where the rules for where code goes live. |
 | `/setup security` | In step 2 **Risk paths**; "CI template" when `drift.mjs` names a scan (secret, code or package); "Branches and rulesets" as a dry run; the history check below; then run the checks of the `security`, `cicd` and `legal` lines `CHECKLIST.md` already has. Add no lines to it unless I ask. |
-| `/setup deploy` | "CD template", and `operatari stranger --init` when nobody has tried to break in. Only when the project deploys: otherwise say what is missing. |
+| `/setup deploy` | "CD template", and `operatari stranger --init` when nobody has tried to break in. Only when the project deploys. For an app people install, say instead what its release lacks, by the `cicd/desktop-release` skill: installers built by a workflow, a signature, updates, and the version on screen. |
 
 For a part:
 
@@ -45,6 +45,9 @@ For a part:
   failure, and is the first thing to tell me. Any other may be let through by its name, with
   a comment saying why it can wait, and a line in "Next up" to update the package. Never
   turn the scan off, and change no package yourself.
+- For `/setup deploy`, ask me four things before writing: where it deploys and with which
+  command, which database secret the migration reads, which branches go live, and who approves
+  a release. With nobody to answer, write no workflow, and put the questions in the report.
 - For `/setup rules`, run `apply-templates.mjs --dry-run` first and show me its lines. The role
   files and the `CLAUDE.md` section say the same rules, so propose both together.
 - Run `drift.mjs` again at the end. A line of this part that is still there goes in the report
@@ -69,7 +72,7 @@ For a part:
 ## 2. Write the kit, overwriting nothing
 
 - Work on the current branch, unless it's `develop` or the default branch `look.mjs` named:
-  then create `chore/kit-setup`, from `develop` when the repo has one. Step 5 commits everything there.
+  then create `chore/kit-setup` (or one with the date, when an earlier setup's is still there), from `develop` when the repo has one. Step 5 commits everything there.
 - Every file, opt-ins included: missing is written, identical is left, different is kept
   with the kit's version beside it as `<name>.kit.<ext>` (`comment-report.kit.mjs`). Two
   kinds get no copy: what I fill in (`BACKLOG.md`, `CHECKLIST.md`), and
@@ -332,7 +335,7 @@ writes a workflow only when the repo deploys (`cd.yml`, or the draft `.github/cd
 GitHub doesn't run, when one of the repo's own deploys already: copy what that lacks as for CI; `${CLAUDE_SKILL_DIR}/cd-template.md`). It deploys `staging` and
 version tags, so with trunk, say that its staging job won't run. When it wrote one and the
 checklist was picked, add this line under `cicd`:
-``- [ ] create the staging and production environments, with required reviewers on production and deploy secrets on the environments only (cicd) · check: gh api repos/<owner>/<repo>/environments``.
+``- [ ] create the staging and production environments, with required reviewers on production where GitHub has them, and deploy secrets on the environments only (cicd) · stage: hardening · check: gh api repos/<owner>/<repo>/environments``.
 
 ### Machine baseline
 

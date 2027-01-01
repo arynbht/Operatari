@@ -3,9 +3,10 @@
 //
 //   node cd-template.mjs [repo dir] [--dry-run]
 //
-// Only written when the repo deploys. Writes `.github/workflows/cd.kit.yml` when
-// the repo already has a workflow of its own (any file but cd.yml), `cd.yml` when
-// it has none. Never overwrites either: a kit file that already exists is left alone.
+// Only written when the repo deploys. Writes `.github/workflows/cd.yml`, or the draft
+// `.github/cd.kit.yml`, which GitHub doesn't run, when a workflow of the repo's deploys
+// already. Never overwrites either: a kit file that already exists is left alone.
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -32,6 +33,11 @@ const DEPLOY_FILES = [
   "railway.json",
 ];
 const DEPLOY_SCRIPTS = ["deploy", "deploy:staging", "deploy:production"];
+/** What makes an app people install, which has no server to deploy to. */
+const INSTALLED = [
+  ["Tauri", ["src-tauri/tauri.conf.json", "src-tauri/Tauri.toml"], ["@tauri-apps/cli"]],
+  ["Electron", ["electron-builder.yml", "electron-builder.json", "forge.config.js"], ["electron-builder", "@electron-forge/cli"]],
+];
 const MIGRATE_SCRIPTS = ["migrate", "db:migrate", "migrate:deploy"];
 const MIGRATE_DIRS = ["migrations", "prisma/migrations", "drizzle", "alembic"];
 
@@ -59,7 +65,10 @@ export function detectDeploy(dir) {
       : has("yarn.lock")
         ? "yarn"
         : "npm";
+  const packages = { ...manifest?.dependencies, ...manifest?.devDependencies };
   return {
+    installed: INSTALLED.find(([, marks, names]) => marks.some(has) || names.some((n) => n in packages))?.[0],
+    unlocked: !["pnpm-lock.yaml", "yarn.lock", "package-lock.json", "npm-shrinkwrap.json"].some(has),
     deploys: files.length > 0 || deployScripts.length > 0,
     signals: [...files, ...deployScripts.map((s) => `script ${s}`)],
     node: Boolean(manifest),
@@ -72,7 +81,16 @@ export function detectDeploy(dir) {
   };
 }
 
+/** What a workflow does, without its comments. */
+const stepsIn = (text) => text.split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
+/** Whether a workflow deploys: one that only says so in a comment doesn't. */
+export const deploysIn = (text) => /\bdeploy/i.test(stepsIn(text));
+/** Whether one still has a step of the template's to fill in. */
+export const unfilledIn = (text) => deploysIn(text) && /\bTODO\b|^ +DATABASE_URL: ""$/m.test(stepsIn(text));
+
 const run_ = (manager, script) => (manager === "npm" ? `npm run ${script}` : `${manager} run ${script}`);
+
+const TODO = 'echo "TODO -';
 
 function deployCommand(d, env) {
   if (d.node) {
@@ -80,7 +98,7 @@ function deployCommand(d, env) {
     if (d.deployScripts.includes(own)) return run_(d.manager, own);
     if (d.deployScripts.includes("deploy")) return run_(d.manager, "deploy");
   }
-  return `echo "TODO - deploy to ${env} (the repo's deploy command goes here)" && exit 1`;
+  return `${TODO} deploy to ${env} (the repo's deploy command goes here)" && exit 1`;
 }
 
 function migrateCommand(d) {
@@ -95,31 +113,39 @@ const indent = (n, text) =>
     .join("\n");
 
 function nodeSetup(d) {
-  const install = { pnpm: "pnpm install --frozen-lockfile", yarn: "yarn install --frozen-lockfile", npm: "npm ci" };
+  // `npm ci` and setup-node's cache both fail without a lockfile.
+  const install = { pnpm: "pnpm install --frozen-lockfile", yarn: "yarn install --frozen-lockfile", npm: d.unlocked ? "npm install" : "npm ci" };
   return [
     ...(d.manager === "pnpm" ? [`- name: Set up pnpm\n  uses: ${PNPM}`] : []),
-    `- name: Set up Node\n  uses: ${NODE}\n  with:\n    ${d.nvmrc ? "node-version-file: .nvmrc" : "node-version: 22"}\n    cache: ${d.manager}`,
+    `- name: Set up Node\n  uses: ${NODE}\n  with:\n    ${d.nvmrc ? "node-version-file: .nvmrc" : "node-version: 22"}${d.unlocked ? "" : `\n    cache: ${d.manager}`}`,
     `- name: Install\n  timeout-minutes: 8\n  run: ${install[d.manager]}`,
   ];
 }
 
 function job(d, env) {
   const prod = env === "production";
+  const deploy = deployCommand(d, env);
+  const todo = deploy.startsWith(TODO);
   const steps = [
-    `- name: Checkout\n  uses: ${CHECKOUT}\n  with:\n    persist-credentials: false`,
+    // All of the history for a tag, so that the next step needs no fetch: a private repo would
+    // ask it for a password, which checkout doesn't leave behind.
+    `- name: Checkout\n  uses: ${CHECKOUT}\n  with:\n${prod ? "    fetch-depth: 0\n" : ""}    persist-credentials: false`,
     ...(prod
       ? [
           // A tag can sit on any branch; production only takes one that is on main.
-          `- name: Tag must be on main\n  run: |\n    git fetch --no-tags origin main\n    git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }`,
+          `- name: Tag must be on main\n  run: |\n    git merge-base --is-ancestor HEAD origin/main || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }`,
         ]
       : []),
+    // Before the migration: a database that moved on under the old code is the worst of both.
+    ...(todo ? [`- name: Deploy ${env} (fill in, then move below the migration)\n  env:\n    DEPLOY_ENV: ${env}\n  run: ${deploy}`] : []),
     ...(d.node ? nodeSetup(d) : []),
     ...(d.migrations
       ? [
-          `- name: Migrate ${env}${prod ? " (runs only after production approval)" : ""}\n  run: ${migrateCommand(d)}`,
+          // Without its address most tools make a new, empty database here, and pass.
+          `- name: Migrate ${env}${prod ? " (after the approval, where there is one)" : ""}\n  env:\n    # The ${env} environment's secret, under the name the migration reads.\n    DATABASE_URL: ""\n  run: |\n    test -n "$DATABASE_URL" || { echo "::error::Map the ${env} database's secret under env here"; exit 1; }\n    ${migrateCommand(d)}`,
         ]
       : []),
-    `- name: Deploy ${env}\n  env:\n    DEPLOY_ENV: ${env}\n  run: ${deployCommand(d, env)}`,
+    ...(todo ? [] : [`- name: Deploy ${env}\n  env:\n    DEPLOY_ENV: ${env}\n  run: ${deploy}`]),
   ];
   // The job's `environment:` is what holds the secrets and, for production, the approval.
   return `  deploy-${env}:
@@ -140,10 +166,13 @@ export function renderWorkflow(d) {
 # on main (production environment).
 #
 # - Migrations run only here, never from an agent session${d.migrations ? "" : " (this repo showed none; the step is left out)"}.
-# - Production waits for approval: add required reviewers to the \`production\` environment
-#   (Settings > Environments). The migration step is inside that job, so it waits too.
+# - Approval: add required reviewers to the \`production\` environment (Settings > Environments),
+#   and its job waits for them, the migration included. GitHub has reviewers for public
+#   repos, and for private ones only on Enterprise. Without them nothing waits: pushing the tag
+#   is the approval, so only the owner pushes one.
 # - Deploy and database credentials are secrets of the \`staging\` and \`production\`
-#   environments. They are not repository secrets, not in \`.env\`, and not in any agent session.
+#   environments, which a private repo has from the Pro plan on. They are never in \`.env\` or in
+#   an agent session.
 # - Fill in the TODO lines, and map each secret under \`env:\` of the step that needs it.
 name: CD
 
@@ -165,9 +194,23 @@ ${job(d, "staging")}
 ${job(d, "production")}`;
 }
 
+function hasBranch(dir, name) {
+  try {
+    return execFileSync("git", ["branch", "--all", "--list", name, `origin/${name}`], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() !== "";
+  } catch {
+    return false;
+  }
+}
+
 export function run(dir, { dryRun = false } = {}) {
   const d = detectDeploy(dir);
   const out = [];
+  if (!d.deploys && d.installed) {
+    out.push(
+      `This is an app people install (${d.installed}), with no server to deploy to: no CD template written. What it needs instead is a workflow that builds its installers, a signature on them, and a way to update: see the desktop-release skill.`,
+    );
+    return { status: "ok", written: false, lines: out, deploy: d };
+  }
   if (!d.deploys) {
     out.push(
       "This repo does not deploy (no deploy script, Dockerfile, fly/vercel/netlify/wrangler config...): no CD template written.",
@@ -177,7 +220,7 @@ export function run(dir, { dryRun = false } = {}) {
   const workflows = join(dir, ".github", "workflows");
   const existing = existsSync(workflows) ? readdirSync(workflows).filter((f) => /\.ya?ml$/.test(f)) : [];
   // A second workflow that deploys would deploy everything twice, so beside one it is a draft GitHub doesn't run.
-  const deploying = existing.filter((f) => f !== "cd.yml" && /\bdeploy/i.test(readFileSync(join(workflows, f), "utf8")));
+  const deploying = existing.filter((f) => f !== "cd.yml" && deploysIn(readFileSync(join(workflows, f), "utf8")));
   const name = deploying.length ? ".github/cd.kit.yml" : ".github/workflows/cd.yml";
   const target = join(dir, name);
   if (existsSync(target)) {
@@ -190,7 +233,8 @@ export function run(dir, { dryRun = false } = {}) {
   }
   out.push(
     `${name} ${dryRun ? "would be written" : "written"} (deploy signals: ${d.signals.join(", ")})${deploying.length ? `, a draft GitHub doesn't run: ${deploying.join(", ")} deploys already, so copy what it lacks, then delete the draft` : ""}`,
-    "Checklist: create the `staging` and `production` environments, add required reviewers to production, put deploy and database secrets on the environments only.",
+    "Checklist: create the `staging` and `production` environments, and put deploy and database secrets on the environments only. Add required reviewers to production where GitHub has them: public repos, and private ones on Enterprise. Without them, pushing a v* tag is the approval.",
+    ...(hasBranch(dir, "staging") ? [] : ["There is no `staging` branch here, so the staging job won't run until there is one."]),
   );
   if (!d.migrations) out.push("No migrations found: the migrate step was left out.");
   return { status: "ok", written: !dryRun, lines: out, deploy: d };

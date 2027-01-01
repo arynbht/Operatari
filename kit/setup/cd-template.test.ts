@@ -62,7 +62,10 @@ describe("renderWorkflow", () => {
     expect(text).toContain("environment: production");
     expect(text).toContain("github.ref == 'refs/heads/staging'");
     expect(text).toContain("startsWith(github.ref, 'refs/tags/v')");
-    expect(text).toContain("git merge-base --is-ancestor");
+    // A fetch of its own fails on a private repo: checkout leaves no password behind.
+    expect(text).toContain("fetch-depth: 0");
+    expect(text).toContain("git merge-base --is-ancestor HEAD origin/main");
+    expect(text).not.toContain("git fetch");
     expect(text).toContain("cancel-in-progress: false");
   });
 
@@ -71,7 +74,21 @@ describe("renderWorkflow", () => {
     expect(text.match(/pnpm run db:migrate/g)).toHaveLength(2);
     const production = text.slice(text.indexOf("deploy-production:"));
     expect(production.indexOf("Migrate production")).toBeLessThan(production.indexOf("Deploy production"));
-    expect(production).toContain("runs only after production approval");
+  });
+
+  it("stops before the database when the deploy isn't filled in, or the database isn't named", () => {
+    const text = renderWorkflow({ ...base, deployScripts: [] });
+    const production = text.slice(text.indexOf("deploy-production:"));
+    expect(production.indexOf("TODO - deploy to production")).toBeLessThan(production.indexOf("- name: Migrate"));
+    expect(renderWorkflow(base).match(/test -n "\$DATABASE_URL" \|\| .*exit 1/g)).toHaveLength(2);
+  });
+
+  it("installs without a lockfile", () => {
+    const npm = { ...base, manager: "npm" };
+    expect(renderWorkflow(npm)).toContain("npm ci");
+    const text = renderWorkflow({ ...npm, unlocked: true });
+    expect(text).toContain("run: npm install\n");
+    expect(text).not.toContain("cache:");
   });
 
   it("leaves the migrate step out when the repo has no migrations", () => {
@@ -104,6 +121,16 @@ describe("run", () => {
     expect(result.written).toBe(false);
     expect(readdirSync(dir)).toEqual(["package.json"]);
     expect(result.lines[0]).toContain("does not deploy");
+  });
+
+  it("says what an app people install needs instead", () => {
+    const result = run(repo({ "package.json": pkg({ test: "x" }), "src-tauri/tauri.conf.json": "{}" }));
+    expect([result.written, result.lines[0]]).toEqual([false, expect.stringContaining("builds its installers")]);
+  });
+
+  it("doesn't take a comment for a workflow that deploys", () => {
+    const dir = repo({ "Dockerfile": "FROM x\n", ".github/workflows/ci.yml": "# We deploy by hand for now\nname: CI\n" });
+    expect(run(dir).lines[0]).toContain("workflows/cd.yml written");
   });
 
   it("writes cd.yml, and only a draft when a workflow deploys already", () => {

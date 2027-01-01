@@ -15,7 +15,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { applyTemplates, defaultTarget, fingerprint, SECTION, sectionIn, shippedBefore, SOURCE } from "./apply-templates.mjs";
-import { detectDeploy } from "./cd-template.mjs";
+import { deploysIn, detectDeploy, unfilledIn } from "./cd-template.mjs";
 import { gaps } from "./check-commands.mjs";
 import { detectStack, isKitDraft, missingSteps, runsOnPrs, runsOnPush } from "./ci-template.mjs";
 import { run as guards } from "./guards.mjs";
@@ -204,14 +204,26 @@ function rules(dir, target, history) {
 /** What is only worth setting up once the project gets there. */
 function deploy(dir, workflows) {
   const stage = /^Stage:\s*([A-Za-z]+)/m.exec(readText(join(dir, "CHECKLIST.md")))?.[1]?.toLowerCase();
-  const { deploys, signals } = detectDeploy(dir);
-  if (!deploys || !["hardening", "live"].includes(stage)) return [];
-  const has = workflows.some((w) => /\bdeploy/i.test(w.text));
+  const { deploys, installed, signals } = detectDeploy(dir);
+  if (!["hardening", "live"].includes(stage)) return [];
+  const line = (id, say) => [{ part: "deploy", ids: [`deploy:${id}`], say }];
+  const at = `The project is at "${stage}"`;
+  if (!deploys)
+    return installed && !workflows.some((w) => /tauri|electron/i.test(w.text))
+      ? line("installers", `${at} and is an app people install (${installed}), and no workflow builds its installers`)
+      : [];
+  const todo = workflows.filter((w) => unfilledIn(w.text)).map((w) => w.file);
+  const tried = readText(join(dir, "stranger.json"));
   return [
-    ...(has ? [] : [{ part: "deploy", ids: ["deploy:workflow"], say: `The project is at "${stage}" and deploys (${some(signals)}), and no workflow does it` }]),
-    ...(existsSync(join(dir, "stranger.json")) ? [] : [{ part: "deploy", ids: ["deploy:stranger"], say: `The project is at "${stage}" and nobody has tried to break in: \`operatari stranger --init\`` }]),
+    ...(workflows.some((w) => deploysIn(w.text)) ? [] : line("workflow", `${at} and deploys (${some(signals)}), and no workflow does it`)),
+    ...(todo.length ? line("todo", `${at}, and ${todo.join(", ")} still has blanks (a TODO, or the database), so a release would stop`) : []),
+    ...(tried ? [] : line("stranger", `${at} and nobody has tried to break in: \`operatari stranger --init\``)),
+    ...(blanksIn(tried) ? line("stranger-blanks", `stranger.json still has ${count(blanksIn(tried), "blank")} to fill in, so most of the break-in test isn't tried`) : []),
   ];
 }
+
+/** The `<...>` left in a stranger.json, outside its notes. */
+const blanksIn = (text) => text.split("\n").filter((l) => !/^\s*"\/\//.test(l) && /"[^"]*<[^<>"]+>[^"]*"/.test(l)).length;
 
 /**
  * `{ status, found }`: `found` is a list of `{ part, ids, say }`, where `part` is the

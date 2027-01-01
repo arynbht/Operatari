@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { applyTemplates, fingerprint, SECTION, shippedBefore, SOURCE } from "./apply-templates.mjs";
+import { run as writeCd } from "./cd-template.mjs";
 import { run as writeCi } from "./ci-template.mjs";
 import { describe as inWords, drift } from "./drift.mjs";
 import { run as writeGuards } from "./guards.mjs";
@@ -218,6 +219,18 @@ describe("what waits for its stage", () => {
     expect(at(dir).found).toEqual([]);
     add(dir, { "CHECKLIST.md": "Stage: Hardening — decided by x\n" });
     expect(ids(dir)).toEqual(["deploy:workflow", "deploy:stranger"]);
+    writeCd(dir);
+    add(dir, { "stranger.json": '{\n  "// records": "Replace every <...>",\n  "records": ["<an address>"]\n}\n' });
+    expect(ids(dir)).toEqual(["deploy:todo", "deploy:stranger-blanks"]);
+    add(dir, { ".github/workflows/cd.yml": "run: fly deploy\n", "stranger.json": '{ "url": "http://localhost:3000" }' });
+    expect(ids(dir)).toEqual([]);
+  });
+
+  it("asks an app people install for a workflow that builds it, not for a server", () => {
+    const dir = project({ "CHECKLIST.md": "Stage: Hardening\n", "electron-builder.yml": "" });
+    expect(ids(dir)).toEqual(["deploy:installers"]);
+    add(dir, { ".github/workflows/release.yml": "run: pnpm exec electron-builder\n" });
+    expect(ids(dir)).toEqual([]);
   });
 });
 

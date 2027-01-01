@@ -42,9 +42,13 @@ secrets, never in `.env`, and never in an agent session. The template contains n
 
 1. Create the `staging` and `production` environments (Settings > Environments).
 2. Add required reviewers to `production`. This is the approval; the workflow cannot
-   create it.
+   create it. GitHub has them for public repos, and for private ones only on Enterprise; on
+   Free a private repo has no environments at all
+   ([GitHub's docs](https://docs.github.com/actions/reference/workflows-and-actions/deployments-and-environments)).
+   Without reviewers nothing waits, and pushing a `v*` tag is the approval.
 3. Put deploy and database secrets on the environments only.
-4. Replace any TODO line. Real deploys are not exercised by the kit.
+4. Replace any TODO line: where it deploys to, and the name of the database's secret. Until
+   then a release stops before it touches the database. Real deploys are not exercised by the kit.
 
 ## Wiring into `/setup`
 

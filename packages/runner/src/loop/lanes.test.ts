@@ -316,7 +316,7 @@ describe("room on the machine", () => {
     expect(sum.state.cards[2]?.recovered).toBeUndefined();
   });
 
-  it("looks again each minute, since a busy CPU may only be a spike", async () => {
+  it("looks again soon, since a busy CPU may only be another card's checks", async () => {
     const w = laneWorld({
       preflight: (i) =>
         i.usage.runningAgents === 1 && w.clock.now() < 90_000
@@ -324,7 +324,37 @@ describe("room on the machine", () => {
           : { ok: true, results: [] },
     });
     await go(w, input([card("a"), card("b")]));
-    expect(w.span("b")?.from).toBe(2 * MIN);
+    expect(w.span("b")?.from).toBe(90_000);
+  });
+
+  it("says once why a card waits, and the report how long a lane stood empty", async () => {
+    const w = laneWorld({
+      preflight: (i) =>
+        i.usage.runningAgents === 1 && w.clock.now() < 3 * MIN
+          ? noSlot
+          : { ok: true, results: [] },
+    });
+    // No room for b in the first 3 minutes. From then on both lanes are full until a ends.
+    const sum = await go(
+      w,
+      input([card("a"), card("b"), card("c", { dependsOn: ["a"] })], {
+        lanes: 2,
+      }),
+    );
+    const notes = w.events.filter((e) => e.type === "note");
+    expect(notes).toEqual([
+      { type: "note", cardId: "b", detail: "waits to start: no RAM" },
+    ]);
+    expect(sum.state.emptyMs).toEqual({ busy: 3 * MIN });
+  });
+
+  it("time a lane is empty because the cards left need the one going is told apart", async () => {
+    const w = laneWorld();
+    const sum = await go(
+      w,
+      input([card("a"), card("b", { dependsOn: ["a"] })]),
+    );
+    expect(sum.state.emptyMs).toEqual({ others: 10 * MIN });
   });
 });
 

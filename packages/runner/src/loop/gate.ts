@@ -28,6 +28,16 @@ function createClearLeftBranch(ctx: RunContext) {
   };
 }
 
+/** Each card says once why it waits, not at every look. */
+function createWaits(note: RunContext["note"]) {
+  const told = new Set<CardState>();
+  return (cs: CardState, why: string): "wait" => {
+    if (!told.has(cs)) note(cs.card.cardId, `waits to start: ${why}`);
+    told.add(cs);
+    return "wait";
+  };
+}
+
 /** Everything between a card's turn and its work: the run's limits, its parents, preflight. */
 export function createGate(ctx: RunContext, { holdWithoutRun }: Finish) {
   const { deps, input, state, base, integration, turns, care } = ctx;
@@ -38,6 +48,7 @@ export function createGate(ctx: RunContext, { holdWithoutRun }: Finish) {
       preflight(preflightInput(input, base, state, cs, going.length)),
     );
 
+  const waits = createWaits(note);
   const preflightCard: CardSteps["gate"] = async (cs, going) => {
     for (let attempt = 0; ; attempt++) {
       const pf = await checkBefore(cs, going);
@@ -45,8 +56,8 @@ export function createGate(ctx: RunContext, { holdWithoutRun }: Finish) {
       const failed = pf.results.filter((r) => r.status === "fail");
       if (failed.some((r) => r.spent)) return "later";
       // The cards going take the slot: when they end there may be one.
-      if (going.length > 0 && failed.some((r) => r.id === "slots"))
-        return "wait";
+      const noSlot = failed.find((r) => r.id === "slots");
+      if (going.length > 0 && noSlot) return waits(cs, noSlot.reason);
       const detail = failed.map((r) => `${r.id}: ${r.reason}`).join("; ");
       const card = failed.find((r) => r.id === "card");
       if (card) {

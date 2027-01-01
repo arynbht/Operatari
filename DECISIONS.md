@@ -507,3 +507,22 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
 - **Not measured:** whether it means fewer fixes later. The third run started without it, so
   the one after it can be compared.
 - **Reverse:** drop `notesFor` from `pipeline/bugs-file.ts`.
+
+## D-36 · owner, 2027-01-01 · A card without room looks again after 10 seconds, and says why
+
+- **Question:** the same one as D-32, asked of two runs on one machine.
+- **Found:** with three lanes, the third run (Trackitari, 20 cards, 60 minutes, nobody stepped
+  in) had three agents at work for only 24 of its minutes, two for 21 and one for 11. In the
+  fourth (Applitari) a lane stood empty for four minutes with cards ready. The runner looks at
+  the CPU for half a second, and when that is busy it waited a whole minute to look again.
+  Another card's checks are enough to make it busy. Nothing in the log said a card was
+  waiting, or why.
+- **Chose:** it looks again after 10 seconds. A card that waits says why, once. The report adds
+  up how long a lane stood empty, apart for "this computer was busy" and "the cards left had
+  to wait for others", because the first is for the runner or the machine to solve and the
+  second for the plan.
+- **Kept:** the CPU and memory limits themselves. A machine that is really full still gets no
+  third card.
+- **Not measured:** how much time it saves on a real run. Part of the four minutes was the
+  owner's other work on the same machine.
+- **Reverse:** put `ROOM_AGAIN_MS` in `loop/run-loop.ts` back to 60 seconds.

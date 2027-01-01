@@ -526,3 +526,19 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
 - **Not measured:** how much time it saves on a real run. Part of the four minutes was the
   owner's other work on the same machine.
 - **Reverse:** put `ROOM_AGAIN_MS` in `loop/run-loop.ts` back to 60 seconds.
+
+## D-37 · owner, 2027-01-01 · The second reviewer and the release command go
+
+- **Question:** which parts of Operatari have never earned their place.
+- **Found:** `operatari review --pr` and `operatari release` were not used on any of the three
+  projects. The runner has its own reviewer and shares no code with the older one.
+  `packages/engine` served only the older one.
+- **Chose:** the owner: "we can kill of the second review system and release command, write
+  that into the plan. Hold off on the stranger test because having a software security
+  testing suite might come in handy", then "I approve and agree with the points you raise in
+  the plan".
+- **Lost:** AI comments on a pull request opened by hand, and the ready-made list of changes
+  from `develop` to `staging`. GitHub writes its own release notes.
+- **Kept:** `createGhPrOpener`, which the runner opens its pull requests with, and the stranger
+  test, as it is.
+- **Reverse:** revert the commit. Nothing else depends on it.

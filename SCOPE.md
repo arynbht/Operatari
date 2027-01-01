@@ -73,7 +73,8 @@ teams or clients.
 | History and metrics     | `cards/done/`, `days/`, `nights/`, `metrics/`            | Finished cards, run reports, one metrics line per card                                                  |
 | Shell                   | the desktop app                                          | Reads all of the above across every registered repo, and the runner's live events                       |
 
-Kept from Rivetari, used as-is: `review --pr` as advice, and each repo's own CI as a gate.
+Kept from Rivetari, used as-is: each repo's own CI as a gate. Its second reviewer
+(`review --pr`) is gone (D-37).
 
 ## Branches and worktrees
 

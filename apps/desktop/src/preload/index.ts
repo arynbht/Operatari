@@ -43,6 +43,8 @@ import {
   ShellStatus,
   RunAnswerRequest,
   RunAnswerResult,
+  SetupRequest,
+  SetupView,
   ShotsRequest,
   ShotsView,
   TaskDetail,
@@ -187,6 +189,17 @@ const api = {
         ChecklistRequest.parse({ repoPath }),
       );
       return ChecklistView.parse(raw);
+    },
+  },
+
+  setup: {
+    /** What in the repo's setup no longer fits its code, compared now. */
+    async get(repoPath: string) {
+      const raw: unknown = await ipcRenderer.invoke(
+        IpcChannel.SetupGet,
+        SetupRequest.parse({ repoPath }),
+      );
+      return SetupView.parse(raw);
     },
   },
 

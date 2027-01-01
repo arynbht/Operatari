@@ -100,6 +100,8 @@ export async function launchApp(
     env: {
       ...process.env,
       OPERATARI_E2E: "1",
+      // No kit unless the test names one, whatever this machine has installed.
+      OPERATARI_KIT_TARGET: join(userDataDir, "no-kit"),
       ...opts.env,
     },
   });

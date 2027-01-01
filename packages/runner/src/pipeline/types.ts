@@ -265,6 +265,8 @@ export interface CardRunInput {
   /** Repo-relative path of the card (CARD.md in the card's worktree). */
   cardPath: string;
   filesInScope: string[];
+  /** The cards it builds on: what their agents noticed goes in its brief. */
+  dependsOn?: string[];
   gate: Gate;
   /** What this card's agents already cost in this run (a build before the judge), for the budget. */
   spentUsd?: number;

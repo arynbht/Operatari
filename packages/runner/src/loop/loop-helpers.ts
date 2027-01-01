@@ -139,6 +139,7 @@ export function cardRunInput(
     cardId: cs.card.cardId,
     cardPath: cs.card.cardPath,
     filesInScope: cs.card.filesInScope,
+    ...(cs.card.dependsOn ? { dependsOn: cs.card.dependsOn } : {}),
     gate: cs.card.gate,
     ...(cs.costUsd ? { spentUsd: cs.costUsd } : {}),
     ...(cs.card.fast ? { fast: { cardText: cs.card.cardText } } : {}),

@@ -494,3 +494,16 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
 - **Not measured:** how much time it saves on a real run. In the test, seven cards of ten
   minutes end after 30 minutes, which is as long as the chain itself.
 - **Reverse:** drop `longestChainFirst` from `loop/dependencies.ts`.
+
+## D-35 · owner, 2026-12-31 · What one card finds reaches the card that needs it
+
+- **Question:** the same one as D-32, asked of the third run.
+- **Found:** the first cards of that run left notes for the next ones, such as how a later
+  card has to handle a meeting that runs past midnight. That card's brief had the note only
+  under "don't park these again", cut at 240 letters, so nothing told it to act on it.
+- **Chose:** a card's brief has the notes of the cards it depends on, and any note that names
+  it, in full and above the rest, with the words that the card has to get them right within
+  its own files. The reviewer reads the same.
+- **Not measured:** whether it means fewer fixes later. The third run started without it, so
+  the one after it can be compared.
+- **Reverse:** drop `notesFor` from `pipeline/bugs-file.ts`.

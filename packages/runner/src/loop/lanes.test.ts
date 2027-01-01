@@ -102,6 +102,38 @@ describe("cards side by side", () => {
     expect(w.span("c")?.from).toBeGreaterThanOrEqual(w.span("b")!.to);
   });
 
+  describe("with a chain of cards at the end of the plan", () => {
+    const plan = [
+      ...["a", "b", "c", "d"].map((i) => card(i)),
+      card("x"),
+      card("y", { dependsOn: ["x"] }),
+      card("z", { dependsOn: ["y"] }),
+    ];
+    const minutes = Object.fromEntries(
+      plan.map(({ cardId }) => [cardId, 10] as const),
+    );
+
+    it("the chain starts first, so the run ends as soon as it can", async () => {
+      const w = laneWorld({ minutes });
+      await go(w, input(plan));
+      expect(w.order()).toEqual(["x", "a", "b", "y", "c", "d", "z"]);
+      expect(w.clock.now()).toBe(30 * MIN);
+    });
+
+    it("a run with a cap keeps the plan's order, because what comes last may not run", async () => {
+      const w = laneWorld({ minutes });
+      await go(w, input(plan, { limits: { maxCards: 4 } }));
+      expect(w.order()).toEqual(["a", "b", "c", "d"]);
+    });
+
+    it("so does one with a card the owner reads, because their reading has a cap", async () => {
+      const w = laneWorld({ minutes });
+      const [first, ...rest] = plan;
+      await go(w, input([{ ...first!, gate: "needs-you" }, ...rest]));
+      expect(w.order().slice(0, 3)).toEqual(["a", "b", "c"]);
+    });
+  });
+
   it("a held card holds only the cards that depend on it", async () => {
     const w = laneWorld({ outcomes: { a: held("stop-and-ask") } });
     const sum = await go(

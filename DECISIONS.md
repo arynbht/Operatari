@@ -479,3 +479,18 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
 - **Left out:** taking a line off the list when a later card fixes it. Nothing records which
   card fixed what.
 - **Reverse:** drop `PROOF` from `pipeline/noticed.ts`.
+
+## D-34 · owner, 2026-12-31 · The longest chain of cards starts first
+
+- **Question:** the same one as D-32: what slows a run down that the runner can change.
+- **Found:** before the third run, a plan of 20 cards for Trackitari. Ready cards started in
+  the order they were listed, so the chain of five cards that decides how long the run takes
+  would have started after eight others. For that run the order was set by hand.
+- **Chose:** the runner starts the card with the most cards still to follow it, one after
+  another. Ties keep the plan's order.
+- **Kept:** the plan's order when the run has a cap on cards or minutes, or holds a card the
+  owner reads, because then not every card may start and the order says which matter most.
+  Cards that share a file still wait for each other.
+- **Not measured:** how much time it saves on a real run. In the test, seven cards of ten
+  minutes end after 30 minutes, which is as long as the chain itself.
+- **Reverse:** drop `longestChainFirst` from `loop/dependencies.ts`.

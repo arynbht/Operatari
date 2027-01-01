@@ -66,8 +66,8 @@ all of it off.
 ## Layout
 
 - The window opens at 1280x800 and goes down to 860x560.
-- A 64px header has the name, the tabs Now, Cards, Health, History and Map, the repo, "All
-  repos" with how many items wait in the others, and the theme.
+- A 64px header has the name, the tabs Now, Cards, Health, History, Map and
+  Disciplines, the repo, "All repos" with how many items wait in the others, and the theme.
 - Every screen opens on a coloured top: its name, one sentence that says its state ("4
   cards need you."), and its one or two buttons. The header shares the colour. Under it a
   sheet in the page's own colour scrolls, and the top stays in sight.

@@ -15,7 +15,7 @@ import {
   type LaunchedApp,
 } from "./helpers";
 
-const TABS = ["Now", "Cards", "Health", "History", "Map"];
+const TABS = ["Now", "Cards", "Health", "History", "Map", "Disciplines"];
 
 let repo: string;
 let launched: LaunchedApp;
@@ -43,7 +43,7 @@ test("the list of repos opens first", async () => {
   await shot("frame-home");
 });
 
-test("a repo opens on Now with the five tabs in order", async () => {
+test("a repo opens on Now with the six tabs in order", async () => {
   const { page } = launched;
   await page.getByRole("button", { name: /^frame-repo/ }).click();
   const tabs = page.getByRole("tab");
@@ -67,11 +67,11 @@ test("the tab bar moves with the arrow keys, Home and End, and wraps", async () 
   await expect(selected).toHaveText("Cards");
   await expect(page.getByRole("heading", { name: "Cards" })).toBeVisible();
   await page.keyboard.press("End");
-  await expect(selected).toHaveText("Map");
+  await expect(selected).toHaveText("Disciplines");
   await page.keyboard.press("ArrowRight");
   await expect(selected).toHaveText("Now");
   await page.keyboard.press("ArrowLeft");
-  await expect(selected).toHaveText("Map");
+  await expect(selected).toHaveText("Disciplines");
   await page.keyboard.press("Home");
   await expect(selected).toHaveText("Now");
 });

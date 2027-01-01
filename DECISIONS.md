@@ -542,3 +542,18 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
 - **Kept:** `createGhPrOpener`, which the runner opens its pull requests with, and the stranger
   test, as it is.
 - **Reverse:** revert the commit. Nothing else depends on it.
+
+## D-38 · owner, 2027-01-01 · The shell lists every discipline of a one-person software company
+
+- **Question:** where the full list of disciplines, with the best skills for each, should live.
+- **Chose:** the owner: "See if we can incorporate the full list into another tab other than
+  health". A sixth tab, Disciplines, after Map.
+- **How:** the list is `skills/disciplines.json`: 56 disciplines in eight stages, each with two
+  to four skills. It is built into the app, so it is the same for every repo. A skill is
+  "yours" only when `skills/` has it, and a test checks that.
+- **Set aside for this:** `SCOPE.md` allows no new shell view beyond Phase 7's, and no shell
+  logic that reads anything but the repo's files. The owner asked for this one.
+- **Not proven:** no one has tried the skills marked "add". They were chosen by reading, often
+  only the first part. Read one in full, and check its licence, before it goes in `skills/`.
+- **Not done:** marking, for each project, which disciplines are covered.
+- **Reverse:** drop the tab from `Header.tsx` and `App.tsx`.

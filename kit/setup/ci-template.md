@@ -8,12 +8,17 @@ by default)", work package 3.4). Run it with
 
 - The stack comes from the repo's manifest: `package.json` (pnpm, yarn or npm, from the
   lockfile), `pyproject.toml` / `requirements.txt`, `go.mod`, `Cargo.toml`. First match
-  wins. No match: nothing is written, exit code 1.
-- The file is `.github/workflows/ci.kit.yml` when the repo already has a workflow, and
-  `.github/workflows/ci.yml` when it has none. It never overwrites either; a kit file that
-  exists is left as it is. Compare with the repo's own workflow and merge by hand.
+  wins for the root. Every other language `stacks.mjs` finds, in the root or in a folder, gets
+  steps of its own after the root's (`ci-parts.mjs`): its tool, its packages, a scan of them
+  where there is one, and the same checks a card gets, run in its folder. On a PR they run
+  only when it changes that folder, or a file two parts are built from (`.sql`, `.proto`,
+  `.graphql`). No match at all: nothing is written, exit code 1.
+- The file is `.github/workflows/ci.yml` when the repo has no workflow. When it has one that
+  already does everything the template does, nothing is written. When it lacks something, the
+  file is `ci.kit.yml`, and the script names what is missing: add that by hand. It never
+  overwrites either; a kit file that exists is left as it is.
 - Node steps are only for the scripts the repo has (`lint`, `typecheck`, `test`, `format`,
-  `boundaries`), then `build` when `package.json` has a build script. A pnpm workspace tests only the packages a PR touches
+  `boundaries`, `deadcode`, `knip`), then `build` when `package.json` has a build script. A pnpm workspace tests only the packages a PR touches
   (`--filter "...[origin/<base>]"`) and everything on a push.
 
 ## What the workflow does
@@ -26,14 +31,14 @@ One Ubuntu job named `ci`, the only required check:
 | Ready PR, or push to one    | Secret scan, code scan, install, package scan, lint, typecheck, tests, build |
 | Docs-only PR                | Secret scan only                                            |
 | Push to develop/staging/main | The same job; docs-only pushes run nothing (`paths-ignore`) |
-| Label `e2e` on a PR         | An `e2e` job, only when `package.json` has `test:e2e`       |
+| Label `e2e` on a PR, or a push to develop or staging | An `e2e` job, only when `package.json` has `test:e2e` or `e2e` |
 
 The workflow's `permissions:` are `contents: read` and `pull-requests: read`. The second
 is for the secret scan: gitleaks-action lists a PR's commits through the API and fails
 with 403 "Resource not accessible by integration" on private repos without it.
 
 Every workflow has a cancel-in-progress concurrency group for PRs, `timeout-minutes` on
-the job (10) and on install (8), and a dependency cache (setup-node, setup-python,
+the job (10, and 15 more for each other part) and on install (8), and a dependency cache (setup-node, setup-python,
 setup-go or `actions/cache` for cargo). A Node repo with no lockfile gets a plain install and no
 cache, which both need one: run `/setup` again after committing a lockfile.
 

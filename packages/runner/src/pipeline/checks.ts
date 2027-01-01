@@ -1,3 +1,5 @@
+import { join } from "node:path";
+
 import { buildAgentEnv } from "../preflight/agent-env.js";
 import {
   detectDiffFindings,
@@ -14,6 +16,7 @@ import type {
   CheckRun,
   ChecksReport,
   DiffFinding,
+  PartCheck,
   PipelineDeps,
 } from "./types.js";
 import type { OperatariJson } from "../preflight/types.js";
@@ -60,6 +63,10 @@ export function describeChecks(
     ...(["lint", "typecheck", "tests"] as const).map((id) =>
       line(id, cmds[id]),
     ),
+    ...partsOf(commands).map(
+      (p) =>
+        `${line(p.name, p.run)}${p.dir === "." ? "" : ` (run it in ${p.dir}, when you changed something there)`}`,
+    ),
     ...(commands?.e2e ? [line("e2e", commands.e2e)] : []),
   ].join("\n");
 }
@@ -69,6 +76,37 @@ const setupSteps = (
   commands: Partial<CheckCommands> | undefined,
 ): readonly string[][] =>
   Array.isArray(commands?.setup) ? commands.setup : [];
+
+/** operatari.json `commands.also`, without the ones turned off. */
+const partsOf = (commands: Partial<CheckCommands> | undefined): PartCheck[] =>
+  (commands?.also ?? []).filter((p) => p.run.length > 0);
+
+/** Files more than one part is built from, whatever folder they are in. */
+const SHARED = /\.(?:sql|proto|graphqls?|gql|fbs|avsc)$/;
+
+/** True when a changed file is in the part's folder or is shared, or the diff can't say. */
+const touches = (
+  files: readonly ChangedFile[] | undefined,
+  { dir }: PartCheck,
+): boolean =>
+  !files ||
+  dir === "." ||
+  files.some((f) =>
+    [f.path, f.oldPath ?? ""].some(
+      (p) => p.startsWith(`${dir}/`) || SHARED.test(p),
+    ),
+  );
+
+/** What vitest says, with exit code 0, when no test imports a changed file. */
+const NO_TESTS = /No (?:affected )?test files found/i;
+const DOC = /\.(?:md|txt)$/i;
+
+/** `argv` without vitest's `--changed [<base>]`: every test. */
+const everyTest = (argv: readonly string[]): string[] => {
+  const at = argv.indexOf("--changed");
+  const value = argv[at + 1]?.startsWith("-") === false ? 1 : 0;
+  return argv.filter((_, i) => i < at || i > at + value);
+};
 
 /** Tail of a check the repo turned off with an empty command list. */
 export const SKIPPED = "skipped (not configured)";
@@ -109,9 +147,39 @@ export interface RunChecksOptions {
   cardPath?: string | undefined;
 }
 
+/** Runs one command in the card's folder, or in a part's. */
+function commandRunner(
+  deps: Pick<PipelineDeps, "proc" | "env">,
+  o: RunChecksOptions,
+) {
+  const env = buildAgentEnv(deps.env, { pass: o.envPass });
+  return async (argv: readonly string[], dir = ".") => {
+    const [bin, ...args] = argv;
+    if (!bin)
+      return { ok: false, noTests: false, tail: "no command configured" };
+    const r = await deps.proc.run({
+      bin,
+      args,
+      cwd: dir === "." ? o.cwd : join(o.cwd, dir),
+      env,
+      timeoutMs: o.timeoutMs,
+    });
+    const ok = r.code === 0 && !r.timedOut;
+    return {
+      ok,
+      noTests: NO_TESTS.test(r.stdout + r.stderr),
+      tail: ok
+        ? ""
+        : r.timedOut
+          ? "timed out"
+          : trimOutput(`${r.stdout}\n${r.stderr}`),
+    };
+  };
+}
+
 /**
- * The runner's own checks: the setup steps, lint, typecheck, affected tests, e2e, and the
- * diff against scope. A failed setup step fails the checks with its tail, and lint,
+ * The runner's own checks: the setup steps, lint, typecheck, affected tests, the checks of
+ * each other part of the repo the card changed, e2e, and the diff against scope. A failed setup step fails the checks with its tail, and lint,
  * typecheck, tests and e2e are not run. e2e runs only when configured and only after the
  * other checks passed. Setup steps run before every pass, so they must be safe to repeat.
  */
@@ -120,26 +188,27 @@ export async function runChecks(
   o: RunChecksOptions,
 ): Promise<ChecksReport> {
   const cmds = { ...defaultCommands(o.platform, o.base), ...o.commands };
-  const env = buildAgentEnv(deps.env, { pass: o.envPass });
-  const exec = async (argv: readonly string[]) => {
-    const [bin, ...args] = argv;
-    if (!bin) return { ok: false, tail: "no command configured" };
-    const r = await deps.proc.run({
-      bin,
-      args,
-      cwd: o.cwd,
-      env,
-      timeoutMs: o.timeoutMs,
-    });
-    const ok = r.code === 0 && !r.timedOut;
-    return {
-      ok,
-      tail: ok
-        ? ""
-        : r.timedOut
-          ? "timed out"
-          : trimOutput(`${r.stdout}\n${r.stderr}`),
-    };
+  const exec = commandRunner(deps, o);
+  const base = await diffBase(deps.git, o.cwd, o.base);
+  const d = await deps.git.run(
+    ["diff", "--name-status", "-M", `${base}...HEAD`],
+    o.cwd,
+  );
+  const files =
+    d.code !== 0 || d.timedOut ? undefined : parseNameStatus(d.stdout);
+  // A test that reads a file instead of importing it is not in the affected ones, so "none"
+  // says nothing about a change to code: then every test runs.
+  const check = async (argv: readonly string[]) => {
+    const { noTests, ...first } = await exec(argv);
+    const isCode = !files || files.some((f) => !DOC.test(f.path));
+    if (!first.ok || !noTests || !isCode || !argv.includes("--changed"))
+      return first;
+    const { ok, tail } = await exec(everyTest(argv));
+    return { ok, tail };
+  };
+  const inPart = async (part: PartCheck) => {
+    const { ok, tail } = await exec(part.run, part.dir);
+    return { id: part.name, ok, tail };
   };
   const runs: CheckRun[] = [];
   const setup = await runSetup(o.commands, exec);
@@ -150,29 +219,25 @@ export async function runChecks(
         runs.push({ id, ok: true, tail: SKIPPED, skipped: true });
         continue;
       }
-      runs.push({ id, ...(await exec(cmds[id])) });
+      runs.push({ id, ...(await check(cmds[id])) });
     }
+    for (const part of partsOf(o.commands))
+      if (touches(files, part)) runs.push(await inPart(part));
     const e2e = o.commands?.e2e;
     if (e2e?.length === 0)
       runs.push({ id: "e2e", ok: true, tail: SKIPPED, skipped: true });
     else if (e2e && runs.every((r) => r.ok))
-      runs.push({ id: "e2e", ...(await exec(e2e)) });
+      runs.push({ id: "e2e", ...(await check(e2e)) });
   }
 
-  const base = await diffBase(deps.git, o.cwd, o.base);
-  const d = await deps.git.run(
-    ["diff", "--name-status", "-M", `${base}...HEAD`],
-    o.cwd,
-  );
   let findings: DiffFinding[] = [];
-  if (d.code !== 0 || d.timedOut) {
+  if (!files) {
     runs.push({
       id: "scope",
       ok: false,
       tail: `git diff failed: ${d.stderr.trim().slice(0, 200)}`,
     });
   } else {
-    const files = parseNameStatus(d.stdout);
     const inDiff = detectDiffFindings(
       files,
       o.riskPaths,

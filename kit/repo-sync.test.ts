@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { COMMANDS } from "./install.mjs";
+import { HISTORY, SOURCE, fingerprint, templatesOf } from "./setup/apply-templates.mjs";
 
 // This repo runs its own kit. Its commands and the "How work is done here" section of
 // CLAUDE.md are byte-for-byte copies of the kit's templates, so the repo can't drift
@@ -26,6 +27,18 @@ describe("the repo runs the kit's own copies", () => {
 
   it.each(["builder", "reviewer"])("the runner's %s role file matches kit/setup/templates/agents", (role) => {
     expect(read(root, ".claude", "agents", `operatari-${role}.md`)).toBe(read(templates, "agents", `${role}.md`));
+  });
+
+  it("every template is in template-history.json, so a later kit can replace it", () => {
+    const history = JSON.parse(readFileSync(HISTORY, "utf8")) as Record<string, string[]>;
+    const missing = templatesOf(SOURCE)
+      .filter(([name, rel]) => !history[name]?.includes(fingerprint(rel, read(templates, name))))
+      .map(([name]) => name);
+    expect(missing, "run: node kit/template-history.mjs").toEqual([]);
+  });
+
+  it("the guard hook matches kit/setup/templates/hooks", () => {
+    expect(read(root, ".claude", "hooks", "guard-commands.mjs")).toBe(read(templates, "hooks", "guard-commands.mjs"));
   });
 
   it("CLAUDE.md starts with the kit's CLAUDE section, then only this repo's own sections", () => {

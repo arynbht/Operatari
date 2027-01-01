@@ -1,3 +1,4 @@
+export { withSharedBuilds } from "./preflight/shared-builds.js";
 export {
   AGENT_ENV_ALLOWLIST,
   AGENT_ENV_FIXED,

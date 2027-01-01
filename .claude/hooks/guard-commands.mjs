@@ -247,11 +247,11 @@ export function ruleVerdict(line, probe = vitestRunning) {
     if (!head) continue;
     const name = program(head);
     if (recursiveGrep(name, args)) {
-      return "a recursive grep (.claude/rules/search.md): search with the Grep tool or rg, scoped to a folder, and never over node_modules, worktrees or session transcripts";
+      return "a recursive grep: search with the Grep tool or rg, scoped to a folder, and never over node_modules, worktrees or session transcripts";
     }
     // simpleCommands splits on braces, so the pattern is checked on the whole line.
     if (SEARCHERS.has(name) && HUGE_REPEAT.test(line)) {
-      return "a regex with a repeat count of 100 or more (.claude/rules/search.md): keep {m,n} to two digits, or search for a plain substring";
+      return "a regex with a repeat count of 100 or more: keep {m,n} to two digits, or search for a plain substring";
     }
   }
   const testRun = simpleCommands(withoutText(line)).some((words) => {
@@ -259,7 +259,7 @@ export function ruleVerdict(line, probe = vitestRunning) {
     return head !== undefined && startsVitest(program(head), args);
   });
   return testRun && probe()
-    ? "a second test run while vitest is already running (.claude/rules/test-runs.md): finish other work first, then run tests once the other run ends; never kill another session's run"
+    ? "a second test run while vitest is already running: finish other work first, then run tests once the other run ends; never kill another session's run"
     : "";
 }
 

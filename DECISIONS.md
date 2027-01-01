@@ -557,3 +557,36 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
   only the first part. Read one in full, and check its licence, before it goes in `skills/`.
 - **Not done:** marking, for each project, which disciplines are covered.
 - **Reverse:** drop the tab from `Header.tsx` and `App.tsx`.
+
+## D-39 · `/setup` works in any language, and was proven on copies before this was written
+
+- **Question:** setup never worked on either app. What was wrong, and how far should the fix go?
+- **Chose:** the owner: "This system is supposed to be compatible with any framework or repo
+  its used in". So a warning that a language has no checks is not enough.
+- **How:**
+  - `kit/setup/stacks.mjs` knows Node, Deno, Python, Go, Rust, Ruby, PHP, Java or Kotlin, .NET,
+    Elixir, Dart and Swift, at the root and up to three folders deep, and a Makefile, justfile or
+    Taskfile where there is none of them. Each part gets its checks in `operatari.json` and its
+    steps in the CI workflow. For any other language, setup looks for the command, then asks.
+  - `commands.also` in `operatari.json` is new: `{ name, dir, run }` for each check of a part. The
+    runner runs one when the card changed a file in its folder. Older files work unchanged.
+  - Rust cards share one build folder, `.operatari/cargo-target`, so each doesn't build it all again.
+  - Claude may now start `/setup` once the owner agrees. It installs the guard rules, stops on a
+    copy with 50 or more unsaved files, and ends with what passed, failed and was skipped. With
+    nobody to answer, it takes the opt-ins that only add files, and leaves the ones that cost
+    money or block a push.
+  - `operatari run` on a project with no `operatari.json` says to type `/setup`.
+  - Setup replaces an older kit file and never one the owner edited: the kit keeps a hash of
+    every version it shipped (`template-history.json`; a test says when to add one).
+  - When vitest finds no test for a change to code, the card runs every test. On a copy of
+    Applitari a change to the extension broke a test that reads files from disk, and the card
+    passed. Now it fails.
+  - `builderHard` also builds a card that names a file in the owner's own risk paths.
+- **Proof:** seven setups by fresh agents, on an empty project, on two copies of Applitari
+  (without Operatari, and as it is) and on a small one in Python, Go and C++. The last four
+  used the new setup: each finished, and a second run of the scripts changed nothing. What
+  they found was fixed after, and checked by tests and by hand, not by an eighth setup.
+- **Limits:** the code scan's rules cover JavaScript, TypeScript and Python only. The checks
+  for Ruby, PHP and Java were run on small projects, good and broken; those for .NET, Elixir,
+  Dart, Swift and Deno are each tool's standard ones and have not been run.
+- **Reverse:** delete `commands.also` from a repo's `operatari.json`, or set a check's `run` to `[]`.

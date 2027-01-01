@@ -19,7 +19,7 @@ import {
   KIT_VERSION,
   currentDefaults,
 } from "./operatari-defaults.mjs";
-import { checkConfig, mergeConfig, run } from "./operatari-json.mjs";
+import { checkConfig, mergeConfig, run, parseOptions } from "./operatari-json.mjs";
 
 const script = fileURLToPath(new URL("./operatari-json.mjs", import.meta.url));
 const read = (path: string): string =>
@@ -373,6 +373,16 @@ describe("integration, agentEnv, commands.setup and commands.e2e (evaluation cha
     expect(keys({ integration: 3 })).toEqual(["integration"]);
   });
 
+  it("leaves a file alone when only its formatting differs", () => {
+    const dir = repo();
+    run(dir);
+    const file = join(dir, "operatari.json");
+    const mine = JSON.stringify(JSON.parse(readFileSync(file, "utf8")), null, 1);
+    writeFileSync(file, mine);
+    expect(run(dir).lines[0]).toContain("unchanged");
+    expect(readFileSync(file, "utf8")).toBe(mine);
+  });
+
   it("keeps an owner's integration branch on a re-run", () => {
     const mine = mergeConfig(undefined).config;
     mine.integration = "main";
@@ -400,5 +410,21 @@ describe("integration, agentEnv, commands.setup and commands.e2e (evaluation cha
     expect(keys({ commands: { setup: ["docker", "compose", "up"] } })).toEqual(["commands.setup"]);
     expect(keys({ commands: { setup: [[]] } })).toEqual(["commands.setup"]);
     expect(keys({ commands: { e2e: "pnpm test:e2e" } })).toEqual(["commands.e2e"]);
+  });
+});
+
+describe("a command given as text", () => {
+  const also = (text: string) => parseOptions({ also: [text] });
+
+  it("keeps what is in quotes as one word", () => {
+    expect(also(`C++ tests in engine=sh -c "g++ *.cpp && ./a.out"`).also).toEqual([
+      { name: "C++ tests", dir: "engine", run: ["sh", "-c", "g++ *.cpp && ./a.out"] },
+    ]);
+    expect(also("go tests in w=go test ./...").also[0]?.run).toEqual(["go", "test", "./..."]);
+  });
+
+  it("refuses one that needs a shell, which checks don't have", () => {
+    expect(also("x in engine=g++ *.cpp").problems[0]).toContain('"*" needs a shell');
+    expect(parseOptions({ commands: ["tests=a && b"] }).problems[0]).toContain('"&&" needs a shell');
   });
 });

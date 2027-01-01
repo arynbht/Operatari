@@ -22,10 +22,10 @@ vitest.
 
 - `.prettierignore` (when the repo uses prettier) and a legacy `.eslintignore` (when one
   exists): the line `.claude/worktrees/` is appended if missing. Nothing else changes.
-- `eslint.config.*` and `vitest.config.*` are code, so the script never edits them. If one
+- `eslint.config.*` and `vitest.config.*` (or the `test` part of `vite.config.*`) are code, so the script never edits them. If one
   doesn't mention `.claude/worktrees`, the script prints a failing `hygiene` checklist
   line naming it, and exits 1. The owner adds the entry (eslint: `ignores`; vitest:
-  `test.exclude`).
+  `test.exclude`). A vitest `include` that only names folders is enough.
 - `.gitignore`: the line `.operatari/` is appended if missing (or the file is created). It
   holds the runner's state (`run.json`, reports, questions) and is never committed (trial
   F7).

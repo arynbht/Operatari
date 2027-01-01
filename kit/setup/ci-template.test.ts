@@ -222,3 +222,79 @@ describe("renderWorkflow permissions and build (3.12)", () => {
     expect(detectStack(dir)).toMatchObject({ build: true, scripts: ["test"] });
   });
 });
+
+describe("a repo with more than one language", () => {
+  const steps = (files: Record<string, string>) => {
+    const text = renderWorkflow(detectStack(repo(files)));
+    return text.split(/\n {6}- /).slice(1);
+  };
+  const app = { "package.json": pkg({ test: "x", e2e: "y" }), "pnpm-lock.yaml": "", "src-tauri/Cargo.toml": 'tauri = "2"' };
+
+  it("checks every part, in its own folder, only when a PR changes it", () => {
+    const rust = steps(app).filter((s) => s.includes("(Rust, src-tauri)"));
+    expect(rust.map((s) => /"(.*) \(Rust/.exec(s)?.[1])).toEqual(["Linux libraries", "package scan", "lint", "tests"]);
+    expect(rust[3]).toContain("working-directory: src-tauri\n");
+    expect(rust[3]).toContain("cargo test");
+    for (const s of rust) expect(s).toContain("contains(steps.scope.outputs.parts, '(src-tauri)')");
+    expect(steps(app).join("\n")).toContain("for part in src-tauri; do");
+    expect(steps(app).join("\n")).toContain("\\.(sql|proto");
+  });
+
+  it("leaves a repo with one language as it was", () => {
+    const text = steps({ "package.json": pkg({ test: "x" }) }).join("\n");
+    expect(text).not.toContain("outputs.parts");
+    expect(text).not.toContain("parts=");
+  });
+
+  it("checks a root in a language the template has no steps of its own for", () => {
+    const text = steps({ "composer.json": "{}", artisan: "" }).join("\n");
+    expect(text).toContain("composer install");
+    expect(text).toContain("php artisan test");
+    expect(text).not.toContain("working-directory");
+  });
+
+  it("runs a check the owner set, and leaves out one that is off", () => {
+    const also = [
+      { name: "C++ tests", dir: "engine", run: ["sh", "-c", "make check && ./check"] },
+      { name: "lint (Rust, src-tauri)", dir: "src-tauri", run: [] },
+      { name: "tests (Rust, src-tauri)", dir: "src-tauri", run: ["cargo", "nextest", "run"] },
+    ];
+    const dir = repo({ ...app, "operatari.json": JSON.stringify({ commands: { also } }) });
+    const text = renderWorkflow(detectStack(dir));
+    expect(text).toContain("for part in src-tauri engine; do");
+    expect(text).toContain(`name: "C++ tests (engine)"`);
+    expect(text).toContain("sh -c 'make check && ./check'");
+    expect(text).toContain("cargo nextest run");
+    expect(text).not.toContain("cargo clippy");
+    expect(run(repo({ "operatari.json": JSON.stringify({ commands: { also } }), ".github/workflows/own.yml": "x" })).lines[0]).toContain("C++ tests");
+  });
+
+  it("scans a Python part's packages, and installs only the tools it uses", () => {
+    const text = renderWorkflow(detectStack(repo({ ...app, "api/pyproject.toml": "[tool.pytest]" })));
+    expect(text).toContain("pip-audit");
+    expect(text).toContain("python -m pip install pytest -e .");
+  });
+
+  it("runs the repo's own end-to-end script, whatever it is called, with the browser it needs", () => {
+    const withBrowser = JSON.stringify({ scripts: { e2e: "playwright test" }, devDependencies: { "@playwright/test": "1" } });
+    expect(renderWorkflow(detectStack(repo({ "package.json": withBrowser })))).toContain("playwright install --with-deps chromium");
+    expect(renderWorkflow(detectStack(repo(app)))).toContain("run: pnpm run e2e");
+  });
+
+  it("writes nothing when the repo's own CI does it all, and names what it lacks when not", () => {
+    const own = "on: pull_request\ngitleaks semgrep\n run: pnpm audit\n run: pnpm run test\n";
+    const at = (extra: string) => repo({ ...app, ".github/workflows/own.yml": own + extra });
+    const full = at("run: cargo audit\n run: cargo clippy\n run: cargo test");
+    expect(run(full).lines[0]).toContain("already has every step");
+    expect(readdirSync(join(full, ".github", "workflows"))).toEqual(["own.yml"]);
+    expect(run(at("")).lines[0]).toContain(
+      "has no lint (Rust, src-tauri), tests (Rust, src-tauri), package scan (Rust, src-tauri): add those",
+    );
+    // A folder's name is not a check of it, and what runs after the merge stops nothing.
+    writeFileSync(join(full, ".github", "workflows", "own.yml"), own + "paths: src-tauri");
+    writeFileSync(join(full, ".github", "workflows", "release.yml"), "on:\n  push:\n    branches: [main]\n run: cargo test");
+    const said = run(full).lines;
+    expect(said[0]).toContain("tests (Rust, src-tauri)");
+    expect(said.join("\n")).not.toContain("minutes a month");
+  });
+});

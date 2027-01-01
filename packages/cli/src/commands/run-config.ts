@@ -79,6 +79,19 @@ function oneOf<K extends string, V extends string>(
   return { [key]: v } as Partial<Record<K, V>>;
 }
 
+/** An entry of `commands.also`; its folder can't lead out of the repo. */
+function isPartCheck(v: unknown): boolean {
+  const p = v as { name?: unknown; dir?: unknown; run?: unknown } | null;
+  return (
+    typeof p?.name === "string" &&
+    typeof p.dir === "string" &&
+    !/^([/\\]|[A-Za-z]:)/.test(p.dir) &&
+    !p.dir.split(/[/\\]/).includes("..") &&
+    Array.isArray(p.run) &&
+    p.run.every((a) => typeof a === "string")
+  );
+}
+
 /** operatari.json `commands`, refused when an optional one isn't a list of strings. */
 function checkOptional(path: string, commands: object): object {
   for (const name of ["screenshots", "full"] as const) {
@@ -87,6 +100,11 @@ function checkOptional(path: string, commands: object): object {
     if (v !== undefined && !isArgv)
       throw new Error(`${path}: commands.${name} must be a list of strings`);
   }
+  const also = (commands as { also?: unknown }).also;
+  if (also !== undefined && !(Array.isArray(also) && also.every(isPartCheck)))
+    throw new Error(
+      `${path}: commands.also must be a list of { "name", "dir", "run" }, "dir" a folder in the repo and "run" a list of strings`,
+    );
   return commands;
 }
 
@@ -96,8 +114,18 @@ export async function loadConfig(
   path: string,
 ): Promise<CardRunInput["config"]> {
   let raw: unknown;
+  let text: string;
   try {
-    raw = JSON.parse(await fs.readText(path));
+    text = await fs.readText(path);
+  } catch (e) {
+    if ((e as { code?: unknown }).code !== "ENOENT")
+      throw new Error(`cannot read ${path}: ${(e as Error).message}`);
+    throw new Error(
+      "this project isn't set up yet (it has no operatari.json). Type /setup in Claude Code in this folder first",
+    );
+  }
+  try {
+    raw = JSON.parse(text);
   } catch (e) {
     throw new Error(`cannot read ${path}: ${(e as Error).message}`);
   }

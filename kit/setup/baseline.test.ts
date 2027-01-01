@@ -137,6 +137,12 @@ describe("run", () => {
     expect(readMachine()).toEqual(written);
   });
 
+  it("--if-missing keeps no figures from a busy machine", async () => {
+    const r = await run({ ifMissing: true, idleMs: 50, busyAbove: -1 });
+    expect(r.lines[0]).toContain("this machine is busy");
+    expect(readMachine()).toBeUndefined();
+  });
+
   it("--dry-run writes nothing", async () => {
     const result = await run({ idleMs: 50, dryRun: true });
     expect(result.lines[0]).toContain("would be written");

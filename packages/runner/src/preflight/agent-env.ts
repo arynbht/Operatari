@@ -41,6 +41,7 @@ export const AGENT_ENV_ALLOWLIST: readonly string[] = [
   "LC_ALL",
   "TZ",
   "NODE_OPTIONS",
+  "CARGO_TARGET_DIR",
   "FORCE_COLOR",
   "NO_COLOR",
 ];

@@ -1,7 +1,6 @@
 ---
 name: setup
-description: Install the direction kit into this repo. By default a minimal kit (the CLAUDE.md section, the card template, the commands, the runner's role files, operatari.json, the ignore lines) and the safety floor (the checklist and the CI scans); branches, CD and the rest are opt-ins offered in one question. Use when the user types /setup, in a new or existing repo. Safe to re-run.
-disable-model-invocation: true
+description: Set a repo up for Operatari, in any language. Writes the CLAUDE.md section, the card template, the commands, the runner's role files, the guard rules, operatari.json with the checks for every language found, and the safety floor (the checklist and the CI scans); branches, CD and the rest are opt-ins offered in one question. Use when the user types /setup or asks to set a repo up for Operatari, or agrees to it after you offered because a repo has no operatari.json. Never start it unasked. Safe to re-run.
 ---
 
 Set this repo up, or refresh it. You never edit product code in this step. Steps 1 to 5
@@ -12,54 +11,80 @@ Notes from me: $ARGUMENTS
 
 ## 1. Look before writing
 
-- Find the stack from manifests and lockfiles, and the test, lint, typecheck and build
-  commands from the repo's own scripts and CI. Run each and record the result; a missing
-  one is recorded as missing, not guessed.
+- Run `node ${CLAUDE_SKILL_DIR}/look.mjs` from the repo root. Exit 1 is a `STOP` line, such
+  as a copy full of unsaved files: show me its lines, change nothing, and stop. Exit 2: say
+  why, and stop.
+  Keep its lines; the steps below use them.
+- Find the test, lint, typecheck, format and build commands from the repo's own scripts
+  and CI. Run each and record the result; a missing one is recorded as missing, not guessed.
+  Install nothing: when the packages aren't there, say so and run none of them.
 - Note what exists: `CLAUDE.md`, `AGENTS.md`, `BACKLOG.md`, `CARD.md`, `CHECKLIST.md`,
   `DESIGN.md`, `CONSTRAINTS.md`, `operatari.json`, `.claude/`, CI workflows, a spec or
-  roadmap. When my notes say `--update`, do "Re-runs and `--update`" first.
+  roadmap.
 
 ## 2. Write the kit, overwriting nothing
 
-- Work on the current branch, unless it's the default branch: then create
-  `chore/kit-setup` from it. Step 5 commits everything there.
+- Work on the current branch, unless it's `develop` or the default branch `look.mjs` named:
+  then create `chore/kit-setup`, from `develop` when the repo has one. Step 5 commits everything there.
 - Every file, opt-ins included: missing is written, identical is left, different is kept
-  with the kit's version beside it as `<name>.kit.<ext>` (`comment-report.kit.mjs`). For
-  `CLAUDE.md`, propose the section as a diff and wait for my yes.
-- Copy from `${CLAUDE_SKILL_DIR}/templates/` (the `templates/...` paths below), never from
-  memory, in the repo's line endings as `${CLAUDE_SKILL_DIR}/eol.mjs` finds them.
+  with the kit's version beside it as `<name>.kit.<ext>` (`comment-report.kit.mjs`). Two
+  kinds get no copy: what I fill in (`BACKLOG.md`, `CHECKLIST.md`), and
+  `.github/semgrep.yml`.
+- Run `node ${CLAUDE_SKILL_DIR}/apply-templates.mjs` from the repo root. It writes
+  `BACKLOG.md`, `cards/TEMPLATE.md`, the commands (`card`, `park`, `done`, `handoff`,
+  `pickup`, `no-comments`, `plan`), the runner's role files and the guard hook. It leaves the
+  commands out when this machine's own copies are current or the repo ignores
+  `.claude/skills/`. It replaces an older kit file, and puts a copy beside one I edited.
+  Report its lines.
+- Run `node ${CLAUDE_SKILL_DIR}/guards.mjs`: it turns the guard rules on in
+  `.claude/settings.json` (no merging, no marking a pull request ready, no push to `main` or
+  `staging`).
+- Anything else from the kit is copied from `${CLAUDE_SKILL_DIR}/templates/` (the
+  `templates/...` paths below), never from memory, in the repo's line endings as
+  `${CLAUDE_SKILL_DIR}/eol.mjs` finds them (`detectEol(dir)`, a function to import).
 - The "How work is done here" section of `CLAUDE.md`, from `templates/CLAUDE-section.md`
-  exactly. If `CLAUDE.md` has a "start every task with /rachetari" line, tell me.
-- `cards/TEMPLATE.md` (from `templates/CARD.md`), `cards/done/`, `BACKLOG.md`, and
-  `BACKLOG.md merge=union` in `.gitattributes`, so the lines the merger appends from each
-  card's "Parked" merge without conflict. No example lines in either file.
-- The commands `card`, `park`, `done`, `handoff`, `pickup`, `no-comments` and `plan`, each
-  folder whole from `templates/skills/<name>/` to `.claude/skills/<name>/`. Skip one when
-  `~/.claude/skills/<name>/` is current (`node <kit>/install.mjs --check`) or `.gitignore`
-  ignores `.claude/skills/` (or `.claude/`); in the second case with no current user-level
-  copy, tell me to run `pnpm kit:install`.
-- `.editorconfig`, only when the repo has none. Describe the format the files already
+  exactly. With no `CLAUDE.md`, write it. In one that exists, propose the section as a diff
+  and wait for my yes; with nobody to answer, write `CLAUDE.kit.md` beside it and put that
+  at the top of the report. If `CLAUDE.md` has a "start every task with /rachetari" line,
+  tell me.
+- `cards/done/.gitkeep`, and `BACKLOG.md merge=union` in `.gitattributes`, so the lines the
+  merger appends from each card's "Parked" merge without conflict.
+- `.editorconfig`, only when the repo has source files and no `.editorconfig`. Describe the format the files already
   have, from the formatter's config (such as `.prettierrc`) or else the source files:
   indent style and size, final newline, trailing whitespace, and the line endings
   `eol.mjs` finds. Leave out any setting the files disagree on, and reformat nothing.
-- The runner's role files, `templates/agents/<role>.md` to
-  `.claude/agents/operatari-<role>.md`, for `builder` and `reviewer`.
 - From the repo root run `node ${CLAUDE_SKILL_DIR}/operatari-json.mjs`. Don't edit
   `operatari.json` yourself but for the branch flow below; its options are in
   `${CLAUDE_SKILL_DIR}/operatari-json.md`. Exit 1 lists problems; 2 wrote nothing: say why.
-  Its `check` lines are what the runner will run on every card. Where one differs from what
-  you ran in step 1, or nothing was found (another stack), run it again with
-  `--command lint="<command>"`, `typecheck=` or `tests=`; `off` for a check the repo
-  doesn't have. The run stops every card that fails them, so they must pass now: list any
-  that doesn't at the top of your report.
-- Branch flow: ask me "develop flow" (cards integrate into `develop`, then `staging` and
-  `main`) or "trunk" (cards integrate into `main`, each as a PR I merge: the runner never
-  merges into `main` itself). Skip the question when `operatari.json`
-  has `integration`; with nobody to answer, take the develop flow.
-  - Trunk: add `"integration": "main"` to `operatari.json` and set `branches.staging` to
-    `false` (re-runs keep both). Create no `develop` or `staging`.
-  - Develop flow: leave `integration` out (the runner defaults to `develop`). When
-    `develop` is missing, mark the branches opt-in as needed in step 3.
+- **The checks.** Its `check` lines are what the runner will run on every card, for every
+  language in the repo: the root's three, then one for each other part, run in that part's
+  folder when a card changes it. Run each one now. A card that fails one is stopped, so:
+  - One that works differently here (another tool, another folder): set it with
+    `--command tests="<command>"` for the root, or `--also "<its name>=<command>"` for a part.
+    Checks run without a shell: one that needs `&&` or `*` goes in a script of the repo's.
+    A faster form of what you ran in step 1, such as only the changed tests, is right as it is.
+  - One that fails: leave it on, and list it at the top of the report with its first error.
+  - One this machine can't run, because the tool isn't here: say so, leave it on.
+  - A check the repo doesn't have yet: leave it. A later run of this finds it. Use `off` only
+    when I say I don't want that check: it stays off for good.
+  - A `NO TESTS` or `NO CHECKS` line is code nothing checks. Look for how the repo builds and
+    tests it (its README, its CI, a script) and set it with `--also`. When you can't find it,
+    ask me; with nobody to answer, put it at the top of the report and in "Next up".
+- **Risk paths.** `operatari.json` has general patterns for sign-in, personal data and
+  migrations. Find where this repo really keeps them, and add each folder or file the
+  patterns miss with `--add-risk-path <glob>`.
+- **Branch flow.** When `look.mjs` said it isn't chosen yet, ask me "develop flow" (cards
+  integrate into `develop`, then `staging` and `main`) or "trunk" (cards integrate into
+  `main`, each as a PR I merge: the runner never merges into `main` itself). With nobody to
+  answer, take the develop flow.
+  - Trunk: set `"integration": "main"` and `branches.staging` to `false` in `operatari.json`
+    (re-runs keep both). Create no `develop` or `staging`.
+  - Nobody there to answer: run `node ${CLAUDE_SKILL_DIR}/operatari-json.mjs --note "branch
+    flow not asked yet"`, so the next `/setup` asks. Once I have answered, take that note out.
+  - Develop flow: the script already wrote `"integration": "develop"`. When neither origin
+    nor this copy has a `develop` branch, say in the report that runs can't start until it
+    exists, and give me the branches command from "Branches and rulesets". When there is
+    one, say that the setup has to be merged into it before a run sees it.
 - Run `node ${CLAUDE_SKILL_DIR}/worktrees.mjs --dry-run`, then without `--dry-run`: it adds
   `.operatari/` to `.gitignore` and `.claude/worktrees/` to `.prettierignore`
   (`${CLAUDE_SKILL_DIR}/worktrees.md`). Keep its `checklist (hygiene):` line; 2: say why.
@@ -67,7 +92,10 @@ Notes from me: $ARGUMENTS
 ## 3. Offer the opt-ins
 
 Ask me once, listing each with what it writes; I pick any, all or none. With nobody to
-answer, pick none. On a re-run, refresh the ones whose files are there without asking.
+answer, pick the ones that only add files and cost nothing later: the fit files, the
+machine baseline, the floorplan map when its plugin is here, and the skills library with
+`quality/deslop` alone. Leave the others, and list each in the report with what it would
+add. On a re-run, refresh the ones whose files are there without asking.
 
 Branches and rulesets (develop flow) · CD template · Machine baseline · Fit files (`DESIGN.md`, `CONSTRAINTS.md`) · Floorplan map · Skills
 library (with `quality/deslop`, which `/done --sweep` runs) · Day and night folders ·
@@ -87,20 +115,30 @@ engines find them?" Say what it found. Skip it when `CHECKLIST.md` already has a
 
 ## 4. Seed the backlog
 
-Add the unbuilt items of a spec or roadmap you found, and the failing `CHECKLIST.md` lines
-if there is one, to "Next up" in `BACKLOG.md`, in the order you'd do them, one line each.
-Do not draft cards.
+Add to "Next up" in `BACKLOG.md`, in the order you'd do them, one line each: the unbuilt
+items of a spec or roadmap you found, then at most ten failing `CHECKLIST.md` lines tagged
+`foundation`. Leave out what is already there, in the same words or others. The rest stay in `CHECKLIST.md`, and the line after them says so.
+In a repo with no code yet, the first line is "build the first working piece in a session,
+not a run (nothing checks it yet), then run `/setup` again", because the checks, the CI and the lines about screens, data and sign-in
+all come from the code. Do not draft cards.
 
 ## 5. Commit, report and stop
 
-Commit everything as one commit, `chore(kit): set up the direction kit`. Never push.
+Before the commit, run the repo's formatter on the files you wrote or changed, and no
+others, then every check that passed in step 1 again. One that fails now is setup's own
+fault: fix it, or take out what broke it.
 
-Tell me: the branch and commit; the stack and commands found; files written and files
-placed beside existing ones; commands skipped and why; repo role files that differ from
-the kit's (`operatari run` reads those); what each script printed; whether
+Commit the files you wrote or changed, each by name, as one commit, `chore(kit): set up the
+direction kit`. Never `git add -A`: the unsaved files `look.mjs` counted are mine. Never
+push.
+
+Start the report with three short lists: **passed**, **failed** and **skipped** (with why),
+for every check and every step. Then tell me: the branch and commit; each language found and
+the commands that check it; files written and files placed beside existing ones; repo role
+files that differ from the kit's (`operatari run` reads those); whether
 `operatari check-card`, which `/plan` runs, is on the path; the branch flow; the opt-ins
-picked and not picked; the first three items in "Next up". Then stop. I decide what
-becomes a card.
+picked and not picked; the first three items in "Next up". Then stop. I decide what becomes
+a card.
 
 ## The safety floor
 
@@ -116,14 +154,17 @@ a fake payment, the site by keyboard only. Nothing in its report may say "broke 
 ### CI template
 
 Run `node ${CLAUDE_SKILL_DIR}/ci-template.mjs --dry-run` from the repo root, then without
-`--dry-run`. It writes `.github/workflows/ci.yml`, or `ci.kit.yml` beside a workflow that
-exists, and never over one (`${CLAUDE_SKILL_DIR}/ci-template.md`). With it
-comes `.github/semgrep.yml`, the code scan's rules. Report the expected monthly minutes it
-prints. Exit code 1 means no known stack, so no template: say so. When
-it wrote `ci.kit.yml`, add this line under `cicd`:
-``- [ ] merge ci.kit.yml into the repo's own CI, so one `ci` job is the required check (cicd) · check: .github/workflows has no ci.kit.yml``.
+`--dry-run`. It writes `.github/workflows/ci.yml` with steps for every language in the repo, or
+`ci.kit.yml` beside a workflow that lacks some of them, and never over one
+(`${CLAUDE_SKILL_DIR}/ci-template.md`). With it comes `.github/semgrep.yml`, the code scan's
+rules, which cover JavaScript, TypeScript and Python: say so when the repo has another
+language. Report the expected monthly minutes it prints. Exit code 1 means no known stack,
+so no template: say so. When it wrote `ci.kit.yml`, add this line under `cicd`, with the
+missing steps it named:
+``- [ ] add <the missing steps> from ci.kit.yml to the repo's own CI (cicd) · stage: foundation · check: .github/workflows has no ci.kit.yml``.
 
-Then run the package scan's command from the workflow once, here. If it finds holes, list
+Then run the package scan's command from the workflow once, here, when its tool is installed;
+otherwise say that the first PR runs it. If it finds holes, list
 them at the top of your report and add each as a line to "Next up": the first PR will fail
 on them. Change no package yourself.
 
@@ -133,7 +174,9 @@ Run this one last: it reads the lines the other scripts printed.
 
 The checklist is `CHECKLIST.md`, one line per thing that must stay true, in fifteen
 sections that are always there. If it's missing, write it from `templates/CHECKLIST.md`,
-which also shows the line format. Then fill it:
+which also shows the line format. In a repo with no code yet, write only the starter lines
+below, and give each section without one `- n/a: no code yet`: the next `/setup` fills them.
+Otherwise fill it:
 
 - **Lines.** Read `templates/sections.md`. From each section, keep the controls that
   apply to this repo's stack and type, judged from their titles and what step 1 found: a
@@ -152,8 +195,12 @@ which also shows the line format. Then fill it:
     `dev.typecheck.strict` line, so keep that one and don't write a second.
   - a dead-code check runs (quality): for JS and TS, knip is in a `package.json` script
     and in CI, and you run it.
-  - `/done` runs the comment report (quality): `.claude/skills/done/SKILL.md` calls
-    `comment-report.mjs`, and the script is beside it.
+  - `/done` runs the comment report (quality): `done/SKILL.md` calls `comment-report.mjs`,
+    and the script is beside it, in the repo's `.claude/skills/` or else in
+    `~/.claude/skills/`.
+
+  A starter line and a catalog line that say the same thing (tests, lint, typecheck, the
+  lockfile) are one line: the catalog's, with its id, tagged `foundation`.
 - **Script lines.** Add the worktrees script's `checklist (hygiene):` line from step 2
   under `hygiene` as it printed it. Under `hygiene`, the `repo.branch-protection` line is
   the branches script's `checklist (hygiene):` line, as it printed it, in place of the
@@ -169,17 +216,21 @@ which also shows the line format. Then fill it:
 - **Stages.** Tag each catalog line `· stage:` from the phase-to-stage table at the top of
   `sections.md`, and each starter line `foundation`. The tag is mine to change after that.
 - **Checks.** Every line names its check after `· check:`. The rule, with no middle:
-  - **Checked by a command:** the check is a command you can run now, and what it
-    verifies is wired into CI or the repo's own scripts. Run it and mark the line pass
-    `[x]` or fail `[ ]`.
-  - **Unchecked:** no command can decide it (most `manual` and `reviewed` controls). Mark it
-    `[ ] unchecked:` with what a person should look at as its check. Never mark it passed.
+  - **Checked by a command:** the check is a command you can run now. Run it and mark the
+    line pass `[x]` or fail `[ ]`. That a file is there, such as a LICENSE, is such a
+    command; a tool passes only when CI or the repo's own scripts run it.
+  - **Unchecked:** no command can decide it (most `manual` and `reviewed` controls, and the
+    attack lines whose check is "person" or "floor"), or it can't run on this machine. Mark it
+    `[ ] unchecked:` with what a person should look at, or what it needs to run, as its
+    check. Never mark it passed.
   - **A tool that exists but is not wired into CI is a fail, not a pass and not
     unchecked.** Example: knip is installed and passes when you run it, but no CI step or
     script runs it: the line is `[ ]` (fail), and its text says "not run in CI".
 - **n/a.** A section where nothing applies keeps its heading and gets one `- n/a:` line
-  saying why.
+  saying why. Take that line out when the section gets its first real one.
 - **Re-runs.** Keep my lines and my edits, stage tags included, and only update results.
+  When a line of mine without an id says what a catalog line says, put that id at the front
+  of mine instead of adding a second.
   Add new lines at the bottom of their section, marked `new`. Never add a catalog id
   that's already in the file, on any line, `n/a` ones included.
 - **An old checklist.** If `BACKLOG.md` still has a "Repo checklist" section, move its
@@ -204,8 +255,8 @@ count of passing, failing and unchecked lines.
 
 Develop flow only. Run `node ${CLAUDE_SKILL_DIR}/branches.mjs --dry-run` from the repo root
 and show me what it would create on origin and GitHub. Run it without `--dry-run` only on
-my yes. In a non-interactive run (nobody to answer, such as `claude -p`) it stays a dry
-run: keep the dry run's output, say that nothing was created, and tell me to apply it with
+my yes. With nobody to answer, do the dry run although this opt-in isn't picked: say that
+nothing was created, and tell me to apply it with
 `node ${CLAUDE_SKILL_DIR}/branches.mjs` from the repo root. It creates missing `develop`
 and `staging` branches and applies the rulesets where GitHub enforces them, and never
 changes one that's there (`${CLAUDE_SKILL_DIR}/branches.md`). The `PR and green ci`
@@ -264,6 +315,8 @@ layout and naming patterns) and `CONSTRAINTS.md` (dependencies policy, error han
 test style, what must not change). Mark each one you write `Status: draft, written by
 /setup` at the top.
 
+In a repo with no code, skip both files and say so.
+
 Write `DESIGN.md` only when the repo has UI. Without UI, skip it: don't write a
 placeholder or a "no UI" version, and say in your report that you skipped it and why.
 
@@ -311,14 +364,13 @@ day doc `/plan` reads) and `nights/` (with a `.gitkeep`), where run reports go.
 
 ## Re-runs and `--update`
 
-When my notes say `--update`, first run `node <kit>/install.mjs --apply .` from the repo
-root, where `<kit>` is the kit folder this skill came from (`pnpm kit:install` refreshes
-this machine's copy, and `node <kit>/install.mjs --check` says whether it is stale). It
-re-applies only the whole-file templates: `BACKLOG.md`, `cards/TEMPLATE.md`, the `plan`
-command's files and the role files always, and the opt-in templates `CHECKLIST.md` and
-`days/DAY.md` only where the repo already has them. Missing is written, identical is left,
-different gets a `<name>.kit.<ext>` copy beside it. It skips the `.claude/skills/plan/`
-files when the repo gitignores `.claude/skills/` or the user-level `plan` is current, and
-prints what it skipped: say so in the report. For each `.kit` copy it prints, when the
-checklist is there, add under `hygiene`: `- [ ] merge <name>.kit.<ext> into <name>.<ext>
-(hygiene) · check: no *.kit.* file is left outside .git`. Then carry on with the steps.
+A re-run is the same steps: each script leaves what is current and prints what it changed, so
+a second run with nothing new changes nothing. `--update` means the same. This machine's copy
+of the kit is refreshed with `node install.mjs --update` in the Operatari folder; I run that.
+
+For each `.kit` copy `apply-templates.mjs` prints, when the checklist is there, add under
+`hygiene`: ``- [ ] merge <name>.kit.<ext> into <name>.<ext> (hygiene) · stage: building ·
+check: no `*.kit.*` file is left outside .git``.
+
+Lines marked `new` in this run don't count for the `Stage:` line: new questions are not work
+that got worse. Say in the report what the stage is with them.

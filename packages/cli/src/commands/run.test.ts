@@ -55,7 +55,9 @@ function setup(
       readText: (p) => {
         const t = files.get(norm(p));
         return t === undefined
-          ? Promise.reject(new Error("ENOENT"))
+          ? Promise.reject(
+              Object.assign(new Error("ENOENT"), { code: "ENOENT" }),
+            )
           : Promise.resolve(t);
       },
       listDir: (p) =>
@@ -246,7 +248,8 @@ describe("operatari run, dry run", () => {
     const t = setup();
     t.files.delete("/r/app/operatari.json");
     expect(await t.run()).toBe(1);
-    expect(text(t.err)).toContain("cannot read");
+    expect(text(t.err)).toContain("isn't set up yet");
+    expect(text(t.err)).toContain("Type /setup");
   });
   it("shows what checks every card, and refuses checks that can't work here", async () => {
     const shown = setup();

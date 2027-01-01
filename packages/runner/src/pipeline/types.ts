@@ -115,7 +115,8 @@ export interface DiffFinding {
 }
 
 export interface CheckRun {
-  id: "setup" | "lint" | "typecheck" | "tests" | "e2e" | "scope" | "redesign";
+  /** setup, lint, typecheck, tests, e2e, scope, redesign, or a `commands.also` name. */
+  id: string;
   ok: boolean;
   /** Failures plus the tail only. */
   tail: string;
@@ -136,11 +137,23 @@ export interface ChecksReport {
   outOfScope: DiffFinding[];
 }
 
+/** A check of one part of the repo, such as the Rust half of a desktop app. */
+export interface PartCheck {
+  /** As it is reported: `tests (Rust, src-tauri)`. */
+  name: string;
+  /** The part's folder, repo-relative; the command runs in it. `.` is the whole repo. */
+  dir: string;
+  /** `[]`: turned off. */
+  run: string[];
+}
+
 /** Check commands as argv; each may be overridden from operatari.json. */
 export interface CheckCommands {
   lint: string[];
   typecheck: string[];
   tests: string[];
+  /** Run after tests, each when the card changed a file in its folder. */
+  also?: PartCheck[];
   /** Run in order in the card worktree before lint (compose up, migrate the test database). */
   setup?: string[][];
   /** One end-to-end command, run after tests. Absent: not run. */

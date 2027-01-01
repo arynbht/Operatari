@@ -12,6 +12,8 @@ import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { detectEol, withEol } from "./eol.mjs";
+import { missingIn, partSteps, withOwnChecks } from "./ci-parts.mjs";
+import { findStacks } from "./stacks.mjs";
 
 // Same pins as this repo's own ci.yml.
 const CHECKOUT = "actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0";
@@ -46,8 +48,27 @@ const readJson = (file) => {
   }
 };
 
-/** The stack of a repo, from its manifest files. First match wins. */
+/** The kind of the stack in the repo's root, and every other part as `parts`. */
 export function detectStack(dir) {
+  const root = detectRoot(dir);
+  const stacks = findStacks(dir);
+  // The template has steps of its own for these four; any other stack is checked as a part.
+  const own = { node: "Node", python: "Python", go: "Go", rust: "Rust" }[root.kind];
+  const found = stacks.filter((s) => s.path !== "" || s.stack !== own).map((s) => withFiles(dir, s));
+  const also = readJson(join(dir, "operatari.json"))?.commands?.also;
+  const parts = withOwnChecks(found, Array.isArray(also) ? also : []);
+  return root.kind === "unknown" && parts.length ? { kind: "parts", parts } : { ...root, parts };
+}
+
+const withFiles = (dir, part) => ({
+  ...part,
+  files: readdirSync(join(dir, part.path)),
+  scripts: part.stack === "Node" ? Object.keys(readJson(join(dir, part.path, "package.json"))?.scripts ?? {}) : [],
+  manifestText: readFileSync(join(dir, part.manifest), "utf8"),
+});
+
+/** The root's stack, from its manifest files. First match wins. */
+function detectRoot(dir) {
   const has = (f) => existsSync(join(dir, f));
   if (has("package.json")) {
     const scripts = (readJson(join(dir, "package.json")) ?? {}).scripts ?? {};
@@ -60,10 +81,11 @@ export function detectStack(dir) {
       // `npm ci` and setup-node's cache both fail without a lockfile.
       unlocked: !["pnpm-lock.yaml", "yarn.lock", "package-lock.json", "npm-shrinkwrap.json"].some(has),
       // Only scripts the repo has: never invent one.
-      scripts: ["lint", "typecheck", "test", "format", "boundaries"].filter((s) => s in scripts),
+      scripts: ["lint", "typecheck", "test", "format", "boundaries", "deadcode", "knip"].filter((s) => s in scripts),
       // The build command runs after the checks; it is not in `scripts` so that list stays the checks.
       build: "build" in scripts,
-      e2e: "test:e2e" in scripts,
+      e2e: ["test:e2e", "e2e"].find((s) => s in scripts),
+      playwright: /"(?:@playwright\/test|playwright)":/.test(readFileSync(join(dir, "package.json"), "utf8")),
       nvmrc: has(".nvmrc"),
       yarnClassic: manager === "yarn" && !/^yarn@([2-9]|\d\d)/.test(readJson(join(dir, "package.json"))?.packageManager ?? ""),
     };
@@ -164,14 +186,31 @@ const indent = (n, text) =>
     .join("\n");
 
 /** One list item: "- " then the text, a gate line after the name line when gated. */
-const item = (n, { text, gated }) => {
+const item = (n, { text, gated, part }) => {
   const [first, ...rest] = text.split("\n");
-  return indent(n, [`- ${first}`, ...(gated ? [`  ${GATE}`] : []), ...rest].join("\n"));
+  const gate = part ? `${GATE} && contains(steps.scope.outputs.parts, '(${part})')` : GATE;
+  return indent(n, [`- ${first}`, ...(gated ? [`  ${gate}`] : []), ...rest].join("\n"));
 };
+
+/** The lines that say which parts a PR changes, so the others cost nothing; a push checks all. */
+function scopeOf(parts) {
+  const folders = [...new Set(parts.map((p) => p.path).filter(Boolean))];
+  if (folders.length === 0) return "";
+  return `
+    parts=
+    for part in ${folders.join(" ")}; do
+      if [ "$GITHUB_EVENT_NAME" != pull_request ] || echo "$other" | grep -Eq "^$part/|\\.(sql|proto|graphqls?|gql|fbs|avsc)$"; then parts="$parts($part)"; fi
+    done
+    echo "parts=$parts" | tee -a "$GITHUB_OUTPUT"`;
+}
+
+const labelOf = ({ kind, manager, parts = [] }) =>
+  [...(kind === "parts" ? [] : [kind, manager]), ...parts.map((p) => (p.path ? `${p.stack} in ${p.path}` : p.stack))].filter(Boolean).join(", ");
 
 /** The workflow text for a detected stack. */
 export function renderWorkflow(stack) {
-  const { setup, audit, checks } = stackSteps(stack);
+  const { setup, audit, checks } = stack.kind === "parts" ? { setup: [], checks: [] } : stackSteps(stack);
+  const parts = stack.parts ?? [];
   const steps = [
     step(`name: Checkout\n  uses: ${CHECKOUT}\n  with:\n    fetch-depth: 0\n    persist-credentials: false`, false),
     step(
@@ -180,13 +219,15 @@ export function renderWorkflow(stack) {
     ),
     // Docs-only PRs stop after the secret scan, as the plan's table says.
     step(
-      `name: Scope\n  id: scope\n  run: |\n    docs=false\n    if [ "$GITHUB_EVENT_NAME" = pull_request ]; then\n      other=$(git diff --name-only "origin/$GITHUB_BASE_REF...HEAD" | grep -Ev '^(docs/|\\.changeset/)|\\.md$' || true)\n      [ -z "$other" ] && docs=true\n    fi\n    echo "docs=$docs" | tee -a "$GITHUB_OUTPUT"`,
+      `name: Scope\n  id: scope\n  run: |\n    docs=false\n    if [ "$GITHUB_EVENT_NAME" = pull_request ]; then\n      other=$(git diff --name-only "origin/$GITHUB_BASE_REF...HEAD" | grep -Ev '^(docs/|\\.changeset/)|\\.md$' || true)\n      [ -z "$other" ] && docs=true\n    fi\n    echo "docs=$docs" | tee -a "$GITHUB_OUTPUT"${scopeOf(parts)}`,
       false,
     ),
     step(`name: Code scan\n  run: pipx run semgrep==${SEMGREP} scan --error --metrics=off --config ${RULES}`),
     ...setup,
-    step(`name: Package scan\n  run: |\n    ${audit}`),
+    ...(audit ? [step(`name: Package scan\n  run: |\n    ${audit}`)] : []),
     ...checks,
+    // After the root's build: a desktop app's other half may need what it made.
+    ...partSteps(parts, { root: stack.kind, cache: CACHE }),
   ];
   const e2e =
     stack.kind === "node" && stack.e2e
@@ -203,14 +244,14 @@ export function renderWorkflow(stack) {
 ${[
   step(`name: Checkout\n  uses: ${CHECKOUT}\n  with:\n    persist-credentials: false`, false),
   ...stackSteps(stack).setup.map((s) => ({ ...s, gated: false })),
-  step(`name: e2e\n  run: ${stack.manager === "npm" ? "npm run" : `${stack.manager} run`} test:e2e`, false),
+  ...(stack.playwright ? [step("name: Browser\n  run: npx playwright install --with-deps chromium", false)] : []),
+  step(`name: e2e\n  run: ${stack.manager === "npm" ? "npm run" : `${stack.manager} run`} ${stack.e2e === true ? "test:e2e" : stack.e2e}`, false),
 ]
   .map((s) => item(6, s))
   .join("\n")}
 `
       : "";
-  const label = `${stack.kind}${stack.manager ? `, ${stack.manager}` : ""}`;
-  return `# Cheap by default (kit template: ${label}). \`ci\` is the only required check.
+  return `# Cheap by default (kit template: ${labelOf(stack)}). \`ci\` is the only required check.
 #
 # - A push to a draft PR runs nothing.
 # - A ready PR runs one Ubuntu job: secret scan, code scan and package scan, then lint, typecheck, tests
@@ -249,7 +290,7 @@ jobs:
     # converted_to_draft only cancels the run in progress.
     if: github.event_name != 'pull_request' || (github.event.pull_request.draft == false && github.event.action != 'converted_to_draft')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: ${10 + 15 * parts.length}
     steps:
 ${steps.map((s) => item(6, s)).join("\n")}
 ${e2e}`;
@@ -284,6 +325,18 @@ function writeRules(dir, dryRun) {
   return `${RULES} ${dryRun ? "would be written" : "written"} (the code scan's rules)`;
 }
 
+/** A workflow a pull request starts: what runs only after a merge stops nothing. */
+const runsOnPrs = (text) => /\bpull_request\b|^on:[ \t]*(?:push|\[[^\]]*\bpush\b)/m.test(text);
+
+/** The template's checks that none of the workflows a PR starts run. A script counts when its name or its command is there. */
+function missingSteps(stack, text) {
+  const scans = { gitleaks: /gitleaks/, semgrep: /semgrep/, "package scan": /\baudit\b|osv-scanner|govulncheck|dependency-review/ };
+  const own = Object.entries(scans).filter(([, re]) => !re.test(text)).map(([name]) => name);
+  const scripts = [...(stack.scripts ?? []), ...(stack.build ? ["build"] : [])];
+  const parts = (stack.parts ?? []).flatMap((p) => missingIn(p, text));
+  return [...own, ...parts, ...scripts.filter((s) => !new RegExp(`\\b(?:npm|pnpm|yarn|bun)\\b[^\\n]*\\b${s}\\b`).test(text))];
+}
+
 export function run(dir, { dryRun = false, minutesPerRun, prsPerDay } = {}) {
   const stack = detectStack(dir);
   const out = [];
@@ -291,28 +344,34 @@ export function run(dir, { dryRun = false, minutesPerRun, prsPerDay } = {}) {
   const existing = existsSync(workflows) ? readdirSync(workflows).filter((f) => /\.ya?ml$/.test(f)) : [];
   const name = existing.length ? "ci.kit.yml" : "ci.yml";
   const target = join(workflows, name);
+  const lacks = existing.length ? missingSteps(stack, existing.map((f) => readFileSync(join(workflows, f), "utf8")).filter(runsOnPrs).join("\n")) : [];
   if (stack.kind === "unknown") {
-    out.push("No known stack (package.json, pyproject.toml, go.mod, Cargo.toml): no CI template written.");
+    out.push("No known stack yet: no CI template written. Run /setup again once the repo has code.");
   } else if (existing.includes(name)) {
     out.push(`.github/workflows/${name} already exists, left as it is.`);
+  } else if (existing.length && lacks.length === 0) {
+    out.push(`The repo's own CI (${existing.join(", ")}) already has every step of the template: nothing written.`);
   } else {
     if (!dryRun) {
       mkdirSync(dirname(target), { recursive: true });
       writeFileSync(target, withEol(renderWorkflow(stack), detectEol(dir)));
     }
-    const label = `${stack.kind}${stack.manager ? `, ${stack.manager}` : ""}`;
+    const label = labelOf(stack);
     out.push(
-      `.github/workflows/${name} ${dryRun ? "would be written" : "written"} (${label})${existing.length ? `; beside ${existing.join(", ")}, not over it: compare, then merge by hand` : ""}`,
+      `.github/workflows/${name} ${dryRun ? "would be written" : "written"} (${label})${existing.length ? `; beside ${existing.join(", ")}, not over it. The repo's own CI has no ${lacks.join(", ")}: add those, then delete the .kit file` : ""}`,
     );
   }
-  if (stack.kind !== "unknown") out.push(writeRules(dir, dryRun));
-  const e = estimateMinutes({ minutesPerRun, prsPerDay });
+  if (stack.kind === "unknown") return { status: "problems", lines: out, stack };
+  out.push(writeRules(dir, dryRun));
+  // These are the template's minutes: they say nothing about a workflow the repo already had.
+  if (existing.length) return { status: "ok", lines: out, stack };
+  const perRun = minutesPerRun ?? DEFAULT_MINUTES_PER_RUN * (stack.parts.length + (stack.kind === "parts" ? 0 : 1));
+  const e = estimateMinutes({ minutesPerRun: perRun, prsPerDay });
   out.push(
-    `Expected Actions use at ${prsPerDay ?? DEFAULT_PRS_PER_DAY} PRs a day: about ${e.minutes} Linux minutes a month (${e.runsPerPr} runs a PR at ${minutesPerRun ?? DEFAULT_MINUTES_PER_RUN} billed minutes each), $${e.dollars.toFixed(2)}.`,
+    `Expected Actions use at ${prsPerDay ?? DEFAULT_PRS_PER_DAY} PRs a day: about ${e.minutes} Linux minutes a month${stack.parts.length ? ", if every PR changes every part" : ""} (${e.runsPerPr} runs a PR at ${perRun} billed minutes each), $${e.dollars.toFixed(2)}.`,
     `Allowance on a Free plan: $${ALLOWANCE_USD} a month, about ${e.allowanceMinutes} Linux minutes; that is ${e.percent.toFixed(0)}% of it (target: 60% or less). Public repos and self-hosted runners are free.`,
-    "Measure the real figure with: node scripts/ci-minutes.mjs <owner/repo>",
   );
-  return { status: stack.kind === "unknown" ? "problems" : "ok", lines: out, stack };
+  return { status: "ok", lines: out, stack };
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;

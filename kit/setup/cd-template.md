@@ -48,6 +48,4 @@ secrets, never in `.env`, and never in an agent session. The template contains n
 
 ## Wiring into `/setup`
 
-`SKILL.md` does not call this yet (3.2, 3.3 and 3.8 are editing it). The wiring is one
-step: run the command above, show its output and add "CD template written (or: repo does
-not deploy)" plus the checklist above to the setup checklist.
+It is the "CD template" opt-in of `SKILL.md`.

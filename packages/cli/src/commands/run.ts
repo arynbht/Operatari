@@ -26,6 +26,7 @@ import {
   type RunSummary,
   type StateStore,
   configPath,
+  withSharedBuilds,
 } from "@arynbht/operatari-runner";
 import { repoDir } from "../repo-dir.js";
 import { type Notifier, unreachableLine } from "./notify.js";
@@ -428,7 +429,7 @@ async function execute(
       fs: env.fs,
       now: env.now,
       prs: env.prs,
-      env: env.env,
+      env: withSharedBuilds(env.env, loop.input),
     },
     preflight: loop.preflightDeps,
     store: env.store,

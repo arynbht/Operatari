@@ -15,10 +15,11 @@ by default)", work package 3.4). Run it with
   `.graphql`). No match at all: nothing is written, exit code 1.
 - The file is `.github/workflows/ci.yml` when the repo has no workflow. When it has one that
   already does everything the template does, nothing is written. When it lacks something, the
-  file is `ci.kit.yml`, and the script names what is missing: add that by hand. It never
-  overwrites either; a kit file that exists is left as it is.
+  file is `.github/ci.kit.yml`, a draft outside `workflows` so that GitHub doesn't run it, and
+  the script names what is missing: copy those steps over and delete it. It never overwrites
+  either. Package scripts a workflow runs count as what they do, and comments don't count.
 - Node steps are only for the scripts the repo has (`lint`, `typecheck`, `test`, `format`,
-  `boundaries`, `deadcode`, `knip`), then `build` when `package.json` has a build script. A pnpm workspace tests only the packages a PR touches
+  `boundaries`, `deadcode`, `knip`; not a `format` that rewrites files), then `build` when `package.json` has a build script. A pnpm workspace tests only the packages a PR touches
   (`--filter "...[origin/<base>]"`) and everything on a push.
 
 ## What the workflow does

@@ -140,9 +140,9 @@ export const templatesOf = (source) => [
  * replaced, and one the owner edited gets a `.kit` copy beside it, but for the ones the owner fills in (listed in `yours`). A command is skipped (listed in
  * `skipped`) when the repo gitignores `.claude/skills/`, or when the repo lacks it and the
  * user-level copy in `target` is current. An opt-in template whose marker the repo lacks is
- * left out (listed in `notOptedIn`).
+ * left out (listed in `notOptedIn`). `dryRun` writes nothing and says what would happen.
  */
-export function applyTemplates({ repo, source = SOURCE, target = defaultTarget() }) {
+export function applyTemplates({ repo, source = SOURCE, target = defaultTarget(), dryRun = false }) {
   const out = { written: [], refreshed: [], same: [], kit: [], yours: [], skipped: [], notOptedIn: [] };
   const root = resolve(repo);
   const userLevel = new Map(checkCommands({ target, source }).map((c) => [c.name, c.state]));
@@ -159,26 +159,30 @@ export function applyTemplates({ repo, source = SOURCE, target = defaultTarget()
     if (!existsSync(from)) continue;
     if (marker && !existsSync(join(root, marker))) out.notOptedIn.push(rel);
     else if (isSkipped(rel)) out.skipped.push(rel);
-    else applyOne({ rel, to: join(root, rel), want: withEol(readFileSync(from, "utf8"), eol), older: history[name] ?? [], out });
+    else applyOne({ rel, to: join(root, rel), want: withEol(readFileSync(from, "utf8"), eol), older: history[name] ?? [], out, write: dryRun ? () => {} : writeTo });
   }
   return out;
 }
 
-function applyOne({ rel, to, want, older, out }) {
+function writeTo(to, text) {
+  mkdirSync(dirname(to), { recursive: true });
+  writeFileSync(to, Buffer.from(text));
+}
+
+function applyOne({ rel, to, want, older, out, write }) {
   const mine = existsSync(to) && fingerprint(rel, readFileSync(to, "utf8"));
   if (!mine) {
-    mkdirSync(dirname(to), { recursive: true });
-    writeFileSync(to, Buffer.from(want));
+    write(to, want);
     out.written.push(rel);
   } else if (mine === fingerprint(rel, want)) {
     out.same.push(rel);
   } else if (OWNERS.has(rel)) {
     out.yours.push(rel);
   } else if (older.includes(mine)) {
-    writeFileSync(to, Buffer.from(want));
+    write(to, want);
     out.refreshed.push(rel);
   } else {
-    writeFileSync(join(dirname(to), basename(kitName(rel))), Buffer.from(want));
+    write(join(dirname(to), basename(kitName(rel))), want);
     out.kit.push(kitName(rel));
   }
 }

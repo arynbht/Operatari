@@ -11,6 +11,7 @@
 //   --command tests="npm test"   (repeatable) sets a check command; "off" skips the check
 //   --also "zig tests in engine=zig build test"   (repeatable) a check for one part of the
 //                            repo, run in that folder when a card changes it; "off" skips it
+//   --leave <id>             (repeatable) something drift.mjs finds that stays as it is
 // Usage: node operatari-json.mjs [<repo dir>] [--dry-run] [options above]
 // Exit: 0 written or unchanged; 1 written, with problems to fix by hand;
 //       2 nothing written (unreadable file, or a newer format than this kit).
@@ -125,8 +126,8 @@ function shellProblem(option, text) {
  * "lines=400,cards=3,minutes=45"; `screenshots` and `full` are a command or "off"; the rest are lists,
  * `commands` of `<check>=<command>`.
  */
-export function parseOptions({ riskPaths = [], budget, notes = [], screenshots, full, commands = [], also = [] } = {}) {
-  const edits = { riskPaths, notes, budget: {}, commands: {}, also: [], problems: [] };
+export function parseOptions({ riskPaths = [], budget, notes = [], screenshots, full, commands = [], also = [], leave = [] } = {}) {
+  const edits = { riskPaths, notes, leave, budget: {}, commands: {}, also: [], problems: [] };
   parseAlso(edits, also);
   for (const part of commands) {
     const [, name, text] = /^(\w+)=(.*)$/.exec(part.trim()) ?? [];
@@ -142,8 +143,12 @@ export function parseOptions({ riskPaths = [], budget, notes = [], screenshots, 
       edits.problems.push(`--budget ${part}: use lines=, cards= or minutes= with a whole number above 0`);
     else edits.budget[key] = Number(raw);
   }
-  for (const g of riskPaths) if (!g.trim()) edits.problems.push("--add-risk-path: an empty glob");
-  for (const n of notes) if (!n.trim()) edits.problems.push("--note: empty text");
+  for (const [texts, problem] of [
+    [riskPaths, "--add-risk-path: an empty glob"],
+    [leave, "--leave: an empty id"],
+    [notes, "--note: empty text"],
+  ])
+    for (const t of texts) if (!t.trim()) edits.problems.push(problem);
   optionalCommands(edits, { screenshots, full });
   return edits;
 }
@@ -197,6 +202,10 @@ export function applyEdits(config, edits) {
   if (edits.notes.length) {
     config.notes = addAll(Array.isArray(config.notes) ? config.notes : [], edits.notes);
     set.push("notes");
+  }
+  if (edits.leave.length) {
+    if (!isObject(config.setup)) config.setup = {};
+    config.setup.leave = addAll(Array.isArray(config.setup.leave) ? config.setup.leave : [], edits.leave);
   }
   if (edits.also.length) {
     if (!isObject(config.commands)) config.commands = {};
@@ -323,6 +332,8 @@ export function checkConfig(config) {
       );
   checkChoices(config, want);
   checkFullStack(config, want);
+  const leave = get(config, "setup.leave");
+  want(leave === undefined || isArgv(leave), "setup.leave", "a list of ids");
   want(typeof get(config, "ci.policy") === "string", "ci.policy", "a policy name");
   want(typeof get(config, "branches.staging") === "boolean", "branches.staging", "true or false");
   return problems;
@@ -389,6 +400,40 @@ function readExisting(file) {
   return { before, existing };
 }
 
+const hasObject = (v) => (Array.isArray(v) ? v.some(hasObject) : isObject(v));
+const inline = (v) => (Array.isArray(v) ? `[${v.map(inline).join(", ")}]` : JSON.stringify(v));
+
+/** The repo's own line width, from where prettier's settings usually are. */
+function lineWidth(dir) {
+  for (const [name, pick] of [[".prettierrc", (c) => c], [".prettierrc.json", (c) => c], ["package.json", (c) => c.prettier]])
+    try {
+      const width = pick(JSON.parse(readFileSync(join(dir, name), "utf8")))?.printWidth;
+      if (width > 0) return width;
+    } catch {
+      // Not there, or not JSON: the next place.
+    }
+  return 80;
+}
+
+/** JSON with a list of plain values on one line when it fits, as prettier has it: a repo's format check reads this file. */
+function pretty(value, width, depth = 0, before = 0) {
+  const pad = "  ".repeat(depth);
+  // Several lists in a list go on a line each, as do lists with an object in them.
+  const several = Array.isArray(value) && value.length > 1 && value.every((v) => Array.isArray(v) && v.length > 1);
+  if (Array.isArray(value) && value.length && !several && !hasObject(value)) {
+    const line = inline(value);
+    // One more for the comma after it.
+    if (before + line.length < width) return line;
+  }
+  if (value === null || typeof value !== "object" || Object.keys(value).length === 0) return JSON.stringify(value);
+  const [open, close] = Array.isArray(value) ? "[]" : "{}";
+  const rows = Object.entries(value).map(([key, v]) => {
+    const name = Array.isArray(value) ? "" : `${JSON.stringify(key)}: `;
+    return `${pad}  ${name}${pretty(v, width, depth + 1, pad.length + 2 + name.length)}`;
+  });
+  return `${open}\n${rows.join(",\n")}\n${pad}${close}`;
+}
+
 /** Reads, merges and (unless dryRun) writes `<dir>/operatari.json`. */
 export function run(dir, { dryRun = false, options } = {}) {
   const edits = parseOptions(options);
@@ -399,10 +444,13 @@ export function run(dir, { dryRun = false, options } = {}) {
   const file = join(dir, FILE);
 
   const { config, report } = mergeConfig(withEdits(existing, edits));
+  const names = () => [config.commands?.also].flat().flatMap((a) => (a?.name ? [`check ${a.name}`] : []));
+  const had = new Set(names());
   const checks = fillCommands(dir, config);
+  const gained = names().filter((n) => !had.has(n));
   // A file the repo keeps with CRLF stays CRLF; a new one follows the repo's convention.
   const eol = before === undefined ? detectEol(dir) : before.includes("\r\n") ? "crlf" : "lf";
-  const text = withEol(`${JSON.stringify(config, null, 2)}\n`, eol);
+  const text = withEol(`${pretty(config, lineWidth(dir))}\n`, eol);
   // The same settings in the repo's own formatting are left alone: rewriting them fails its format check.
   const state = before === undefined ? "written" : isDeepStrictEqual(config, existing) ? "unchanged" : "updated";
   if (!dryRun && state !== "unchanged") writeFileSync(file, text);
@@ -411,7 +459,7 @@ export function run(dir, { dryRun = false, options } = {}) {
   const lines = [
     ...(renamed ? [renamed] : []),
     `${FILE} ${dryRun && state !== "unchanged" ? `would be ${state}` : state} (format ${FORMAT_VERSION}, kit ${KIT_VERSION})`,
-    ...(before === undefined ? [] : list("added", report.added)),
+    ...(before === undefined ? [] : list("added", [...report.added, ...gained])),
     ...list("replaced kit defaults", report.updated),
     ...list("kept yours", report.kept),
     ...checks,
@@ -438,6 +486,7 @@ if (isMain) {
         "full-check": { type: "string" },
         command: { type: "string", multiple: true },
         also: { type: "string", multiple: true },
+        leave: { type: "string", multiple: true },
       },
     });
   } catch (error) {
@@ -447,7 +496,7 @@ if (isMain) {
   const { values, positionals } = parsed;
   const result = run(resolve(positionals[0] ?? "."), {
     dryRun: values["dry-run"],
-    options: { riskPaths: values["add-risk-path"], budget: values.budget, notes: values.note, screenshots: values.screenshots, full: values["full-check"], commands: values.command, also: values.also },
+    options: { riskPaths: values["add-risk-path"], budget: values.budget, notes: values.note, screenshots: values.screenshots, full: values["full-check"], commands: values.command, also: values.also, leave: values.leave },
   });
   for (const line of result.lines) console.log(line);
   process.exitCode = { ok: 0, problems: 1, error: 2 }[result.status];

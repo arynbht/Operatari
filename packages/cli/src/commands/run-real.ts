@@ -26,6 +26,7 @@ import {
 } from "@arynbht/operatari-runner";
 
 import type { RunEnv } from "./run.js";
+import { readSetupGaps } from "./setup-drift.js";
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -90,6 +91,7 @@ export function createRealRunEnv(): RunEnv {
     proc,
     prs: createGhPrOpener(proc, process.env),
     readChecks: createGhChecks(proc, git, process.env),
+    setupGaps: (repo) => readSetupGaps(proc, repo, process.env),
     store: createFileStore(),
     os: {
       platform: process.platform,

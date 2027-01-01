@@ -625,3 +625,44 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
 - **Limits:** two cards side by side may now change the same unnamed file. The second to merge
   then meets a conflict or has its checks run again, as it does today when `develop` moves.
 - **Reverse:** revert the commit. Nothing on disk changes its form.
+
+## D-41 · owner, 2027-01-01 · Setup keeps up with the code, and can be run one part at a time
+
+- **Question:** the owner: "Setting up CI, rules, organization, security, can those be added as
+  different /commands? Have them all run in the beginning, but setting these up in one go for a
+  codebase that changes doesn't feel right. Is there a better method for thesr kinds of things?"
+- **Chose:** the owner, of a comparison before each plan and run and of `/setup` parts: "yes, add
+  both to step 4 and start on it".
+- **How:**
+  - `kit/setup/drift.mjs` compares the setup with the code and changes nothing. It finds a part no
+    card checks, a check GitHub leaves out, a check or folder that is gone, files that look like
+    sign-in, money or personal data and that no pattern covers, the guard when it is off, and the
+    kit's own files when they are old. `/plan` puts what it says above its questions, and
+    `operatari run` prints it and goes on.
+  - `/setup ci`, `rules`, `security` and `deploy` each do one part, and `/setup check` only
+    compares. One command with parts, not four: the scans run inside the CI, so four would drift
+    apart.
+  - What the owner leaves as it is goes in `operatari.json` `setup.leave` and isn't said again.
+  - Deploying, and trying to break in, are offered once `CHECKLIST.md` says hardening or live.
+- **Found on the way:** money was in no default risk path, though the rules said a card stops for
+  it, and the defaults missed a folder named `sign-in`. Kit 0.5.0 adds both. A repo set up before
+  gets them with `/setup security` or `/setup`.
+- **Against "organization" as a part:** moving files in one go is risky and goes stale. The rules
+  for where code goes are in `CONSTRAINTS.md` ("Structure"), which builders and reviewers read,
+  and a big tidy-up is a card.
+- **Proof:** right after a setup it says nothing, which a test checks. On Applitari it found that
+  neither the cards nor GitHub check the Rust half; on Trackitari, that sign-in, payments, Stripe
+  and client links are kept for nobody.
+- **Changed by trying it:** two agents each ran `/setup ci` on a copy of Applitari and
+  `/setup security` on one of Trackitari, twice.
+  - The kit's CI draft was written among the workflows, where GitHub would have run it beside the
+    project's own, and it made the comparison say a gap was closed. It is `.github/ci.kit.yml` now,
+    and `/setup ci` copies the missing steps into the project's own file after a yes.
+  - Cards now run the format and dead-code scripts GitHub runs. A card merges into `develop` with
+    no pull request, so nothing else would have caught them.
+  - "Leave it" counts per file, so a file added to the same folder later is asked about.
+  - `operatari.json` is written the way prettier would, at the project's own line width.
+- **Limits:** it goes by file and folder names, so a payment hidden in `utils.ts` or a
+  `member.ts` that says who is signed in isn't found (`/setup security` has an agent read for those), and
+  a music app's `session.ts` is asked about once. The desktop app doesn't show it yet.
+- **Reverse:** delete `drift.mjs` and the lines that call it. `setup.leave` is then ignored.

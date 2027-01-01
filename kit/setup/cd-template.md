@@ -10,9 +10,9 @@ Only when the repo deploys: a `Dockerfile`, `fly.toml`, `vercel.json`, `netlify.
 `railway.json`, or a `deploy`, `deploy:staging` or `deploy:production` script in
 `package.json`. No signal: nothing is written, and it says so (exit code 0).
 
-The file is `.github/workflows/cd.kit.yml` when the repo already has a workflow of its own,
-`.github/workflows/cd.yml` when it has none. It never overwrites either; a kit file that
-exists is left as it is. Compare with the repo's own workflow and merge by hand.
+The file is `.github/workflows/cd.yml`. When one of the repo's own workflows deploys already, it
+is the draft `.github/cd.kit.yml`, which GitHub doesn't run: two that deploy would deploy twice.
+Copy what the repo's own lacks, then delete the draft. It never overwrites either.
 
 ## What the workflow does
 

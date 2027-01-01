@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { format } from "prettier";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
@@ -52,6 +53,22 @@ const unitPaths = (obj: Record<string, unknown>, prefix = ""): string[] =>
       ? unitPaths(value as Record<string, unknown>, path)
       : [path];
   });
+
+describe("the file's layout", () => {
+  it("is what prettier writes, so the repo's own format check passes", async () => {
+    const dir = repo();
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { lint: "x", format: "prettier --check ." } }));
+    const options = { command: ['tests=pnpm vitest run --changed "a [ b" c'], notes: ["a { b"], leave: ["ci:format", "x".repeat(70)] };
+    const config = repo({ commands: { setup: [["a", "b"], ["c", "d"]], also: [] }, x: [["a", "b"]] });
+    writeFileSync(join(config, ".prettierrc"), '{ "printWidth": 120 }');
+    for (const [at, printWidth] of [[dir, 80], [config, 120]] as const) {
+      expect(run(at, { options: { commands: options.command, notes: options.notes, leave: options.leave } }).status).toBe("ok");
+      const text = readFileSync(join(at, "operatari.json"), "utf8");
+      expect(text).toBe(await format(text, { parser: "json", printWidth }));
+      expect(JSON.parse(text).notes).toEqual(options.notes);
+    }
+  });
+});
 
 describe("a missing operatari.json", () => {
   it("gets the current defaults, markers first, roles from the default budget", () => {

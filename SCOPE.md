@@ -28,6 +28,9 @@ In a new repo, `/setup` first puts everything in place:
 - the checklist and the fit files;
 - a map of the code.
 
+Setup isn't done once: before each plan and run, the setup is compared with the code as it
+is by then, and I'm told what no longer fits and which part of `/setup` settles it (D-41).
+
 After that, the repo is kept in line from planning to production release, so it never
 needs rewriting from scratch.
 

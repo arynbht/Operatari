@@ -176,10 +176,12 @@ export function run(dir, { dryRun = false } = {}) {
   }
   const workflows = join(dir, ".github", "workflows");
   const existing = existsSync(workflows) ? readdirSync(workflows).filter((f) => /\.ya?ml$/.test(f)) : [];
-  const name = existing.some((f) => f !== "cd.yml" && f !== "cd.kit.yml") ? "cd.kit.yml" : "cd.yml";
-  const target = join(workflows, name);
-  if (existing.includes(name)) {
-    out.push(`.github/workflows/${name} already exists, left as it is.`);
+  // A second workflow that deploys would deploy everything twice, so beside one it is a draft GitHub doesn't run.
+  const deploying = existing.filter((f) => f !== "cd.yml" && /\bdeploy/i.test(readFileSync(join(workflows, f), "utf8")));
+  const name = deploying.length ? ".github/cd.kit.yml" : ".github/workflows/cd.yml";
+  const target = join(dir, name);
+  if (existsSync(target)) {
+    out.push(`${name} already exists, left as it is.`);
     return { status: "ok", written: false, lines: out, deploy: d };
   }
   if (!dryRun) {
@@ -187,7 +189,7 @@ export function run(dir, { dryRun = false } = {}) {
     writeFileSync(target, withEol(renderWorkflow(d), detectEol(dir)));
   }
   out.push(
-    `.github/workflows/${name} ${dryRun ? "would be written" : "written"} (deploy signals: ${d.signals.join(", ")})${name === "cd.kit.yml" ? "; beside your workflows, not over them: compare, then merge by hand" : ""}`,
+    `${name} ${dryRun ? "would be written" : "written"} (deploy signals: ${d.signals.join(", ")})${deploying.length ? `, a draft GitHub doesn't run: ${deploying.join(", ")} deploys already, so copy what it lacks, then delete the draft` : ""}`,
     "Checklist: create the `staging` and `production` environments, add required reviewers to production, put deploy and database secrets on the environments only.",
   );
   if (!d.migrations) out.push("No migrations found: the migrate step was left out.");

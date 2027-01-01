@@ -29,3 +29,4 @@ Format: `- YYYY-MM-DD [product|tool|checklist] <what> · seen on T-NNNN · <file
 - 2027-01-01 [product] The CI steps for a second language pin their set-up actions by tag (`actions/setup-python@v5`), which fails the kit's own `ci.actions-pinned-sha` checklist line.
 - 2027-01-01 [product] The Actions minutes `/setup` prints leave out the `e2e` job that each push to `develop` starts.
 - 2027-01-01 [product] The guard catches `gh pr merge`, but not the same merge through `gh api` (`-X PUT .../pulls/N/merge`), `gh -R repo pr merge`, or one started by `find -exec`, `timeout` or a script written first · seen on D-40 · `kit/setup/templates/hooks/guard-commands.mjs`
+- 2027-01-01 [product] The desktop's "Start a run" doesn't show what in the setup no longer fits the code; `operatari run` prints it, and `--json` has it as `setup` · seen on D-41 · `apps/desktop/src/main/engine/run-start.ts`

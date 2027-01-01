@@ -30,9 +30,23 @@ In the project, start `claude` and type `/setup`. It writes the kit on a branch,
 - **The branch flow**: cards merge into `develop`, or, with trunk, open pull requests into
   `main`.
 - **`riskPaths`** in `operatari.json`: a card that touches one never merges without you.
-  Add your own, such as billing.
+  Sign-in and payment folders are in by their usual names. Add your own.
 
 Merge that branch into `develop`, and push `develop`.
+
+A project changes after that. `/plan` and `operatari run` compare its setup with its code and
+say what no longer fits, such as a new language that nothing checks or a payments file
+nothing keeps for you. They change nothing. To catch up, type the part they name:
+
+| Type              | It catches up                                               |
+| ----------------- | ----------------------------------------------------------- |
+| `/setup ci`       | What a card has to pass, and what GitHub checks             |
+| `/setup security` | The files that always need you, the scans, the branch rules |
+| `/setup rules`    | The guard, the agents' instructions, where code goes        |
+| `/setup deploy`   | Deploying, once the project gets there                      |
+| `/setup check`    | Nothing: it only says what no longer fits                   |
+
+Say what should stay as it is, and you aren't asked about it again.
 
 ## 3. Each day
 

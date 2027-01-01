@@ -1,6 +1,7 @@
 ---
 name: setup
-description: Set a repo up for Operatari, in any language. Writes the CLAUDE.md section, the card template, the commands, the runner's role files, the guard rules, operatari.json with the checks for every language found, and the safety floor (the checklist and the CI scans); branches, CD and the rest are opt-ins offered in one question. Use when the user types /setup or asks to set a repo up for Operatari, or agrees to it after you offered because a repo has no operatari.json. Never start it unasked. Safe to re-run.
+description: Set a repo up for Operatari, in any language. Writes the CLAUDE.md section, the card template, the commands, the runner's role files, the guard rules, operatari.json with the checks for every language found, and the safety floor (the checklist and the CI scans); branches, CD and the rest are opt-ins offered in one question. Use when the user types /setup or asks to set a repo up for Operatari, or agrees to it after you offered because a repo has no operatari.json. Never start it unasked. Safe to re-run. One part alone: `/setup ci`, `/setup rules`, `/setup security` or `/setup deploy`; `/setup check` only says what no longer fits.
+argument-hint: "[ci | rules | security | deploy | check]"
 ---
 
 Set this repo up, or refresh it. You never edit product code in this step. Steps 1 to 5
@@ -8,6 +9,43 @@ are the default install, "The safety floor" included; an opt-in below runs only 
 it in step 3.
 
 Notes from me: $ARGUMENTS
+
+## One part at a time
+
+When my notes start with one of these words, do that part and no other. With none, do the
+whole install. A project changes after it is set up; this is how one part catches up.
+
+| I type | What it does |
+| --- | --- |
+| `/setup check` | Runs `node ${CLAUDE_SKILL_DIR}/drift.mjs` and shows me its lines. Changes nothing, commits nothing, and ends there. |
+| `/setup ci` | In step 2 the `operatari-json.mjs` item and **The checks**; then "CI template"; and "Screenshots" and "Full check" when they are off and the repo has what they need. |
+| `/setup rules` | In step 2 `apply-templates.mjs`, `guards.mjs` and the `CLAUDE.md` section; then "Fit files", where the rules for where code goes live. |
+| `/setup security` | In step 2 **Risk paths**; "CI template" when `drift.mjs` names a scan (secret, code or package); "Branches and rulesets" as a dry run; the history check below; then run the checks of the `security`, `cicd` and `legal` lines `CHECKLIST.md` already has. Add no lines to it unless I ask. |
+| `/setup deploy` | "CD template", and `operatari stranger --init` when nobody has tried to break in. Only when the project deploys: otherwise say what is missing. |
+
+For a part:
+
+- Do step 1's look first, and stop where it says stop. On a repo with no `operatari.json`,
+  say that it needs the whole `/setup` once, and ask whether to do that instead.
+- Run `drift.mjs` before, and work from the lines that name this part. For each, show me
+  what you would change and wait for my yes: these files decide what gets checked and what
+  needs me. With nobody to answer, do only what adds a check or keeps more for me, and
+  leave the rest in the report.
+- When I say one should stay as it is, run `operatari-json.mjs --leave "<id>"` for each of
+  its ids (`drift.mjs --json` lists them), so it isn't said again.
+- For `/setup security`, look for private files in the history, which the scan on a pull request
+  doesn't read: `git log --all --diff-filter=A --name-only --format= -- '*.db' '*.sqlite*' '*.env*' '*.pem' '*.key' '*.p12' '*.csv' '*.dump'`.
+  Open none that may hold real people's data. Name what it finds, say whether the repo is
+  public (ask me when you can't tell), and never rewrite history: that is mine to decide.
+- When the lines of `CHECKLIST.md` don't match its `Stage:`, say which stage they show. Changing
+  it is mine, and `drift.mjs` only asks for a break-in test from hardening on.
+- The settings script brings every kit default up to date, whatever the part: when its `added`
+  or `updated` line names something of another part, such as `riskPaths.money` or a new check, say so.
+- Run `drift.mjs` again at the end. A line of this part that is still there goes in the report
+  with why.
+- Work on the branch step 2 says, and commit as step 5 says, `chore(kit): <part> follows the code`.
+  The run reads these files from the integration branch, so say that it has to be merged
+  there first.
 
 ## 1. Look before writing
 
@@ -57,8 +95,8 @@ Notes from me: $ARGUMENTS
   `operatari.json` yourself but for the branch flow below; its options are in
   `${CLAUDE_SKILL_DIR}/operatari-json.md`. Exit 1 lists problems; 2 wrote nothing: say why.
 - **The checks.** Its `check` lines are what the runner will run on every card, for every
-  language in the repo: the root's three, then one for each other part, run in that part's
-  folder when a card changes it. Run each one now. A card that fails one is stopped, so:
+  language in the repo: the root's three and its format and dead-code scripts, then one for each
+  other part, run in that part's folder when a card changes it. Run each one now. A card that fails one is stopped, so:
   - One that works differently here (another tool, another folder): set it with
     `--command tests="<command>"` for the root, or `--also "<its name>=<command>"` for a part.
     Checks run without a shell: one that needs `&&` or `*` goes in a script of the repo's.
@@ -72,7 +110,15 @@ Notes from me: $ARGUMENTS
     ask me; with nobody to answer, put it at the top of the report and in "Next up".
 - **Risk paths.** `operatari.json` has general patterns for sign-in, personal data and
   migrations. Find where this repo really keeps them, and add each folder or file the
-  patterns miss with `--add-risk-path <glob>`.
+  patterns miss with `--add-risk-path <glob>`. `drift.mjs --json` lists every file whose name
+  sounds like sign-in, money or personal data and that no pattern covers: open each, add the
+  ones that are, and `--leave` the ones that only sound like it (a music app's sessions). A
+  name is only a hint, so read the code for the rest, and add the file that decides each:
+  who is signed in, what a person may see or change, which database user a query runs as,
+  what works with a link and no sign-in, what an outside service may call, and what something
+  costs. Add what decides, not what shows it: I have to merge every card that touches one, and
+  the run builds it with its stronger model. When the patterns cover more than a quarter of the
+  source files, say how many, and name the ones you would drop first.
 - **Branch flow.** When `look.mjs` said it isn't chosen yet, ask me "develop flow" (cards
   integrate into `develop`, then `staging` and `main`) or "trunk" (cards integrate into
   `main`, each as a PR I merge: the runner never merges into `main` itself). With nobody to
@@ -132,6 +178,9 @@ Commit the files you wrote or changed, each by name, as one commit, `chore(kit):
 direction kit`. Never `git add -A`: the unsaved files `look.mjs` counted are mine. Never
 push.
 
+Before the report, run `node ${CLAUDE_SKILL_DIR}/drift.mjs`: right after a setup, each line it
+still prints is something you left out, so fix it or say why.
+
 Start the report with three short lists: **passed**, **failed** and **skipped** (with why),
 for every check and every step. Then tell me: the branch and commit; each language found and
 the commands that check it; files written and files placed beside existing ones; repo role
@@ -155,13 +204,18 @@ a fake payment, the site by keyboard only. Nothing in its report may say "broke 
 
 Run `node ${CLAUDE_SKILL_DIR}/ci-template.mjs --dry-run` from the repo root, then without
 `--dry-run`. It writes `.github/workflows/ci.yml` with steps for every language in the repo, or
-`ci.kit.yml` beside a workflow that lacks some of them, and never over one
-(`${CLAUDE_SKILL_DIR}/ci-template.md`). With it comes `.github/semgrep.yml`, the code scan's
+the draft `.github/ci.kit.yml`, which GitHub doesn't run, when the repo's own workflow lacks some
+of them (`${CLAUDE_SKILL_DIR}/ci-template.md`). With it comes `.github/semgrep.yml`, the code scan's
 rules, which cover JavaScript, TypeScript and Python: say so when the repo has another
-language. Report the expected monthly minutes it prints. Exit code 1 means no known stack,
-so no template: say so. When it wrote `ci.kit.yml`, add this line under `cicd`, with the
-missing steps it named:
-``- [ ] add <the missing steps> from ci.kit.yml to the repo's own CI (cicd) · stage: foundation · check: .github/workflows has no ci.kit.yml``.
+language. Report the expected monthly minutes when it prints them. Exit code 1 means no known stack,
+so no template: say so.
+
+A draft checks nothing until its steps are in the repo's own workflow. Show me the steps you
+would copy and where, and ask. After my yes, copy each missing step with what it needs (the
+tool's set-up, its cache, the Linux libraries, the `parts` lines of "Scope", and 15 more
+`timeout-minutes` for each new language), change nothing else in that file, and delete the draft. `drift.mjs` then no
+longer names them. Without a yes, keep the draft and add this line under `cicd`:
+``- [ ] copy <the missing steps> from .github/ci.kit.yml into the repo's own CI (cicd) · stage: foundation · check: there is no .github/ci.kit.yml``.
 
 Then run the package scan's command from the workflow once, here, when its tool is installed;
 otherwise say that the first PR runs it. If it finds holes, list
@@ -267,8 +321,8 @@ means it stopped: say why.
 ### CD template
 
 Run `node ${CLAUDE_SKILL_DIR}/cd-template.mjs --dry-run`, then without `--dry-run`. It
-writes a workflow only when the repo deploys (`cd.yml`, or `cd.kit.yml` beside the repo's
-own; never over one; `${CLAUDE_SKILL_DIR}/cd-template.md`). It deploys `staging` and
+writes a workflow only when the repo deploys (`cd.yml`, or the draft `.github/cd.kit.yml`, which
+GitHub doesn't run, when one of the repo's own deploys already: copy what that lacks as for CI; `${CLAUDE_SKILL_DIR}/cd-template.md`). It deploys `staging` and
 version tags, so with trunk, say that its staging job won't run. When it wrote one and the
 checklist was picked, add this line under `cicd`:
 ``- [ ] create the staging and production environments, with required reviewers on production and deploy secrets on the environments only (cicd) · check: gh api repos/<owner>/<repo>/environments``.

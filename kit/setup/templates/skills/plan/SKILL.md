@@ -26,6 +26,14 @@ Day doc: $ARGUMENTS
    `node floorplan/query.mjs find <words>` and `path <a> <b>` name the files for each
    piece of work. Query before reading code. Never write floorplan's files yourself.
 
+   Then run `node "${CLAUDE_SKILL_DIR}/plan.mjs" setup`. It compares the repo's setup with
+   its code and changes nothing: parts nothing checks, checks GitHub doesn't run, files of
+   sign-in or money the settings don't keep for me, kit files that are out of date. Fix
+   none of it here. Put its lines in step 6, above the questions, with what each means for
+   this plan, such as "T-4 changes Rust code, and nothing would check it". When a card of
+   the plan touches such a part, recommend the `/setup` part it names before the run; for
+   the rest, say that it can wait.
+
 1. Read the day doc (if the argument is empty, the newest file in `days/`), then
    `DESIGN.md`, `CONSTRAINTS.md`, `CHECKLIST.md` and `BACKLOG.md`, and `operatari.json`
    for `riskPaths`, `reviewBudget` and `deliver`. Read code only to name files, after the map. If

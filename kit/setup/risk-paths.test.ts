@@ -46,6 +46,18 @@ describe("the default auth risk path", () => {
   });
 });
 
+describe("the default sign-in and money risk paths", () => {
+  const { auth: signIn, money } = currentDefaults().riskPaths as Record<string, string[]>;
+  const groups = { auth: signIn, money };
+  const hits = (path: string) =>
+    detectDiffFindings(parseNameStatus(`M\t${path}`), groups, [path]).length > 0 && riskTier([path], groups).tier === "needs-you";
+  it.each(["src/app/sign-in/page.tsx", "pages/login.tsx", "server/billing/plan.ts", "src/server/payments.ts", "app/api/stripe/route.ts", "src/checkout/cart.ts"])(
+    "keeps %s for the owner",
+    (path) => expect(hits(path)).toBe(true),
+  );
+  it.each(["src/payload.ts", "src/design/tokens.ts", "src/git/checkout-branch.ts"])("leaves %s alone", (path) => expect(hits(path)).toBe(false));
+});
+
 describe("what steers the agents", () => {
   const plan = { riskPaths: { all: ["**"] } };
   it.each([".claude/settings.json", "app/.claude/agents/a.md", "CLAUDE.md", "AGENTS.md", ".mcp.json", "operatari.json"])(

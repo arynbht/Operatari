@@ -106,7 +106,7 @@ describe("run", () => {
     expect(result.lines[0]).toContain("does not deploy");
   });
 
-  it("writes cd.yml when the repo has no CD, cd.kit.yml when it has other workflows", () => {
+  it("writes cd.yml, and only a draft when a workflow deploys already", () => {
     const bare = repo({ "Dockerfile": "FROM x\n" });
     run(bare);
     expect(readdirSync(join(bare, ".github", "workflows"))).toEqual(["cd.yml"]);
@@ -114,8 +114,13 @@ describe("run", () => {
     const mine = "name: mine\n";
     const withCi = repo({ "Dockerfile": "FROM x\n", ".github/workflows/ci.yml": mine });
     run(withCi);
-    expect(readdirSync(join(withCi, ".github", "workflows")).sort()).toEqual(["cd.kit.yml", "ci.yml"]);
+    expect(readdirSync(join(withCi, ".github", "workflows")).sort()).toEqual(["cd.yml", "ci.yml"]);
     expect(readFileSync(join(withCi, ".github/workflows/ci.yml"), "utf8")).toBe(mine);
+
+    const deploys = repo({ "Dockerfile": "FROM x\n", ".github/workflows/release.yml": "run: fly deploy\n" });
+    run(deploys);
+    expect(readdirSync(join(deploys, ".github", "workflows"))).toEqual(["release.yml"]);
+    expect(readFileSync(join(deploys, ".github/cd.kit.yml"), "utf8")).toContain("deploy-staging");
   });
 
   it("never overwrites a kit file that exists, and writes nothing on a dry run", () => {

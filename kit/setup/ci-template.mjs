@@ -4,14 +4,15 @@
 //
 //   node ci-template.mjs [repo dir] [--dry-run] [--minutes <n>] [--prs-per-day <n>]
 //
-// Writes `.github/workflows/ci.kit.yml` when the repo already has a workflow,
-// `.github/workflows/ci.yml` when it has none. Never overwrites either: a
-// kit file that already exists is left as it is.
+// Writes `.github/workflows/ci.yml` when the repo has no workflow. When it has one that lacks
+// something, writes `.github/ci.kit.yml`: a draft to copy steps from, outside `workflows` so
+// that GitHub doesn't run it beside the repo's own. Never overwrites either.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { detectEol, withEol } from "./eol.mjs";
+import { extraScripts } from "./check-commands.mjs";
 import { missingIn, partSteps, withOwnChecks } from "./ci-parts.mjs";
 import { findStacks } from "./stacks.mjs";
 
@@ -38,6 +39,10 @@ export const FIXUP_RUNS_PER_PR = 1;
 const SEMGREP = "1.190.0";
 const RULES = ".github/semgrep.yml";
 
+/** Where a draft goes, and where it went before kit 0.5.0, when GitHub ran it. */
+export const DRAFT = ".github/ci.kit.yml";
+export const isKitDraft = (file) => /\.kit\.ya?ml$/.test(file);
+
 const GATE = "if: steps.scope.outputs.docs != 'true'";
 
 const readJson = (file) => {
@@ -48,15 +53,16 @@ const readJson = (file) => {
   }
 };
 
-/** The kind of the stack in the repo's root, and every other part as `parts`. */
-export function detectStack(dir) {
+/** The kind of the stack in the repo's root, and every other part as `parts`. `commands` are operatari.json's. */
+export function detectStack(dir, commands = readJson(join(dir, "operatari.json"))?.commands) {
   const root = detectRoot(dir);
   const stacks = findStacks(dir);
   // The template has steps of its own for these four; any other stack is checked as a part.
   const own = { node: "Node", python: "Python", go: "Go", rust: "Rust" }[root.kind];
   const found = stacks.filter((s) => s.path !== "" || s.stack !== own).map((s) => withFiles(dir, s));
-  const also = readJson(join(dir, "operatari.json"))?.commands?.also;
-  const parts = withOwnChecks(found, Array.isArray(also) ? also : []);
+  // The root's own scripts are steps already.
+  const also = (Array.isArray(commands?.also) ? commands.also : []).filter((a) => !(a.dir === "." && root.scripts?.includes(a.run?.[2])));
+  const parts = withOwnChecks(found, also);
   return root.kind === "unknown" && parts.length ? { kind: "parts", parts } : { ...root, parts };
 }
 
@@ -81,7 +87,8 @@ function detectRoot(dir) {
       // `npm ci` and setup-node's cache both fail without a lockfile.
       unlocked: !["pnpm-lock.yaml", "yarn.lock", "package-lock.json", "npm-shrinkwrap.json"].some(has),
       // Only scripts the repo has: never invent one.
-      scripts: ["lint", "typecheck", "test", "format", "boundaries", "deadcode", "knip"].filter((s) => s in scripts),
+      scripts: [...["lint", "typecheck", "test"].filter((s) => s in scripts), ...extraScripts(scripts)],
+      bodies: scripts,
       // The build command runs after the checks; it is not in `scripts` so that list stays the checks.
       build: "build" in scripts,
       e2e: ["test:e2e", "e2e"].find((s) => s in scripts),
@@ -168,7 +175,7 @@ function stackSteps(s) {
     // rust: the toolchain is on ubuntu-latest already; cache what cargo fetches and builds.
     setup: [
       step(
-        `name: Cache cargo\n  uses: ${CACHE}\n  with:\n    path: |\n      ~/.cargo/registry\n      ~/.cargo/git\n      target\n    key: cargo-\${{ hashFiles('**/Cargo.lock') }}\n    restore-keys: cargo-`,
+        `name: Cache cargo\n  uses: ${CACHE}\n  with:\n    path: |\n      ~/.cargo/bin\n      ~/.cargo/registry\n      ~/.cargo/git\n      target\n    key: cargo-\${{ hashFiles('**/Cargo.lock') }}\n    restore-keys: cargo-`,
       ),
     ],
     audit: "cargo audit --version || cargo install cargo-audit --locked\n    cargo audit",
@@ -326,40 +333,66 @@ function writeRules(dir, dryRun) {
 }
 
 /** A workflow a pull request starts: what runs only after a merge stops nothing. */
-const runsOnPrs = (text) => /\bpull_request\b|^on:[ \t]*(?:push|\[[^\]]*\bpush\b)/m.test(text);
+export const runsOnPrs = (text) => /\bpull_request\b|^on:[ \t]*(?:push|\[[^\]]*\bpush\b)/m.test(text);
+
+/**
+ * A workflow's text without its comments, and with what the package scripts it runs do: a
+ * step `pnpm test:rust` is a `cargo test`, and `pnpm check` may be all of them.
+ */
+function spelledOut(text, bodies = {}) {
+  const lines = text.split("\n").filter((l) => !/^\s*#/.test(l));
+  const names = Object.keys(bodies);
+  const seen = new Set();
+  for (let i = 0; i < lines.length; i += 1)
+    for (const name of names)
+      if (!seen.has(name) && new RegExp(`\\b(?:npm|pnpm|yarn|bun) (?:run |-s )*${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w:-])`).test(lines[i])) {
+        seen.add(name);
+        lines.push(bodies[name]);
+      }
+  return lines.join("\n");
+}
 
 /** The template's checks that none of the workflows a PR starts run. A script counts when its name or its command is there. */
-function missingSteps(stack, text) {
+export function missingSteps(stack, workflows) {
+  const text = spelledOut(workflows, stack.bodies);
   const scans = { gitleaks: /gitleaks/, semgrep: /semgrep/, "package scan": /\baudit\b|osv-scanner|govulncheck|dependency-review/ };
   const own = Object.entries(scans).filter(([, re]) => !re.test(text)).map(([name]) => name);
   const scripts = [...(stack.scripts ?? []), ...(stack.build ? ["build"] : [])];
   const parts = (stack.parts ?? []).flatMap((p) => missingIn(p, text));
-  return [...own, ...parts, ...scripts.filter((s) => !new RegExp(`\\b(?:npm|pnpm|yarn|bun)\\b[^\\n]*\\b${s}\\b`).test(text))];
+  return [...own, ...parts, ...scripts.filter((s) => !new RegExp(`\\b(?:npm|pnpm|yarn|bun)\\b[^\\n]*(?<![\\w:-])${s}(?![\\w:-])`).test(text))];
+}
+
+/** What is already there for the kit's file, as the line to report; undefined when it can be written. */
+function inTheWay(dir, { name, existing, lacks }) {
+  const live = ".github/workflows/ci.kit.yml";
+  const missing = lacks.join(", ") || "nothing";
+  if (existsSync(join(dir, live)))
+    return `${live} is an old draft, and GitHub runs it beside ${existing.join(", ") || "nothing else"}: move what is lacking over, then delete it. Lacking: ${missing}`;
+  if (existsSync(join(dir, name))) return `${name} already exists, left as it is. Lacking in the repo's own CI: ${missing}`;
+  if (existing.length && lacks.length === 0)
+    return `The repo's own CI (${existing.join(", ")}) already has every step of the template: nothing written.`;
+  return undefined;
 }
 
 export function run(dir, { dryRun = false, minutesPerRun, prsPerDay } = {}) {
   const stack = detectStack(dir);
   const out = [];
   const workflows = join(dir, ".github", "workflows");
-  const existing = existsSync(workflows) ? readdirSync(workflows).filter((f) => /\.ya?ml$/.test(f)) : [];
-  const name = existing.length ? "ci.kit.yml" : "ci.yml";
-  const target = join(workflows, name);
+  const existing = existsSync(workflows) ? readdirSync(workflows).filter((f) => /\.ya?ml$/.test(f) && !isKitDraft(f)) : [];
+  const name = existing.length ? DRAFT : ".github/workflows/ci.yml";
   const lacks = existing.length ? missingSteps(stack, existing.map((f) => readFileSync(join(workflows, f), "utf8")).filter(runsOnPrs).join("\n")) : [];
+  const there = inTheWay(dir, { name, existing, lacks });
   if (stack.kind === "unknown") {
     out.push("No known stack yet: no CI template written. Run /setup again once the repo has code.");
-  } else if (existing.includes(name)) {
-    out.push(`.github/workflows/${name} already exists, left as it is.`);
-  } else if (existing.length && lacks.length === 0) {
-    out.push(`The repo's own CI (${existing.join(", ")}) already has every step of the template: nothing written.`);
+  } else if (there) {
+    out.push(there);
   } else {
     if (!dryRun) {
-      mkdirSync(dirname(target), { recursive: true });
-      writeFileSync(target, withEol(renderWorkflow(stack), detectEol(dir)));
+      mkdirSync(dirname(join(dir, name)), { recursive: true });
+      writeFileSync(join(dir, name), withEol(renderWorkflow(stack), detectEol(dir)));
     }
-    const label = labelOf(stack);
-    out.push(
-      `.github/workflows/${name} ${dryRun ? "would be written" : "written"} (${label})${existing.length ? `; beside ${existing.join(", ")}, not over it. The repo's own CI has no ${lacks.join(", ")}: add those, then delete the .kit file` : ""}`,
-    );
+    const draft = `, a draft GitHub doesn't run. On a pull request, the repo's own CI (${existing.join(", ")}) has no ${lacks.join(", ")}: copy those steps into it, then delete the draft`;
+    out.push(`${name} ${dryRun ? "would be written" : "written"} (${labelOf(stack)})${existing.length ? draft : ""}`);
   }
   if (stack.kind === "unknown") return { status: "problems", lines: out, stack };
   out.push(writeRules(dir, dryRun));

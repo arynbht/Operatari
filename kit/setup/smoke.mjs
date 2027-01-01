@@ -239,10 +239,11 @@ function setupRepo(kind, root, home) {
   check(drift.length === 0, `re-run changes nothing (drift: ${drift.join(", ") || "none"})`);
 
   // CI: the first PR is one run of the generated job.
-  const wf = existsSync(join(repo, ".github/workflows/ci.yml")) ? "ci.yml" : "ci.kit.yml";
-  const wrote = existsSync(join(repo, ".github/workflows", wf));
+  const live = ".github/workflows/ci.yml";
+  const wf = existsSync(join(repo, live)) ? live : ".github/ci.kit.yml";
+  const wrote = existsSync(join(repo, wf));
   // An empty repo has no stack, so no CI template: it runs 0 minutes until it has code.
-  check(wrote === optIns, wrote ? `.github/workflows/${wf} written` : "no CI template: not picked (the default install)");
+  check(wrote === optIns, wrote ? `${wf} written` : "no CI template: not picked (the default install)");
   const e = estimateMinutes();
   check(
     DEFAULT_MINUTES_PER_RUN <= MAX_CI_MINUTES,

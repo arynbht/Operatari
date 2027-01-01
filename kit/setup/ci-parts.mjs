@@ -79,7 +79,7 @@ function workOf(part) {
 }
 
 const cargoCache = (cache, path) =>
-  `name: Cache cargo\n  uses: ${cache}\n  with:\n    path: |\n      ~/.cargo/registry\n      ~/.cargo/git\n      ${path ? `${path}/` : ""}target\n    key: cargo-\${{ hashFiles('**/Cargo.lock') }}\n    restore-keys: cargo-`;
+  `name: Cache cargo\n  uses: ${cache}\n  with:\n    path: |\n      ~/.cargo/bin\n      ~/.cargo/registry\n      ~/.cargo/git\n      ${path ? `${path}/` : ""}target\n    key: cargo-\${{ hashFiles('**/Cargo.lock') }}\n    restore-keys: cargo-`;
 
 /**
  * The steps for every part, as `{ text, gated, part }`: `part` is the folder whose change

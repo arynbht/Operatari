@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -8,6 +8,7 @@ import {
   ALLOWANCE_USD,
   detectStack,
   estimateMinutes,
+  missingSteps,
   renderWorkflow,
   run,
 } from "./ci-template.mjs";
@@ -180,17 +181,41 @@ describe("run", () => {
     expect(result.lines.join("\n")).toContain("Linux minutes a month");
   });
 
-  it("writes ci.kit.yml beside an existing workflow and never over it", () => {
+  it("writes a draft GitHub doesn't run when the repo has a workflow, and never over either", () => {
     const mine = "name: mine\n";
     const dir = repo({ "package.json": pkg({ test: "x" }), ".github/workflows/ci.yml": mine });
     run(dir);
     expect(readFileSync(join(dir, ".github/workflows/ci.yml"), "utf8")).toBe(mine);
-    const kit = join(dir, ".github/workflows/ci.kit.yml");
+    const kit = join(dir, ".github/ci.kit.yml");
+    expect(readdirSync(join(dir, ".github/workflows"))).toEqual(["ci.yml"]);
     expect(readFileSync(kit, "utf8")).toContain("name: CI");
     // A second run leaves the kit copy as it is.
     writeFileSync(kit, "edited\n");
     expect(run(dir).lines[0]).toContain("already exists");
     expect(readFileSync(kit, "utf8")).toBe("edited\n");
+  });
+
+  it("says a draft an older kit left among the workflows runs on GitHub, and adds no second", () => {
+    const dir = repo({ "package.json": pkg({ test: "x" }), ".github/workflows/ci.yml": "on: pull_request\n", ".github/workflows/ci.kit.yml": "x" });
+    expect(run(dir).lines[0]).toMatch(/ci\.kit\.yml is an old draft, and GitHub runs it beside ci\.yml.*Lacking: .*test/);
+    expect(existsSync(join(dir, ".github/ci.kit.yml"))).toBe(false);
+  });
+
+  it("counts a package script as what it does, and a comment as nothing", () => {
+    const scripts = { test: "x", lint: "y", "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml", check: "pnpm lint && pnpm test" };
+    const dir = repo({ "package.json": pkg(scripts), "pnpm-lock.yaml": "", "src-tauri/Cargo.toml": "" });
+    const lacks = (text: string) => missingSteps(detectStack(dir), `on: pull_request\n${text}`);
+    const rust = ["lint (Rust, src-tauri)", "tests (Rust, src-tauri)"];
+    expect(lacks("run: pnpm check")).toEqual(expect.arrayContaining(rust));
+    expect(lacks("run: pnpm check")).not.toContain("test");
+    expect(lacks("run: pnpm test:rust")).toContain("test");
+    expect(lacks("run: pnpm test:rust")).not.toContain("tests (Rust, src-tauri)");
+    expect(lacks("  # cargo clippy, cargo test and pnpm test")).toEqual(expect.arrayContaining([...rust, "test"]));
+  });
+
+  it("doesn't run a format script that rewrites files, which can't fail", () => {
+    expect(detectStack(repo({ "package.json": pkg({ format: "prettier --write ." }) })).scripts).toEqual([]);
+    expect(detectStack(repo({ "package.json": pkg({ format: "prettier --write .", "format:check": "prettier --check ." }) })).scripts).toEqual(["format:check"]);
   });
 
   it("writes nothing on a dry run or an unknown stack", () => {
@@ -288,7 +313,7 @@ describe("a repo with more than one language", () => {
     expect(run(full).lines[0]).toContain("already has every step");
     expect(readdirSync(join(full, ".github", "workflows"))).toEqual(["own.yml"]);
     expect(run(at("")).lines[0]).toContain(
-      "has no lint (Rust, src-tauri), tests (Rust, src-tauri), package scan (Rust, src-tauri): add those",
+      "has no lint (Rust, src-tauri), tests (Rust, src-tauri), package scan (Rust, src-tauri): copy those steps into it",
     );
     // A folder's name is not a check of it, and what runs after the merge stops nothing.
     writeFileSync(join(full, ".github", "workflows", "own.yml"), own + "paths: src-tauri");

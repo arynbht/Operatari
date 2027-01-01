@@ -50,6 +50,24 @@ function nodeCommands(dir) {
   return commands;
 }
 
+/** Scripts that check the whole repo and that the CI template runs as well. One that rewrites files checks nothing. */
+export function extraScripts(scripts) {
+  const checks = (name) => scripts[name] && !/--(?:write|fix)\b|\s-w\b/.test(scripts[name]);
+  const format = ["format:check", "check:format", "format"].find(checks);
+  return [...(format ? [format] : []), ...["boundaries", "deadcode", "knip"].filter(checks)];
+}
+
+/** Those, as a card runs them: it merges into develop with no pull request for GitHub to check. */
+function rootExtras(dir) {
+  try {
+    const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+    const pm = packageManager(dir, pkg);
+    return extraScripts(pkg.scripts ?? {}).map((name) => ({ name, dir: ".", run: [pm, "run", name] }));
+  } catch {
+    return [];
+  }
+}
+
 const CHECKS = ["lint", "typecheck", "tests"];
 /** The runner's defaults, as a part of a repo that isn't its root has to spell them out. */
 const PNPM = { lint: ["pnpm", "run", "lint"], typecheck: ["pnpm", "run", "typecheck"], tests: ["pnpm", "run", "test"] };
@@ -61,7 +79,8 @@ export const checkName = (id, { stack, path }) => `${id} (${path ? `${stack}, ${
 
 /**
  * `{ lint, typecheck, tests, setup? }` for the stack in the repo's root, and `also` for the
- * rest: `{ name, dir, run }`, run in `dir` when a card changes something in it. The root's
+ * rest: `{ name, dir, run }`, run in `dir` when a card changes something in it, with the
+ * root's other checks (format, dead code) first, in ".". The root's
  * three are `[]` when only folders hold code. Undefined when no stack was found.
  */
 export function findCheckCommands(dir) {
@@ -70,7 +89,7 @@ export function findCheckCommands(dir) {
   const main = stacks[0].path === "" ? stacks[0] : undefined;
   const own = main && (main.commands ?? nodeCommands(dir) ?? {});
   const named = (main && !main.commands) ? own : Object.fromEntries(CHECKS.map((id) => [id, own?.[id] ?? []]));
-  const also = stacks
+  const parts = stacks
     .filter((s) => s !== main)
     .flatMap((s) => {
       const commands = commandsOf(dir, s);
@@ -78,25 +97,33 @@ export function findCheckCommands(dir) {
         .filter((id) => commands[id]?.length)
         .map((id) => ({ name: checkName(id, s), dir: s.path || ".", run: commands[id] }));
     });
+  const also = [...(main?.stack === "Node" ? rootExtras(dir) : []), ...parts];
   return { ...named, ...(own?.install ? { setup: [own.install] } : {}), ...(also.length ? { also } : {}) };
 }
 
-/** What nothing checks: a part with no test command, and a language with no commands at all. */
-export function uncovered(dir, commands) {
+/**
+ * What nothing checks: a part with no test command, as its stack, and a language with no
+ * commands at all, as `{ language, files, such }`.
+ */
+export function gaps(dir, commands) {
   const stacks = findStacks(dir);
   const names = (commands?.also ?? []).filter((a) => a.run?.length).map((a) => a.name.toLowerCase());
   const isNamed = (text) => names.some((n) => n.includes(text.toLowerCase()));
   const inRoot = (s) => s === stacks[0] && s.path === "";
   const untested = stacks
-    .filter((s) => (inRoot(s) ? commands?.tests?.length === 0 : !commandsOf(dir, s).tests?.length && !isNamed(s.path || s.stack)))
-    .map((s) => `NO TESTS found for the ${s.stack} code in ${s.path || "the root"} (${s.manifest})`);
+    .filter((s) => (inRoot(s) ? commands?.tests?.length === 0 : !commandsOf(dir, s).tests?.length && !isNamed(s.path || s.stack)));
   const byHand = !stacks.some((s) => s.path === "") && commands?.tests?.length > 0;
   const unknown = byHand ? [] : unknownLanguages(dir, stacks).filter((l) => !isNamed(l.language));
-  return [
-    ...untested,
-    ...unknown.map((l) => `NO CHECKS for ${l.language} (${l.files} files, such as ${l.such}): set them with --also "${l.language} tests in <folder>=<command>"`),
-  ];
+  return [...untested, ...unknown];
 }
+
+/** The gaps as lines for /setup's report. */
+export const uncovered = (dir, commands) =>
+  gaps(dir, commands).map((g) =>
+    g.language
+      ? `NO CHECKS for ${g.language} (${g.files} files, such as ${g.such}): set them with --also "${g.language} tests in <folder>=<command>"`
+      : `NO TESTS found for the ${g.stack} code in ${g.path || "the root"} (${g.manifest})`,
+  );
 
 /** One line per check for /setup's report. */
 export function describeCommands(commands) {

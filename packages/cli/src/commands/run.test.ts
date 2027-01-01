@@ -284,6 +284,29 @@ describe("operatari run, dry run", () => {
   });
 });
 
+describe("operatari run, a setup that no longer fits", () => {
+  const gap = {
+    part: "ci",
+    ids: ["checks:Rust, src-tauri"],
+    say: "No card checks the Rust code in src-tauri (lint, tests)",
+  };
+  it("says so in the plan and stops nothing", async () => {
+    const t = setup();
+    t.env.setupGaps = (repo) => Promise.resolve(repo === REPO ? [gap] : []);
+    expect(await t.run({ go: true })).toBe(0);
+    expect(text(t.out)).toContain(
+      "setup no longer fits the code (this stops nothing):\n  No card checks the Rust code in src-tauri (lint, tests) (/setup ci)",
+    );
+    expect(t.ran.length).toBeGreaterThan(0);
+  });
+  it("says nothing when it fits", async () => {
+    const t = setup();
+    t.env.setupGaps = () => Promise.resolve([]);
+    await t.run();
+    expect(text(t.out)).not.toContain("setup no longer");
+  });
+});
+
 describe("operatari run, role files (trial F35, F40)", () => {
   const planWith = async (names: string[], flags: RunFlags = {}) => {
     const t = setup({

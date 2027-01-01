@@ -182,6 +182,10 @@ function trackedFiles(dir) {
   }
 }
 
+const ENDINGS = new Set([...STACKS.flatMap((s) => s.ext), ...Object.keys(OTHER_LANGUAGES), "sql"]);
+/** Whether a path is a file of code, by its ending. */
+export const isSource = (file) => ENDINGS.has(/\.(\w+)$/.exec(file)?.[1]?.toLowerCase());
+
 /** Languages with source files in git that no stack found covers: `[{ language, files, such }]`. */
 export function unknownLanguages(dir, stacks = findStacks(dir)) {
   const known = new Map(STACKS.flatMap((s) => s.ext.map((e) => [e, s.stack])));

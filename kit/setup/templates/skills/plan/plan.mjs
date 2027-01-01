@@ -7,6 +7,7 @@
 // Usage: node plan.mjs size|tier|render <plan.json>
 //        node plan.mjs approve <plan.json> "<reply>"
 //        node plan.mjs map [<repo dir>]   whether floorplan/ has a map, and how stale
+//        node plan.mjs setup [<repo dir>] what in the setup no longer fits the code
 //        node plan.mjs look [<repo dir>]  whether DESIGN.md says what screens look like
 //
 // plan.json:
@@ -30,10 +31,11 @@
 // Exit: 0 ok; 1 the plan needs attention (a card over its limits, a check only an eye can
 // make, a redesign not marked as one, or no pushback written) or the reply is not
 // understood; 2 bad arguments.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const LIMITS = { files: 10, criteria: 5, lines: 300 };
 export const PRIORITIES = ["must", "should", "could"];
@@ -584,8 +586,27 @@ function cardsNeedingLook(plan) {
   return plan.cards.filter((c) => needs(c) && !cut.has(c.id)).map((c) => c.id);
 }
 
+/**
+ * What `/setup`'s own comparison says (kit/setup/drift.mjs). It is on this machine with
+ * /setup, beside this skill or in the user's folder; a repo has no copy.
+ */
+export function setupLines(repo, env = process.env) {
+  const places = [
+    fileURLToPath(new URL("../setup", import.meta.url)),
+    join(env.OPERATARI_KIT_TARGET || join(homedir(), ".claude"), "skills", "setup"),
+  ];
+  const script = places.map((p) => join(p, "drift.mjs")).find((p) => existsSync(p));
+  if (!script) return "Not compared: this machine has no /setup, or an old one (node install.mjs --update)";
+  const r = spawnSync(process.execPath, [script, repo], { encoding: "utf8", timeout: 60_000, windowsHide: true });
+  return r.stdout?.trim() || `Not compared: ${(r.stderr || r.error?.message || "it said nothing").trim().split("\n").at(-1)}`;
+}
+
 function main(argv) {
   const [cmd, file, reply] = argv;
+  if (cmd === "setup") {
+    console.log(setupLines(resolve(file ?? ".")));
+    return 0;
+  }
   if (cmd === "map") {
     console.log(JSON.stringify(mapStatus(resolve(file ?? ".")), null, 2));
     return 0;
@@ -595,7 +616,7 @@ function main(argv) {
     return 0;
   }
   if (!["size", "tier", "render", "approve"].includes(cmd) || !file) {
-    console.error('usage: node plan.mjs size|tier|render <plan.json> | approve <plan.json> "<reply>" | map|look [<repo dir>]');
+    console.error('usage: node plan.mjs size|tier|render <plan.json> | approve <plan.json> "<reply>" | map|setup|look [<repo dir>]');
     return 2;
   }
   const plan = JSON.parse(readFileSync(resolve(file), "utf8"));

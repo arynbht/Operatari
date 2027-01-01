@@ -57,6 +57,7 @@ const PICTURE = /\.(?:png|jpe?g|gif|webp)$/i;
 /** What the repo's own risk paths say a card is about. */
 const RISKS = {
   auth: "security",
+  money: "security",
   payments: "security",
   billing: "security",
   personalData: "legal",

@@ -31,7 +31,7 @@ export function run(dir, { dryRun = false } = {}) {
   const before = settings.hooks?.PreToolUse ?? [];
   const missing = DENY.filter((rule) => !deny.includes(rule));
   const hasHook = JSON.stringify(before).includes("guard-commands.mjs");
-  if (missing.length === 0 && hasHook) return { status: "ok", lines: [`${FILE} already has the guard rules`] };
+  if (missing.length === 0 && hasHook) return { status: "ok", lines: [`${FILE} already has the guard rules`], added: [] };
   const next = {
     ...settings,
     permissions: { ...settings.permissions, deny: [...deny, ...missing] },
@@ -41,8 +41,8 @@ export function run(dir, { dryRun = false } = {}) {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, withEol(`${JSON.stringify(next, null, 2)}\n`, detectEol(dir)));
   }
-  const what = [...missing, ...(hasHook ? [] : ["the guard hook"])].join(", ");
-  return { status: "ok", lines: [`${FILE} ${dryRun ? "would get" : "now has"}: ${what}`] };
+  const added = [...missing, ...(hasHook ? [] : ["the guard hook"])];
+  return { status: "ok", lines: [`${FILE} ${dryRun ? "would get" : "now has"}: ${added.join(", ")}`], added };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

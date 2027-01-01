@@ -32,6 +32,7 @@ import { type Notifier, unreachableLine } from "./notify.js";
 import { type CleanEnv, sweepMergedCards } from "./clean.js";
 import { eventLine } from "./run-events.js";
 import { missingRoles, roleFileProblems } from "./role-files.js";
+import { type SetupGap, setupLines } from "./setup-drift.js";
 import { takeOver } from "./take-over.js";
 import {
   answerLines,
@@ -90,6 +91,8 @@ export interface RunEnv {
   prs: PrOpener;
   /** Reads GitHub's checks on the branch a run merges into; without it, they are not looked at. */
   readChecks?: LoopDeps["readChecks"];
+  /** What in the repo's setup no longer fits its code; without it, nothing is said. */
+  setupGaps?(repo: string): Promise<SetupGap[]>;
   store: StateStore;
   os: PreflightDeps["os"];
   env: Readonly<Record<string, string | undefined>>;
@@ -142,6 +145,8 @@ interface Plan {
   checks: string;
   /** Roles without their current file, and the fix; empty when all is well. */
   roleFiles: string[];
+  /** What in the setup no longer fits the code. */
+  setup: SetupGap[];
   limits: { maxCards?: number; maxMinutes?: number };
   /** The most cards at once. */
   lanes: number;
@@ -209,6 +214,7 @@ function renderPlan(p: Plan, go: boolean, failed: boolean): string {
   );
   if (p.roleFiles.length)
     l.push("role files:", ...p.roleFiles.map((x) => `  ${x}`));
+  l.push(...setupLines(p.setup));
   if (failed) l.push("preflight failed: refusing to run.");
   else if (p.preflight.some((x) => !x.report.ok))
     l.push(
@@ -403,6 +409,9 @@ async function execute(
   return OK_STOPS.has(summary.stopReason) ? 0 : 2;
 }
 
+const gapsIn = (env: RunEnv, repo: string): Promise<SetupGap[]> =>
+  env.setupGaps?.(repo) ?? Promise.resolve([]);
+
 /** What stands in each card's way now, before anything runs. */
 async function checkEach(
   preflight: (i: PreflightInput) => Promise<PreflightReport>,
@@ -485,6 +494,7 @@ export async function runRun(
       permissions,
       checks: describeChecks(env.platform, config.commands, base),
       roleFiles: await roleFileProblems(env.fs, repo),
+      setup: await gapsIn(env, repo),
       limits,
       lanes,
       decisions: decisionsOf(flags, saved),

@@ -1,13 +1,13 @@
-# Rachetari pilots: what failed, why, and what next
+# Operatari pilots: what failed, why, and what next
 
 Written 2026-12-10 from the two pilots (breathband-console from 2026-11-26, WorkStep from
-2026-12-08), the WorkStep trial log (`docs/workstep-trial-findings.md`, Rachetari PR #125),
+2026-12-08), the WorkStep trial log (`docs/workstep-trial-findings.md`, Operatari PR #125),
 the proposed refit packages 4.13 to 4.17 (PR #126), the runner code and the PR history of
 both repos.
 
 ## The aim
 
-Rachetari should let me approve a day's work in one message and then leave. While I'm
+Operatari should let me approve a day's work in one message and then leave. While I'm
 away it builds the cards. Each card is built against skills, checked, and reviewed by a
 fresh agent. When I come back I find several PRs to review and one list of questions.
 Small problems get fixed without me. Only real decisions wait for me.
@@ -31,7 +31,7 @@ rest.
 The fleet of skills was meant to design the cards. It never did.
 
 - **Cause in the code.** `/plan` reads DESIGN.md, CONSTRAINTS.md, CHECKLIST.md,
-  BACKLOG.md and `rachetari.json`, and no skills. `/card` lists "at most three from
+  BACKLOG.md and `operatari.json`, and no skills. `/card` lists "at most three from
   `skills/INDEX.md`" for the builder to read. So a skill is only reading for the builder.
   The criteria, the look and how the work splits into cards are all settled before any
   skill is involved.
@@ -39,7 +39,7 @@ The fleet of skills was meant to design the cards. It never did.
   and `docs/native-writing`. `/setup` had copied only `quality/deslop`. The builders
   were told to read skills that weren't there, and none of them said so (F25).
 - **The second failure.** The design skills that set my bar (impeccable, Emil design-eng,
-  taste) ship hooks, and Rachetari's scan blocked them. What the cards had left were
+  taste) ship hooks, and Operatari's scan blocked them. What the cards had left were
   mechanical checks: 44 px targets, axe and overflow. The cards passed those and still
   looked generic ("sad and pathetic"). The redesign that worked was done off-card, with
   the skills read as plain text and me picking a direction from a few options.
@@ -51,7 +51,7 @@ hold by itself.
 
 | What happened                                                       | Whose problem   | What the runner did                                      |
 | ------------------------------------------------------------------- | --------------- | -------------------------------------------------------- |
-| Dirty checkout, low RAM, a leftover dev server, Vite's project lock | Rachetari's own | held; two in a row stop the whole run                    |
+| Dirty checkout, low RAM, a leftover dev server, Vite's project lock | Operatari's own | held; two in a row stop the whole run                    |
 | A check failed                                                      | the builder's   | one fix round, then held                                 |
 | A small, correct review finding                                     | the builder's   | held; the card is rebuilt from scratch (F21)             |
 | Screenshot evidence saved outside Files in scope                    | paperwork       | held (F16)                                               |
@@ -78,7 +78,7 @@ Every refit package ended with "UNTESTED: a real WorkStep run". On first contact
 every run hit a different defect:
 
 - `.cmd` spawning on Windows (F1)
-- `.rachetari/` dirtying the checkout (F5)
+- `.operatari/` dirtying the checkout (F5)
 - no role files in the repo (F6)
 - no `node_modules` in the card worktree (F8)
 - the card's own file flagged by the scope check (F9)
@@ -155,8 +155,8 @@ card text, rather than code, were already slowing the line on 2026-11-26.
    it. The PR body carries the criteria, the evidence and the reviewer's verdict.
 5. **Make the kit project-neutral.**
    - `/setup` installs builder, reviewer and drafter role files that read their commands
-     from `rachetari.json` (F6, F28).
-   - It adds `.rachetari/` to the repo's ignore file (F7).
+     from `operatari.json` (F6, F28).
+   - It adds `.operatari/` to the repo's ignore file (F7).
    - It links dependencies into card worktrees.
 6. **Lanes and stacked cards come last** (refit 4.16, 4.17). Once nothing stalls, they buy
    speed. Before that, they multiply the holds. Until then the manual line does this job.

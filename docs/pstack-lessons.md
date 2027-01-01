@@ -63,7 +63,7 @@ change waits for the owner's yes (CLAUDE.md rule 4).
 Read 2026-12-21 from `michael-denyer/pstack-claude`: 74 skills (25 of them principles),
 22 playbooks, 4 agents, and the repo's own tooling. "Helps" means it helps a solo
 developer working with Claude Code, whatever the project. "Here" says how it stands in
-Rachetari: **take** (in §3), **have** (Rachetari already does it), **later** (with a
+Operatari: **take** (in §3), **have** (Operatari already does it), **later** (with a
 planned package), or **no**.
 
 ### Code quality and review
@@ -110,7 +110,7 @@ planned package), or **no**.
 | `show-me-your-work`                        | Append-only decision log, evidence as pointers.                                                         | yes               | have, in part (`DECISIONS.md`); runner records in 4.19 |
 | `reflect`                                  | Mine a session for lessons and route each to a skill edit.                                              | yes               | later (run it by hand at session end)                  |
 | `automate-me`                              | Turn your habits into a personal `-mode` skill.                                                         | yes               | no (user-level, outside the repo)                      |
-| `what-did-i-get-done`                      | Summary of your commits over a date range.                                                              | yes               | no (`git log`; `rachetari status` later)               |
+| `what-did-i-get-done`                      | Summary of your commits over a date range.                                                              | yes               | no (`git log`; `operatari status` later)               |
 
 ### Making rules stick
 
@@ -121,13 +121,13 @@ planned package), or **no**.
 | Generator with `--check` (`tools/generate.mjs`) | One source per fact, stamped into copies; CI fails on a stale copy.                                                                     | yes   | take (§3, 2)                                      |
 | `CONTEXT.md` glossary                           | One line per concept the design discussions use.                                                                                        | yes   | take (§3, 11)                                     |
 | `changes/` fragments                            | Each change writes its own changelog file; a release folds them. No conflicts between branches.                                         | yes   | have (parked lines live in each card)             |
-| `setup-pstack`, `models.json`                   | Model and effort per role.                                                                                                              | yes   | have (`models.roles` in `rachetari.json`)         |
+| `setup-pstack`, `models.json`                   | Model and effort per role.                                                                                                              | yes   | have (`models.roles` in `operatari.json`)         |
 | `poteto-mode` router + SessionStart hook        | Routes every task to a playbook; always on.                                                                                             | no    | no (19 KB every session; fights the card process) |
 | `poteto-help`                                   | Help for pstack itself.                                                                                                                 | no    | no                                                |
 
 ### Principles (25)
 
-All are short. Most are already Rachetari rules under other names.
+All are short. Most are already Operatari rules under other names.
 
 | Principle                                                                                      | Here                                                          |
 | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
@@ -152,7 +152,7 @@ All are short. Most are already Rachetari rules under other names.
 | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | Bug fix, feature, refactoring, opening a PR, shipping                                                           | have (card process; runner delivery). Take two rules: the refactoring "pin the behaviour first" and the PR body headings (§3, 7)       |
 | Pause safely, session pickup                                                                                    | take (§3, 1)                                                                                                                           |
-| Autonomous run, autopilot full and stack, hillclimb, eval                                                       | have, in part (`rachetari run`); the rest no                                                                                           |
+| Autonomous run, autopilot full and stack, hillclimb, eval                                                       | have, in part (`operatari run`); the rest no                                                                                           |
 | Babysit, worktree cleanup                                                                                       | have (`scripts/gc.mjs`, the sweep). Rule worth checking in the sweep: count uncommitted and untracked files before deleting a worktree |
 | Investigation, runtime and trace forensics, perf, visual parity, prototype, multi-phase plan, authoring a skill | no (one-off; read them when the need comes)                                                                                            |
 
@@ -165,7 +165,7 @@ All are short. Most are already Rachetari rules under other names.
 | markdownlint                                                               | no (prettier formats the docs)                        |
 | Script contracts in hooks (allow a script only with known argument shapes) | have, in spirit (`guard-commands.mjs`)                |
 
-## 3. The refined list for Rachetari, in order
+## 3. The refined list for Operatari, in order
 
 Each line is one commit or a few. Status is kept here as the work goes.
 

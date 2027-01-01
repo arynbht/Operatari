@@ -6,8 +6,8 @@ Three lists. I order "Next up". Sessions only ever append to "Parked".
 
 Ordered. The top line becomes the next `CARD.md`.
 
-1. 2026-12-21 [product] The desktop reads cards with its own parser (now v1 and v2) instead of `@arynbht/rachetari-card`; switching it is a new workspace dependency for the desktop, so it needs the owner · seen on review step 2 · `apps/desktop/src/main/kit/parse.ts`
-2. 2026-12-25 [debt] Split `runLoop` (426 lines of code, about 28 functions nested in it) into named steps that share an explicit run context, after the first real `rachetari run` has passed; pin today's behaviour with the run-loop tests first, and undo the moves made only to fit the file limit (`loop-helpers.ts`, `run-config.ts`) where they don't stand on their own (owner: "park the runLoop split") · `packages/runner/src/loop/run-loop.ts`
+1. 2026-12-21 [product] The desktop reads cards with its own parser (now v1 and v2) instead of `@arynbht/operatari-card`; switching it is a new workspace dependency for the desktop, so it needs the owner · seen on review step 2 · `apps/desktop/src/main/kit/parse.ts`
+2. 2026-12-25 [debt] Split `runLoop` (426 lines of code, about 28 functions nested in it) into named steps that share an explicit run context, after the first real `operatari run` has passed; pin today's behaviour with the run-loop tests first, and undo the moves made only to fit the file limit (`loop-helpers.ts`, `run-config.ts`) where they don't stand on their own (owner: "park the runLoop split") · `packages/runner/src/loop/run-loop.ts`
 
 ## Parked
 

@@ -10,5 +10,5 @@ rules are in `CLAUDE.md`, `.claude/rules/`, `SCOPE.md`, `CONSTRAINTS.md` and
 - `kit-trial-2026-11-25.md`, `queue-2026-11-25.md`, `army-mode.md`: the manual line's
   kit trial, its day queue, and a proposal for running several cards at once.
 - `agents/`: the manual line's `builder`, `drafter` and `inspector` subagents. The line
-  is frozen; the runner's role files are `.claude/agents/rachetari-*.md`. To bring one
+  is frozen; the runner's role files are `.claude/agents/operatari-*.md`. To bring one
   back, move it to `.claude/agents/`.

@@ -77,11 +77,9 @@ word that isn't here, add it. When two words name one thing, pick one and note t
 
 ## History
 
-- **Rachetari**: this repo's name until 2026-12-30 (D-31). The code still reads
-  `rachetari.json`, `.rachetari/` and its other old names, and never writes them. Dated
-  records (`cards/done/`, `docs/archive/`, reviews, decisions) keep the name they were
-  written with.
-- **Rivetari**: the name before that (D-22), parked at `32f4b88`. No longer read.
+- **Operatari** has had this name since 2026-12-30 (D-31). Records written before that day
+  were changed to it.
+- **Rivetari**: an earlier version (D-22), parked at `32f4b88`. No longer read.
 - **WorkStep**, **BreathBand**: the pilot projects the runner and the manual line were
   tried on (`docs/workstep-trial-findings.md`, `docs/pilots-postmortem.md`).
 - **Dinner test**: the acceptance test for the runner. Start a day's cards, leave for 90

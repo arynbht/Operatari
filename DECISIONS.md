@@ -747,3 +747,39 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
 
 - **Not proved:** a whole run with these at its end, and the second trial of each.
 - **Reverse:** `"lastLook": []`; take the plan checker's line out of `/plan`; delete `LESSONS.md`.
+
+## D-44 · owner, 2027-01-01 · The skills are tidied, and none is claimed to make a card better
+
+- **Asked:** step 6 of the approved plan, "tidy the skills": update three copies, add three, write
+  one for releasing desktop apps, fix the wrong picks, then "test on old cards with/without, remove
+  what doesn't help". Started on "Alright start the items that are still left to do".
+- **Updated:** test-driven development, debugging, security hardening with its patterns, the
+  performance checklist, and the browser skill, each to a named commit of its source.
+- **Added:** `development/diagnosing-bugs`, `product/grilling`, `security/security-threat-model`,
+  `references/agent-first-clis.md`, and our own `cicd/desktop-release`. `/plan` asks in rounds when
+  the idea is loose.
+- **Picks fixed:** sample data no longer brings a migrations skill, a `clients/` folder no longer
+  brings the confidentiality one, a backup card brings only the backup one, and a refactor brings no
+  screen skill for its file names alone.
+- **The test:** four old cards of Applitari, built twice from the same commit, with their skills and
+  with none.
+
+  |                                              | With skills | Without                |
+  | -------------------------------------------- | ----------- | ---------------------- |
+  | Cards merged                                 | 4 of 4      | 3 of 4, one held       |
+  | Times a review sent a card back              | 2           | 5                      |
+  | Cost                                         | $7.59       | $10.55                 |
+  | A builder's turn on the small model, average | $0.54       | $0.48                  |
+  | Private questions wrongly let through        | 1,090       | 1,463, of 1,544 unseen |
+  | Ordinary questions wrongly stopped           | 87          | 9, of 305 unseen       |
+
+- **What it doesn't show:** that skills make better code. Each half's tests were run on the other
+  half's code. The card that passed its first review with skills has the faults that the other half
+  was sent back for, so part of the price gap is which faults a reviewer happened to see. On the
+  privacy card the skills gave a more careful answer, and a more annoying one; both were poor.
+- **Decided:** nothing is removed on four cards, and nothing more is added without a card that
+  needed it. Every skill costs about six cents a build.
+- **What it did show:** one good review is not proof. The same fault was caught by one reviewer and
+  passed by another, which is the case for the tester and attacker at the end of a run (D-43).
+- **Not proved:** the new skills on a real card. None of the four cards called for one.
+- **Reverse:** each skill is a folder and its lines in `skills/map.json`; take both out.

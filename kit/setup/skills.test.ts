@@ -59,6 +59,12 @@ describe("which skills a card gets", () => {
     expect(names({ files: ["src/a.ts", "src/auth/after.png"] })).toEqual([]);
   });
 
+  it("gives a refactor no screen skill for its files' names alone", () => {
+    const screens = { skills: [{ name: "ui/screens", discipline: "ux", why: "a screen", when: "screen", files: ["**/*.tsx"] }] };
+    const picked = (o: object) => pickFor(card({ files: ["src/page.tsx"], ...o }), screens).length;
+    expect([picked({}), picked({ title: "refactor(page): one helper" }), picked({ title: "refactor: move", ui: true })]).toEqual([1, 0, 1]);
+  });
+
   it("puts what the files say before what the title says", () => {
     expect(names({ title: "feat: show the password by keyboard", files: ["README.md"] })).toEqual([
       "docs/writing",

@@ -69,6 +69,8 @@ const RISKS = {
 function reason(skill, card) {
   if (skill.when === "redesign") return card.redesign ? { because: "a redesign" } : undefined;
   if (skill.when === "screen" && card.ui) return { because: "a screen", byFile: true };
+  // A refactor keeps the screen as it is, whatever its files are called.
+  if (skill.when === "screen" && /^refactor\b/.test(card.title ?? "")) return undefined;
   const globs = (skill.files ?? []).map(globToRegExp);
   const file = (card.files ?? []).find((f) => !PICTURE.test(f) && globs.some((g) => g.test(f)));
   if (file) return { because: file, byFile: true };

@@ -206,6 +206,10 @@ before you write any.
    it in, in plain words: one page, about 500 words besides "For a business client". A later stage of a job with an accepted brief uses that
    brief: go to step 4. Leave out "For a business client" unless it is for another company; for
    one, every line there gets an answer or "not needed: why".
+   **When the idea is loose, or I say "grill me",** settle it before the brief, in rounds. Each
+   round asks everything that can be asked now, numbered, each with your recommendation, worded so
+   that "yes" takes it. My answers open the next round, and we are done when nothing is left
+   open. Look facts up yourself; ask me only what is mine to decide.
 3. **Ask me to accept it.** Show it with your pushback and at most five questions, each with
    your recommendation, and stop. What it is built with is one of them on a new product. Ask a
    fact only I or the client can know as a question to find out, not as a guess to agree to: it

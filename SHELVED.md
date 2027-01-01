@@ -93,7 +93,7 @@ Each entry: what, why, the options, what I'd recommend, the placeholder, and the
 
 ## S-10 · T-0005 · Skill impeccable (scan blocked upstream; the trimmed fork is the owner's)
 
-- **What:** pbakaus/impeccable `.agents/skills/impeccable` @3842da6e, Apache-2.0; the owner's trimmed fork is `arynbht/impeccable@9563f828` on branch `rivetari`.
+- **What:** pbakaus/impeccable `.agents/skills/impeccable` @3842da6e, Apache-2.0; the owner's trimmed fork is `arynbht/impeccable@9563f828` on branch `rivetari` (the fork was deleted on 2026-12-31; the trimmed copy is `skills/ui/impeccable/`).
 - **Why:** The scan blocked upstream (5 findings in `reference/hooks.md`, which writes `.claude/settings.local.json`). The fork removes hooks.md and scans clean, but tonight's rules never take a skill from a fork, and the fork's engine binary still contains the hook installer and telemetry.
 - **Options:** (a) Take the fork after reading it, with its config switching the hook installer and telemetry off. (b) Leave it out.
 - **Recommend:** Owner's call; if (a), push a tag on the fork so the pin can't be orphaned.

@@ -69,11 +69,11 @@ describe("what a card's changes are measured against (trial F51)", () => {
       "origin/develop",
     );
     const report = await checks(mine, ["card.ts"]);
-    expect(report.outOfScope).toEqual([]);
+    expect(report.unnamed).toEqual([]);
     expect(report.ok).toBe(true);
   });
 
-  it("still holds a file of the card's own that is out of scope", async () => {
+  it("still lists a file of the card's own that it does not name", async () => {
     const { mine, other } = await twoRunners();
     await commit(other, "theirs.ts");
     git(other, "push", "-q", "origin", "develop");
@@ -81,7 +81,7 @@ describe("what a card's changes are measured against (trial F51)", () => {
     git(mine, "merge", "-q", "--no-edit", "origin/develop");
 
     const report = await checks(mine, ["something-else.ts"]);
-    expect(report.outOfScope.map((f) => f.path)).toEqual(["card.ts"]);
+    expect(report.unnamed.map((f) => f.path)).toEqual(["card.ts"]);
   });
 
   it("keeps the local base before the card has merged the newer one", async () => {

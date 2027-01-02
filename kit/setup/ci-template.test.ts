@@ -1,6 +1,7 @@
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -8,6 +9,7 @@ import {
   ALLOWANCE_USD,
   detectStack,
   estimateMinutes,
+  missingSteps,
   renderWorkflow,
   run,
 } from "./ci-template.mjs";
@@ -180,17 +182,41 @@ describe("run", () => {
     expect(result.lines.join("\n")).toContain("Linux minutes a month");
   });
 
-  it("writes ci.kit.yml beside an existing workflow and never over it", () => {
+  it("writes a draft GitHub doesn't run when the repo has a workflow, and never over either", () => {
     const mine = "name: mine\n";
     const dir = repo({ "package.json": pkg({ test: "x" }), ".github/workflows/ci.yml": mine });
     run(dir);
     expect(readFileSync(join(dir, ".github/workflows/ci.yml"), "utf8")).toBe(mine);
-    const kit = join(dir, ".github/workflows/ci.kit.yml");
+    const kit = join(dir, ".github/ci.kit.yml");
+    expect(readdirSync(join(dir, ".github/workflows"))).toEqual(["ci.yml"]);
     expect(readFileSync(kit, "utf8")).toContain("name: CI");
     // A second run leaves the kit copy as it is.
     writeFileSync(kit, "edited\n");
     expect(run(dir).lines[0]).toContain("already exists");
     expect(readFileSync(kit, "utf8")).toBe("edited\n");
+  });
+
+  it("says a draft an older kit left among the workflows runs on GitHub, and adds no second", () => {
+    const dir = repo({ "package.json": pkg({ test: "x" }), ".github/workflows/ci.yml": "on: pull_request\n", ".github/workflows/ci.kit.yml": "x" });
+    expect(run(dir).lines[0]).toMatch(/ci\.kit\.yml is an old draft, and GitHub runs it beside ci\.yml.*Lacking: .*test/);
+    expect(existsSync(join(dir, ".github/ci.kit.yml"))).toBe(false);
+  });
+
+  it("counts a package script as what it does, and a comment as nothing", () => {
+    const scripts = { test: "x", lint: "y", "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml", check: "pnpm lint && pnpm test" };
+    const dir = repo({ "package.json": pkg(scripts), "pnpm-lock.yaml": "", "src-tauri/Cargo.toml": "" });
+    const lacks = (text: string) => missingSteps(detectStack(dir), `on: pull_request\n${text}`);
+    const rust = ["lint (Rust, src-tauri)", "tests (Rust, src-tauri)"];
+    expect(lacks("run: pnpm check")).toEqual(expect.arrayContaining(rust));
+    expect(lacks("run: pnpm check")).not.toContain("test");
+    expect(lacks("run: pnpm test:rust")).toContain("test");
+    expect(lacks("run: pnpm test:rust")).not.toContain("tests (Rust, src-tauri)");
+    expect(lacks("  # cargo clippy, cargo test and pnpm test")).toEqual(expect.arrayContaining([...rust, "test"]));
+  });
+
+  it("doesn't run a format script that rewrites files, which can't fail", () => {
+    expect(detectStack(repo({ "package.json": pkg({ format: "prettier --write ." }) })).scripts).toEqual([]);
+    expect(detectStack(repo({ "package.json": pkg({ format: "prettier --write .", "format:check": "prettier --check ." }) })).scripts).toEqual(["format:check"]);
   });
 
   it("writes nothing on a dry run or an unknown stack", () => {
@@ -220,5 +246,110 @@ describe("renderWorkflow permissions and build (3.12)", () => {
   it("detects a build script without adding it to the checks", () => {
     const dir = repo({ "package.json": pkg({ test: "y", build: "z" }) });
     expect(detectStack(dir)).toMatchObject({ build: true, scripts: ["test"] });
+  });
+});
+
+describe("a repo with more than one language", () => {
+  const steps = (files: Record<string, string>) => {
+    const text = renderWorkflow(detectStack(repo(files)));
+    return text.split(/\n {6}- /).slice(1);
+  };
+  const app = { "package.json": pkg({ test: "x", e2e: "y" }), "pnpm-lock.yaml": "", "src-tauri/Cargo.toml": 'tauri = "2"' };
+
+  it("checks every part, in its own folder, only when a PR changes it", () => {
+    const rust = steps(app).filter((s) => s.includes("(Rust, src-tauri)"));
+    expect(rust.map((s) => /"(.*) \(Rust/.exec(s)?.[1])).toEqual(["Linux libraries", "package scan", "lint", "tests"]);
+    expect(rust[3]).toContain("working-directory: src-tauri\n");
+    expect(rust[3]).toContain("cargo test");
+    for (const s of rust) expect(s).toContain("contains(steps.scope.outputs.parts, '(src-tauri)')");
+    expect(steps(app).join("\n")).toContain("for part in src-tauri; do");
+    expect(steps(app).join("\n")).toContain("\\.(sql|proto");
+  });
+
+  it.skipIf(process.platform === "win32")("works out what a pull request needs, and stops when git can't compare", () => {
+    const dir = repo({ "package.json": "{}", "src-tauri/Cargo.toml": "", "src-tauri/src/a.rs": "a\n".repeat(9), "src/a.ts": "" });
+    const script = /name: Scope\n.*\n.*run: \|\n([\s\S]*?)\n {6}- /.exec(renderWorkflow(detectStack(dir)))?.[1]?.replace(/^.*rustc.*$/m, "") ?? "";
+    const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: dir, encoding: "utf8" });
+    git("init", "-q");
+    git("add", "-A");
+    git("commit", "-qm", "start");
+    git("update-ref", "refs/remotes/origin/develop", "HEAD");
+    const scope = (change: () => void, base = "develop") => {
+      git("reset", "-q", "--hard", "origin/develop");
+      change();
+      git("add", "-A");
+      git("commit", "-qm", "change");
+      const env = { ...process.env, GITHUB_EVENT_NAME: "pull_request", GITHUB_BASE_REF: base, GITHUB_OUTPUT: join(dir, ".git", "out") };
+      const r = spawnSync("bash", ["-e", "-c", script], { cwd: dir, encoding: "utf8", env });
+      return r.status === 0 ? r.stdout.trim().split("\n").join(" ") : "stopped";
+    };
+    const wrote = (path: string) => () => {
+      mkdirSync(dirname(join(dir, path)), { recursive: true });
+      writeFileSync(join(dir, path), "new");
+    };
+    expect(scope(wrote("README.md"))).toBe("docs=true parts=");
+    expect(scope(wrote("src/a.ts"))).toBe("docs=false parts=");
+    for (const path of ["src-tauri/src/b.rs", ".github/workflows/ci.yml", "migrations/cases.json"])
+      expect(scope(wrote(path)), path).toBe("docs=false parts=(src-tauri)");
+    expect(scope(() => git("mv", "src-tauri/src/a.rs", "src/a.rs"))).toBe("docs=false parts=(src-tauri)");
+    expect(scope(wrote("README.md"), "gone")).toBe("stopped");
+  });
+
+  it("leaves a repo with one language as it was", () => {
+    const text = steps({ "package.json": pkg({ test: "x" }) }).join("\n");
+    expect(text).not.toContain("outputs.parts");
+    expect(text).not.toContain("parts=");
+  });
+
+  it("checks a root in a language the template has no steps of its own for", () => {
+    const text = steps({ "composer.json": "{}", artisan: "" }).join("\n");
+    expect(text).toContain("composer install");
+    expect(text).toContain("php artisan test");
+    expect(text).not.toContain("working-directory");
+  });
+
+  it("runs a check the owner set, and leaves out one that is off", () => {
+    const also = [
+      { name: "C++ tests", dir: "engine", run: ["sh", "-c", "make check && ./check"] },
+      { name: "lint (Rust, src-tauri)", dir: "src-tauri", run: [] },
+      { name: "tests (Rust, src-tauri)", dir: "src-tauri", run: ["cargo", "nextest", "run"] },
+    ];
+    const dir = repo({ ...app, "operatari.json": JSON.stringify({ commands: { also } }) });
+    const text = renderWorkflow(detectStack(dir));
+    expect(text).toContain("for part in src-tauri engine; do");
+    expect(text).toContain(`name: "C++ tests (engine)"`);
+    expect(text).toContain("sh -c 'make check && ./check'");
+    expect(text).toContain("cargo nextest run");
+    expect(text).not.toContain("cargo clippy");
+    expect(run(repo({ "operatari.json": JSON.stringify({ commands: { also } }), ".github/workflows/own.yml": "x" })).lines[0]).toContain("C++ tests");
+  });
+
+  it("scans a Python part's packages, and installs only the tools it uses", () => {
+    const text = renderWorkflow(detectStack(repo({ ...app, "api/pyproject.toml": "[tool.pytest]" })));
+    expect(text).toContain("pip-audit");
+    expect(text).toContain("python -m pip install pytest -e .");
+  });
+
+  it("runs the repo's own end-to-end script, whatever it is called, with the browser it needs", () => {
+    const withBrowser = JSON.stringify({ scripts: { e2e: "playwright test" }, devDependencies: { "@playwright/test": "1" } });
+    expect(renderWorkflow(detectStack(repo({ "package.json": withBrowser })))).toContain("playwright install --with-deps chromium");
+    expect(renderWorkflow(detectStack(repo(app)))).toContain("run: pnpm run e2e");
+  });
+
+  it("writes nothing when the repo's own CI does it all, and names what it lacks when not", () => {
+    const own = "on: pull_request\ngitleaks semgrep\n run: pnpm audit\n run: pnpm run test\n";
+    const at = (extra: string) => repo({ ...app, ".github/workflows/own.yml": own + extra });
+    const full = at("run: cargo audit\n run: cargo clippy\n run: cargo test");
+    expect(run(full).lines[0]).toContain("already has every step");
+    expect(readdirSync(join(full, ".github", "workflows"))).toEqual(["own.yml"]);
+    expect(run(at("")).lines[0]).toContain(
+      "has no lint (Rust, src-tauri), tests (Rust, src-tauri), package scan (Rust, src-tauri): copy those steps into it",
+    );
+    // A folder's name is not a check of it, and what runs after the merge stops nothing.
+    writeFileSync(join(full, ".github", "workflows", "own.yml"), own + "paths: src-tauri");
+    writeFileSync(join(full, ".github", "workflows", "release.yml"), "on:\n  push:\n    branches: [main]\n run: cargo test");
+    const said = run(full).lines;
+    expect(said[0]).toContain("tests (Rust, src-tauri)");
+    expect(said.join("\n")).not.toContain("minutes a month");
   });
 });

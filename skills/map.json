@@ -105,7 +105,6 @@
       "discipline": "security",
       "why": "what may be stored or sent to an AI",
       "files": [
-        "**/clients/**",
         "**/inbox/**",
         "**/mailbox/**"
       ],
@@ -162,6 +161,21 @@
         "mcp server",
         "mcp servers",
         "mcp client"
+      ]
+    },
+    {
+      "name": "security/security-threat-model",
+      "discipline": "security",
+      "why": "where someone could get in, ranked",
+      "words": [
+        "threat model",
+        "threat modeling",
+        "threat modelling",
+        "attack surface",
+        "trust boundary",
+        "trust boundaries",
+        "abuse case",
+        "abuse cases"
       ]
     },
     {
@@ -255,15 +269,15 @@
       "files": [
         "**/migrations/**",
         "**/migration/**",
-        "**/*.sql",
         "**/schema.prisma",
         "**/schema.ts",
         "**/schema.rb",
         "**/schema/**",
         "**/drizzle/**",
         "**/alembic/**",
-        "**/db/**",
-        "**/models.py"
+        "**/models.py",
+        "**/db/**/*.sql",
+        "**/*migration*.sql"
       ],
       "words": [
         "migration",
@@ -279,7 +293,6 @@
         "new table",
         "foreign key",
         "unique constraint",
-        "seed script",
         "duplicate rows",
         "soft delete"
       ]
@@ -534,6 +547,30 @@
       ]
     },
     {
+      "name": "cicd/desktop-release",
+      "discipline": "cicd",
+      "why": "installers, signing, updates, the data on their computer",
+      "files": [
+        "**/tauri.conf.json",
+        "**/tauri.*.conf.json",
+        "**/electron-builder.*",
+        "**/installers.y*ml"
+      ],
+      "words": [
+        "installer",
+        "installers",
+        "code signing",
+        "code-signing",
+        "notarize",
+        "notarization",
+        "auto-update",
+        "auto update",
+        "updater",
+        "smartscreen",
+        "desktop release"
+      ]
+    },
+    {
       "name": "cicd/github-actions-hardening",
       "discipline": "cicd",
       "why": "safe GitHub Actions workflows",
@@ -601,7 +638,8 @@
         "point-in-time",
         "disaster recovery",
         "data loss",
-        "lost data"
+        "lost data",
+        "restore drill"
       ]
     },
     {
@@ -651,9 +689,6 @@
         "staging environment",
         "environment variable",
         "environment variables",
-        "backup",
-        "backups",
-        "restore drill",
         "cron",
         "scheduled job",
         "cost alert",
@@ -768,6 +803,25 @@
       ]
     },
     {
+      "name": "development/diagnosing-bugs",
+      "discipline": "development",
+      "why": "repeat a hard bug before guessing",
+      "words": [
+        "flaky",
+        "race condition",
+        "intermittent",
+        "hangs",
+        "freezes",
+        "root cause",
+        "memory leak",
+        "only sometimes",
+        "now and then",
+        "can't reproduce",
+        "cause is unknown",
+        "unknown cause"
+      ]
+    },
+    {
       "name": "development/debugging-and-error-recovery",
       "discipline": "development",
       "why": "find the cause, then fix it",
@@ -778,14 +832,8 @@
         "crashes",
         "crashed",
         "regression",
-        "root cause",
-        "flaky",
         "stack trace",
         "reproduce",
-        "race condition",
-        "intermittent",
-        "hangs",
-        "freezes",
         "wrong result"
       ]
     },
@@ -872,24 +920,6 @@
         "business rule",
         "calculation",
         "parser"
-      ]
-    },
-    {
-      "name": "testing/playwright-cli",
-      "discipline": "testing",
-      "why": "browser tests with Playwright",
-      "files": [
-        "**/*.e2e.*",
-        "**/e2e/**",
-        "**/playwright.config.*",
-        "**/playwright/**"
-      ],
-      "words": [
-        "playwright",
-        "end-to-end test",
-        "end-to-end tests",
-        "browser test",
-        "browser tests"
       ]
     },
     {

@@ -528,3 +528,260 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
 - **Not measured:** how much time it saves on a real run. Part of the four minutes was the
   owner's other work on the same machine.
 - **Reverse:** put `ROOM_AGAIN_MS` in `loop/run-loop.ts` back to 60 seconds.
+
+## D-37 · owner, 2027-01-01 · The second reviewer and the release command go
+
+- **Question:** which parts of Operatari have never earned their place.
+- **Found:** `operatari review --pr` and `operatari release` were not used on any of the three
+  projects. The runner has its own reviewer and shares no code with the older one.
+  `packages/engine` served only the older one.
+- **Chose:** the owner: "we can kill of the second review system and release command, write
+  that into the plan. Hold off on the stranger test because having a software security
+  testing suite might come in handy", then "I approve and agree with the points you raise in
+  the plan".
+- **Lost:** AI comments on a pull request opened by hand, and the ready-made list of changes
+  from `develop` to `staging`. GitHub writes its own release notes.
+- **Kept:** `createGhPrOpener`, which the runner opens its pull requests with, and the stranger
+  test, as it is.
+- **Reverse:** revert the commit. Nothing else depends on it.
+
+## D-38 · owner, 2027-01-01 · The shell lists every discipline of a one-person software company
+
+- **Question:** where the full list of disciplines, with the best skills for each, should live.
+- **Chose:** the owner: "See if we can incorporate the full list into another tab other than
+  health". A sixth tab, Disciplines, after Map.
+- **How:** the list is `skills/disciplines.json`: 56 disciplines in eight stages, each with two
+  to four skills. It is built into the app, so it is the same for every repo. A skill is
+  "yours" only when `skills/` has it, and a test checks that.
+- **Set aside for this:** `SCOPE.md` allows no new shell view beyond Phase 7's, and no shell
+  logic that reads anything but the repo's files. The owner asked for this one.
+- **Not proven:** no one has tried the skills marked "add". They were chosen by reading, often
+  only the first part. Read one in full, and check its licence, before it goes in `skills/`.
+- **Not done:** marking, for each project, which disciplines are covered.
+- **Reverse:** drop the tab from `Header.tsx` and `App.tsx`.
+
+## D-39 · `/setup` works in any language, and was proven on copies before this was written
+
+- **Question:** setup never worked on either app. What was wrong, and how far should the fix go?
+- **Chose:** the owner: "This system is supposed to be compatible with any framework or repo
+  its used in". So a warning that a language has no checks is not enough.
+- **How:**
+  - `kit/setup/stacks.mjs` knows Node, Deno, Python, Go, Rust, Ruby, PHP, Java or Kotlin, .NET,
+    Elixir, Dart and Swift, at the root and up to three folders deep, and a Makefile, justfile or
+    Taskfile where there is none of them. Each part gets its checks in `operatari.json` and its
+    steps in the CI workflow. For any other language, setup looks for the command, then asks.
+  - `commands.also` in `operatari.json` is new: `{ name, dir, run }` for each check of a part. The
+    runner runs one when the card changed a file in its folder. Older files work unchanged.
+  - Rust cards share one build folder, `.operatari/cargo-target`, so each doesn't build it all again.
+  - Claude may now start `/setup` once the owner agrees. It installs the guard rules, stops on a
+    copy with 50 or more unsaved files, and ends with what passed, failed and was skipped. With
+    nobody to answer, it takes the opt-ins that only add files, and leaves the ones that cost
+    money or block a push.
+  - `operatari run` on a project with no `operatari.json` says to type `/setup`.
+  - Setup replaces an older kit file and never one the owner edited: the kit keeps a hash of
+    every version it shipped (`template-history.json`; a test says when to add one).
+  - When vitest finds no test for a change to code, the card runs every test. On a copy of
+    Applitari a change to the extension broke a test that reads files from disk, and the card
+    passed. Now it fails.
+  - `builderHard` also builds a card that names a file in the owner's own risk paths.
+- **Proof:** seven setups by fresh agents, on an empty project, on two copies of Applitari
+  (without Operatari, and as it is) and on a small one in Python, Go and C++. The last four
+  used the new setup: each finished, and a second run of the scripts changed nothing. What
+  they found was fixed after, and checked by tests and by hand, not by an eighth setup.
+- **Limits:** the code scan's rules cover JavaScript, TypeScript and Python only. The checks
+  for Ruby, PHP and Java were run on small projects, good and broken; those for .NET, Elixir,
+  Dart, Swift and Deno are each tool's standard ones and have not been run.
+- **Reverse:** delete `commands.also` from a repo's `operatari.json`, or set a check's `run` to `[]`.
+
+## D-40 · owner, 2027-01-01 · Six things that slowed runs down are gone
+
+- **Question:** what to do about the slowdowns measured on the last projects.
+- **Chose:** the owner approved the plan that names them, with "builders may touch ordinary
+  files not on their card", then: "start on the slowdowns once setup is done".
+- **How:**
+  - **Ordinary files.** One the card didn't name no longer stops it. The reviewer is told and
+    blocks a change the card doesn't need, and the report and the pull request list it. Sign-in,
+    money, personal data, migrations, packages, CI and what steers the agents still stop when
+    the card didn't name them. Another card's file still has to be put back. This replaces the
+    scope rounds of D-32.
+  - **GitHub's checks.** A run looks at them before each card and each merge. When one fails on
+    the branch it merges into, a finished card becomes a pull request, no other starts, and the
+    owner hears which check and where. Each workflow's newest finished run counts, so a check
+    still running stops nothing. `--even-if-failing` lets the card that repairs them through.
+    Where GitHub can't be asked, the run goes on as before.
+  - **Broken screens.** A picture of an error page, a crash or an empty page sends the card back
+    before a reviewer reads it. It is looked for on every card that changes a screen, when the
+    repo takes pictures, not only on cards with a drawing.
+  - **Waiting cards.** A card is read again when it starts. One held for another card goes on
+    once that card is done, in the run or outside it. A repo with only `main` is brought up to
+    date at the start of a run.
+  - **Skills.** They follow the files a card changes, then the words of its title. On 98 real
+    cards that took the picks from 208 to 152, nearly all of those lost being stray words. A few that
+    fit were lost too, such as accessibility found by a word in a criterion: `"disciplines"` in the plan asks for one by name.
+  - **The guard.** It reads a command as a shell does, so text in quotes, a commit message or a
+    file being written is no longer taken for a command. What a shell inside it is told to run
+    still counts, and a line it can't follow is read the old, strict way. Commands in a loop
+    or a condition count now too; they never did.
+- **Not done:** the cheaper reviewer for small, safe changes. It stays off until it passes the
+  owner's test on 30 old reviews, which costs money and waits for a yes.
+- **Limits:** two cards side by side may now change the same unnamed file. The second to merge
+  then meets a conflict or has its checks run again, as it does today when `develop` moves.
+- **Reverse:** revert the commit. Nothing on disk changes its form.
+
+## D-41 · owner, 2027-01-01 · Setup keeps up with the code, and can be run one part at a time
+
+- **Question:** the owner: "Setting up CI, rules, organization, security, can those be added as
+  different /commands? Have them all run in the beginning, but setting these up in one go for a
+  codebase that changes doesn't feel right. Is there a better method for thesr kinds of things?"
+- **Chose:** the owner, of a comparison before each plan and run and of `/setup` parts: "yes, add
+  both to step 4 and start on it".
+- **How:**
+  - `kit/setup/drift.mjs` compares the setup with the code and changes nothing. It finds a part no
+    card checks, a check GitHub leaves out, a check or folder that is gone, files that look like
+    sign-in, money or personal data and that no pattern covers, the guard when it is off, and the
+    kit's own files when they are old. `/plan` puts what it says above its questions, and
+    `operatari run` prints it and goes on.
+  - `/setup ci`, `rules`, `security` and `deploy` each do one part, and `/setup check` only
+    compares. One command with parts, not four: the scans run inside the CI, so four would drift
+    apart.
+  - What the owner leaves as it is goes in `operatari.json` `setup.leave` and isn't said again.
+  - Deploying, and trying to break in, are offered once `CHECKLIST.md` says hardening or live.
+- **Found on the way:** money was in no default risk path, though the rules said a card stops for
+  it, and the defaults missed a folder named `sign-in`. Kit 0.5.0 adds both. A repo set up before
+  gets them with `/setup security` or `/setup`.
+- **Against "organization" as a part:** moving files in one go is risky and goes stale. The rules
+  for where code goes are in `CONSTRAINTS.md` ("Structure"), which builders and reviewers read,
+  and a big tidy-up is a card.
+- **Proof:** right after a setup it says nothing, which a test checks. On Applitari it found that
+  neither the cards nor GitHub check the Rust half; on Trackitari, that sign-in, payments, Stripe
+  and client links are kept for nobody.
+- **Changed by trying it:** two agents each ran `/setup ci` on a copy of Applitari and
+  `/setup security` on one of Trackitari, twice.
+  - The kit's CI draft was written among the workflows, where GitHub would have run it beside the
+    project's own, and it made the comparison say a gap was closed. It is `.github/ci.kit.yml` now,
+    and `/setup ci` copies the missing steps into the project's own file after a yes.
+  - Cards now run the format and dead-code scripts GitHub runs. A card merges into `develop` with
+    no pull request, so nothing else would have caught them.
+  - "Leave it" counts per file, so a file added to the same folder later is asked about.
+  - `operatari.json` is written the way prettier would, at the project's own line width.
+- **Limits:** it goes by file and folder names, so a payment hidden in `utils.ts` or a
+  `member.ts` that says who is signed in isn't found (`/setup security` has an agent read for those), and
+  a music app's `session.ts` is asked about once. The desktop app doesn't show it yet.
+- **Reverse:** delete `drift.mjs` and the lines that call it. `setup.leave` is then ignored.
+
+## D-42 · owner, 2027-01-01 · A big job is agreed on one page first, and planned one stage at a time
+
+- **Question:** the owner: "I want the planning agent to be more thorough. We want to be able to
+  ship enterprise work and workflows." Step 4 of the plan they approved.
+- **Chose:** the owner, of step 4: "yes, add both to step 4 and start on it". The brief, the areas
+  and the stages are for new products and client jobs, "not for a button", as the plan says.
+- **How:**
+  - `/plan` writes `docs/briefs/<name>.md`, one page, and stops until it is accepted. Software that
+    exists is run and read first. A job for another company also answers for company sign-in, roles,
+    a record of who did what, keeping clients' data apart, where data stays, and uptime.
+  - Only the next stage becomes cards, and it ends in something a person can use.
+  - Each of the fifteen areas of `CHECKLIST.md` gets its cards, or "already", "setup", "later" or
+    "doesn't apply, because". No card is made only to fill one.
+  - `plan.mjs` refuses to show or approve a big plan without these. Big is a brief, or more than
+    ten cards. A smaller plan is asked for none of it.
+  - A card that changes a screen names the file that gives it its data. `faults.mjs` checks that it
+    exists or that an earlier card makes it.
+  - `brief.mjs past` compares the last thirty guesses with what was built.
+- **The card limit goes from 300 lines to 600, tests included.** Guesses ran at a half to a third
+  of what was built, so the old limit never held. Measured on the 73 finished cards of three
+  projects, by what they came out at:
+
+  | Lines  | Cards | Sent back at least once | Cost per 100 lines | Needed a person |
+  | ------ | ----- | ----------------------- | ------------------ | --------------- |
+  | to 300 | 24    | 8%                      | $0.92              | 0               |
+  | to 500 | 14    | 7%                      | $0.38              | 0               |
+  | to 800 | 21    | 19%                     | $0.33              | 0               |
+  | over   | 14    | 28%                     | $0.30              | 6               |
+
+  Honest guesses with the old limit would have made two to three times as many cards. These are
+  finished cards only, of one owner's projects, so the limit is a guide and not a law.
+
+- **Proof:** agents planned three days on throwaway copies.
+  - A client's new idea: the brief asked what the clinics keep their diary in today, before
+    building one, and kept real patients out until there are backups and a privacy text.
+  - A big change to software that exists: reading it first showed that hours sent back could not
+    be corrected by anyone, and that a new role would still have seen the money.
+  - One button: all of this was skipped, and it took three minutes. Naming the data file showed
+    that the page didn't have the link to copy.
+  - The areas were mostly paperwork in both big plans. They stay because one line each is cheap.
+    Drop them if two real jobs find nothing by them.
+- **Limits:** nothing can check that an "already" is true or that the words after `Accepted:` are
+  the owner's. The skill says to look first, and to quote.
+- **Reverse:** delete `brief.mjs`, `BRIEF.md` and the skill's section, and set `LIMITS.lines` back.
+
+## D-43 · owner, 2027-01-01 · Three new roles and a lessons file, each on trial
+
+- **Question:** the owner: "I would like a few more agent profiles [...] Tool use, reflection on
+  built code (generator to evaluator), task decomp in the planner, memory and context management
+  if we don't have it already." Step 5 of the plan they approved.
+- **Chose:** the owner: "Alright, I approve and agree with the points you raise in the plan", then
+  "Alright start the items that are still left to do".
+- **How:**
+  - **Tester**, at the end of a run: uses what the run made, all cards together, as a user would,
+    then tries what should fail. Sonnet, high effort.
+  - **Attacker**, at the end of a run, only when a card changed sign-in, money or personal data:
+    tries to get in, on this computer. Opus, high effort.
+  - **Plan checker**, in `/plan`, once, only for a brief or more than ten cards: sees the owner's
+    words, the brief, the cards and the code, and not the planner's reasons.
+  - None can edit, and none holds up a card. What the first two find goes in the report and
+    `.operatari/bugs.md`, and something broken gives a notice. `"lastLook": []` in `operatari.json`
+    turns them off. A repo without the role files has neither.
+  - **`LESSONS.md`**, at most 200 lines. `/plan` shows what went wrong in the runs since the last
+    time and asks which to keep. A card's builder and reviewer get only the lines about its files.
+    What went wrong twice becomes a check, not a second line.
+- **Against fourteen specialists, one for each area:** the knowledge is in the skills a card gets.
+  A separate agent for each would read the same code again and cost each time.
+- **The rule for keeping one:** a role that finds nothing useful in two real runs goes.
+- **First trials, on finished work that had passed its review:**
+
+  | Role         | On                                        | Found                                                                                                                  | Cost  |
+  | ------------ | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----- |
+  | Tester       | Six merged cards of Applitari             | Two things wrong on screen, three smaller ones                                                                         | $1.31 |
+  | Attacker     | The same six                              | A private question worded so that the answer is saved and offered to other employers                                   | $2.02 |
+  | Plan checker | A trial plan of ten cards, for Trackitari | Seven gaps: two cards in the wrong order, a missing file, a link to a page another card makes, a check that can't fail | $2.46 |
+
+  Three of the plan checker's seven were looked up in the code, and hold.
+
+- **Not proved:** a whole run with these at its end, and the second trial of each.
+- **Reverse:** `"lastLook": []`; take the plan checker's line out of `/plan`; delete `LESSONS.md`.
+
+## D-44 · owner, 2027-01-01 · The skills are tidied, and none is claimed to make a card better
+
+- **Asked:** step 6 of the approved plan, "tidy the skills": update three copies, add three, write
+  one for releasing desktop apps, fix the wrong picks, then "test on old cards with/without, remove
+  what doesn't help". Started on "Alright start the items that are still left to do".
+- **Updated:** test-driven development, debugging, security hardening with its patterns, the
+  performance checklist, and the browser skill, each to a named commit of its source.
+- **Added:** `development/diagnosing-bugs`, `product/grilling`, `security/security-threat-model`,
+  `references/agent-first-clis.md`, and our own `cicd/desktop-release`. `/plan` asks in rounds when
+  the idea is loose.
+- **Picks fixed:** sample data no longer brings a migrations skill, a `clients/` folder no longer
+  brings the confidentiality one, a backup card brings only the backup one, and a refactor brings no
+  screen skill for its file names alone.
+- **The test:** four old cards of Applitari, built twice from the same commit, with their skills and
+  with none.
+
+  |                                              | With skills | Without                |
+  | -------------------------------------------- | ----------- | ---------------------- |
+  | Cards merged                                 | 4 of 4      | 3 of 4, one held       |
+  | Times a review sent a card back              | 2           | 5                      |
+  | Cost                                         | $7.59       | $10.55                 |
+  | A builder's turn on the small model, average | $0.54       | $0.48                  |
+  | Private questions wrongly let through        | 1,090       | 1,463, of 1,544 unseen |
+  | Ordinary questions wrongly stopped           | 87          | 9, of 305 unseen       |
+
+- **What it doesn't show:** that skills make better code. Each half's tests were run on the other
+  half's code. The card that passed its first review with skills has the faults that the other half
+  was sent back for, so part of the price gap is which faults a reviewer happened to see. On the
+  privacy card the skills gave a more careful answer, and a more annoying one; both were poor.
+- **Decided:** nothing is removed on four cards, and nothing more is added without a card that
+  needed it. Every skill costs about six cents a build.
+- **What it did show:** one good review is not proof. The same fault was caught by one reviewer and
+  passed by another, which is the case for the tester and attacker at the end of a run (D-43).
+- **Not proved:** the new skills on a real card. None of the four cards called for one.
+- **Reverse:** each skill is a folder and its lines in `skills/map.json`; take both out.

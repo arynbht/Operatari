@@ -17,6 +17,7 @@ import { dirname } from "node:path";
 
 import {
   createFileStore,
+  createGhChecks,
   createGhPrOpener,
   createGitRunner,
   createProcessRunner,
@@ -25,6 +26,7 @@ import {
 } from "@arynbht/operatari-runner";
 
 import type { RunEnv } from "./run.js";
+import { readSetupGaps } from "./setup-drift.js";
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -49,6 +51,7 @@ async function cpuPercent(): Promise<number> {
 /** The real set: real git, `claude -p` spawner, `gh`, files in `.operatari/`. */
 export function createRealRunEnv(): RunEnv {
   const proc = createProcessRunner();
+  const git = createGitRunner();
   return {
     fs: {
       exists: (p) =>
@@ -84,9 +87,11 @@ export function createRealRunEnv(): RunEnv {
           throw e;
         }),
     },
-    git: createGitRunner(),
+    git,
     proc,
     prs: createGhPrOpener(proc, process.env),
+    readChecks: createGhChecks(proc, git, process.env),
+    setupGaps: (repo) => readSetupGaps(proc, repo, process.env),
     store: createFileStore(),
     os: {
       platform: process.platform,

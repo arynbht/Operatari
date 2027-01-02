@@ -14,6 +14,7 @@ import { cardLines, delivered, isFailure } from "./loop-helpers.js";
 import { retryInfra, type RetryContext } from "./retry.js";
 import type { RunContext } from "./run-context.js";
 import type { CardState, StopReason } from "./types.js";
+import type { createWaiting } from "./waiting.js";
 
 /** This many failed cards one after another end the run: the fault is likely not theirs. */
 const MAX_IN_A_ROW = 3;
@@ -60,7 +61,12 @@ function retryContext(
 }
 
 /** A card's work, from its start to its outcome. */
-export function createWork(ctx: RunContext, finish: Finish, gate: Gate) {
+export function createWork(
+  ctx: RunContext,
+  finish: Finish,
+  gate: Gate,
+  waiting: ReturnType<typeof createWaiting>,
+) {
   const { deps, input, state, base, care, note, announce } = ctx;
   const { emit, save, writeReport, pipelineFor, cardInput } = ctx;
   const { finishCard, countDelivered, dropWork } = finish;
@@ -114,6 +120,7 @@ export function createWork(ctx: RunContext, finish: Finish, gate: Gate) {
     cs.lines = await cardLines(deps.pipeline.git, input.repoPath, base, cs);
     if (delivered(cs.outcome)) countDelivered(cs);
     await finishCard(cs);
+    await waiting.rereadAll();
     if (!isFailure(cs.outcome)) inARow = 0;
     else if (++inARow >= MAX_IN_A_ROW) {
       state.stopDetail = `${inARow} cards in a row failed; the last was ${cardId}`;

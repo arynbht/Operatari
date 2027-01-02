@@ -35,6 +35,16 @@ export interface RoleModel {
   effort: string;
 }
 
+/** Who looks at a run's work once it is all there (loop/last-look.ts). */
+export type LookRole = "tester" | "attacker";
+
+/** `broken` only with `how`: what to do to see it again. */
+export interface LookFinding {
+  severity: "broken" | "note";
+  what: string;
+  how: string;
+}
+
 /** operatari.json `models.roles`. */
 export type RoleModels = Partial<
   Record<
@@ -42,7 +52,8 @@ export type RoleModels = Partial<
     /** Builds the cards where a mistake costs most (builder-model.ts). */
     | "builderHard"
     /** Puts agents' reports into one sentence for the board (narrate.ts). */
-    | "narrator",
+    | "narrator"
+    | LookRole,
     RoleModel
   >
 >;
@@ -101,6 +112,9 @@ export type DiffFindingKind =
   | "test-updated"
   | "secret"
   | "ci-agent-config"
+  /** An ordinary file the card didn't name: no stop, the reviewer asks if the card needs it. */
+  | "unnamed"
+  /** Another card's file: it is never this card's to change. */
   | "out-of-scope";
 
 export interface DiffFinding {
@@ -115,7 +129,8 @@ export interface DiffFinding {
 }
 
 export interface CheckRun {
-  id: "setup" | "lint" | "typecheck" | "tests" | "e2e" | "scope" | "redesign";
+  /** setup, lint, typecheck, tests, e2e, scope, redesign, or a `commands.also` name. */
+  id: string;
   ok: boolean;
   /** Failures plus the tail only. */
   tail: string;
@@ -126,14 +141,26 @@ export interface CheckRun {
 export interface ChecksReport {
   ok: boolean;
   runs: CheckRun[];
-  /** Diff detectors that mean stop and ask (everything but out-of-scope and forOwner). */
+  /** Diff detectors that mean stop and ask: a risk the card didn't name, a test taken out. */
   stopAndAsk: DiffFinding[];
   /** Findings the card planned (risky files it names): delivered as a PR naming them. */
   forOwner: DiffFinding[];
   /** Older tests the card changed outside its Files in scope: no hold, listed for the owner. */
   olderTests: DiffFinding[];
-  /** Changed files outside Files in scope (evidence folders never count). */
+  /** Ordinary files it changed outside its Files in scope: for the reviewer and the report. */
+  unnamed: DiffFinding[];
+  /** Other cards' files it changed. */
   outOfScope: DiffFinding[];
+}
+
+/** A check of one part of the repo, such as the Rust half of a desktop app. */
+export interface PartCheck {
+  /** As it is reported: `tests (Rust, src-tauri)`. */
+  name: string;
+  /** The part's folder, repo-relative; the command runs in it. `.` is the whole repo. */
+  dir: string;
+  /** `[]`: turned off. */
+  run: string[];
 }
 
 /** Check commands as argv; each may be overridden from operatari.json. */
@@ -141,6 +168,8 @@ export interface CheckCommands {
   lint: string[];
   typecheck: string[];
   tests: string[];
+  /** Run after tests, each when the card changed a file in its folder. */
+  also?: PartCheck[];
   /** Run in order in the card worktree before lint (compose up, migrate the test database). */
   setup?: string[][];
   /** One end-to-end command, run after tests. Absent: not run. */
@@ -177,7 +206,7 @@ export type HeldReason =
  * What kind of problem held a card. Each class has its own handling:
  * - `infra`: the machine or remote, never the card. Clean up, retry once, then hold the card.
  * - `check`, `review`: the builder's. One fix round each, then hold the card.
- * - `scope`: a file outside Files in scope. Holds with the path named.
+ * - `scope`: another card's file. Holds with the path named.
  * - `question`: a decision for the owner. Holds the card and its dependents.
  * - `blocked`: a card it depends on is held. Never built without it.
  * A non-blocking review finding is not a hold: it rides along as a note.
@@ -192,7 +221,7 @@ export type Outcome =
   | { kind: "stopped"; reason: "usage-limit" | "timeout"; detail: string };
 
 /**
- * `scope`: the diff left the card's files and the builder takes that back. `integration`:
+ * `scope`: the diff changed another card's file and the builder takes that back. `integration`:
  * the checks failed once the newest base was merged in.
  */
 export type FixRoundKind = "check" | "review" | "scope" | "integration";
@@ -239,6 +268,11 @@ export interface PipelineDeps {
   /** Milliseconds since the epoch. */
   now(): number;
   prs: PrOpener;
+  /**
+   * What fails among GitHub's checks on the integration branch, in one line; undefined when
+   * nothing does or it can't be read. A low card is not merged onto a failing branch.
+   */
+  failingOnBase?: () => Promise<string | undefined>;
   /** The runner's own environment, to build agent environments from. */
   env: Readonly<Record<string, string | undefined>>;
   /** Optional event hook; a throwing listener never stops a run. */
@@ -296,6 +330,8 @@ export interface CardRunInput {
     agentMinutes?: number;
     /** operatari.json `fullCheckEvery`: merges between two full checks. Default 5. */
     fullCheckEvery?: number;
+    /** operatari.json `lastLook`: who looks at the whole run at its end. Default both. */
+    lastLook?: LookRole[];
     commands?: Partial<CheckCommands>;
     /** operatari.json `agentPermissions` (see permissions.ts). */
     agentPermissions?: AgentPermissionsConfig;
@@ -407,4 +443,15 @@ export type RunEvent =
       passed?: string;
       detail?: string;
     }
-  | { type: "run-stopped"; reason: string };
+  /** The tester or the attacker, on everything the run made (loop/last-look.ts). */
+  | {
+      type: "last-look";
+      role: LookRole;
+      result: "started" | "finished" | "not-run";
+      findings?: LookFinding[];
+      costUsd?: number;
+      minutes?: number;
+      model?: string;
+      detail?: string | undefined;
+    }
+  | { type: "run-stopped"; reason: string; detail?: string };

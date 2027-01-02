@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -143,13 +143,13 @@ describe("sizeCheck", () => {
         card("T-1", {
           files: "abcdefghijk".split(""),
           criteria: Array(6).fill({ text: "x", check: "y" }),
-          lines: 301,
+          lines: 601,
         }),
         card("T-2", { files: "abcdefghij".split("") }),
       ],
       { lines: 1500, cards: 5 },
     );
-    expect(r.tooBig).toEqual([{ id: "T-1", why: "11 files, 6 criteria, 301 lines" }]);
+    expect(r.tooBig).toEqual([{ id: "T-1", why: "11 files, 6 criteria, 601 lines" }]);
     expect(r.ok).toBe(false);
   });
   it("flags a redesign that isn't marked as one", () => {
@@ -196,6 +196,9 @@ describe("parseApproval", () => {
       excluded: ["T-0003"],
       answers: { "T-0005": "use UTC" },
     });
+  });
+  it("keeps every answer to a card with more than one question", () => {
+    expect(parseApproval("go except T-3: ask first; T-3: yes, that stack", ids)).toMatchObject({ answers: { [ids.find((i) => i.endsWith("3")) ?? ""]: "ask first; yes, that stack" } });
   });
   it("rejects anything else", () => {
     for (const bad of ["", "going", "yes", "go T-3", "go except", "go except T-9", "go except T-3; T-3: x", "go except T-3:"])
@@ -270,6 +273,11 @@ describe("renderPlan and the CLI", () => {
     expect(page).toContain("T-0002: Which provider? Recommended: none.");
     expect(page).toContain("A is stable.");
   });
+  it("says why each card is there, and which ones a run can't finish because they name packages", () => {
+    const page = renderPlan({ ...plan, riskPaths: { dependencies: ["package.json"] }, cards: [card("T-0001", { files: ["package.json"] }), card("T-0002")] });
+    expect(page).toContain("It is missing.");
+    expect(page).toMatch(/A run stops at a card that adds a package.*: T-0001\. Build/);
+  });
   it("runs size, tier and approve from the command line", () => {
     const file = join(mkdtempSync(join(tmpdir(), "plan-")), "plan.json");
     writeFileSync(file, JSON.stringify(plan));
@@ -285,6 +293,43 @@ describe("renderPlan and the CLI", () => {
     ]);
     expect(run("approve", file, "nope").status).toBe(1);
     expect(run("bogus").status).toBe(2);
+  });
+});
+
+describe("writing the cards", () => {
+  const dir = mkdtempSync(join(tmpdir(), "plan-cards-"));
+  const run = (...a: string[]) => spawnSync(process.execPath, [script, ...a], { cwd: dir, encoding: "utf8" });
+
+  it("gives each its own risk and questions, skips a cut one, and never writes over one", () => {
+    const plan = {
+      date: "2027-01-01",
+      budget: { lines: 150, cards: 5 },
+      riskPaths,
+      cards: [card("T-0001", { files: ["src/auth/x.ts"] }), card("T-0002"), card("T-0003", { files: ["src/auth/y.ts"], priority: "could" })],
+      questions: [{ card: "T-0001", text: "Which provider?", recommended: "none" }],
+      pushback: { none: "x" },
+    };
+    writeFileSync(join(dir, "plan.json"), JSON.stringify(plan));
+    expect(run("cards", "plan.json").stdout).toBe("cards/T-0001.md (needs-you)\ncards/T-0002.md (low)\n");
+    const text = readFileSync(join(dir, "cards/T-0001.md"), "utf8");
+    expect(text).toContain("risk: needs-you");
+    expect(text).toContain("- [ ] Which provider? — Recommended: none.");
+    expect(checkCard(text).errors).toEqual([]);
+    const again = run("cards", "plan.json");
+    expect([again.status, again.stdout]).toEqual([1, ""]);
+  });
+
+  it("gives the plan checker the cards without the planner's reasons", () => {
+    const bare = run("bare", "plan.json").stdout;
+    expect(bare).toContain("src/auth/x.ts");
+    expect(bare).not.toMatch(/It is missing|pushback|assumptions|"why"/);
+  });
+
+  it("numbers from after every card the repo had, in the log of a run too", () => {
+    expect(run("next").stdout).toBe("T-0003\n");
+    mkdirSync(join(dir, ".operatari/metrics"), { recursive: true });
+    writeFileSync(join(dir, ".operatari/metrics/cards.ndjson"), '{"id":"T-0042"}\n');
+    expect(run("next").stdout).toBe("T-0043\n");
   });
 });
 

@@ -50,6 +50,18 @@ export function cmdExePlan(bin: string, args: string[]): SpawnPlan {
   };
 }
 
+/** Tools of other languages that are scripts on Windows, by the name operatari.json has. */
+const WINDOWS_SCRIPTS: Readonly<Record<string, string>> = {
+  "./gradlew": "gradlew.bat",
+  "./mvnw": "mvnw.cmd",
+  mvn: "mvn.cmd",
+  gradle: "gradle.bat",
+  composer: "composer.bat",
+  bundle: "bundle.bat",
+  mix: "mix.bat",
+  flutter: "flutter.bat",
+};
+
 /**
  * Pure: how to spawn `bin args`. Real executables pass through unchanged. `npm` and
  * `npm.cmd` both work everywhere, so one operatari.json does for every machine.
@@ -62,7 +74,9 @@ export function planSpawn(
   exists: (p: string) => boolean,
 ): SpawnPlan {
   const tool = /^(npm|npx|pnpm|yarn|corepack)(?:\.cmd)?$/i.exec(named)?.[1];
-  const bin = tool ? tool + (platform === "win32" ? ".cmd" : "") : named;
+  const bin = tool
+    ? tool + (platform === "win32" ? ".cmd" : "")
+    : (platform === "win32" && WINDOWS_SCRIPTS[named]) || named;
   if (platform !== "win32" || !isCmdScript(bin)) {
     return { bin, args, verbatim: false };
   }

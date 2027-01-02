@@ -15,7 +15,7 @@ import {
 } from "@arynbht/operatari-runner";
 import { z } from "zod";
 
-import { IpcChannel } from "../../shared/ipc";
+import { IpcChannel, SetupGap } from "../../shared/ipc";
 import {
   type PlannedRunCard,
   type RunPlan,
@@ -56,6 +56,7 @@ const Printed = z.object({
     }),
   ),
   roleFiles: z.array(z.string()),
+  setup: z.array(SetupGap).default([]),
   mode: z.object({ deliver: z.enum(["merge", "pr"]) }),
 });
 type Printed = z.infer<typeof Printed>;
@@ -213,6 +214,7 @@ export class RunStarter {
       waiting: p.waiting,
       drops: resume ? [] : await heldOnQuestion(repo),
       notes: p.roleFiles,
+      setup: p.setup,
       blocked: p.refused
         ? (every[0]?.reason ?? "a check that every card needs has failed")
         : null,

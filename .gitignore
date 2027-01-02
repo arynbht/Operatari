@@ -35,7 +35,6 @@ Thumbs.db
 !.vscode/extensions.json
 
 # The floorplan skill's map (it can only write to floorplan/ at the root).
-# Anchored: packages/engine/src/floorplan/ is source.
 /floorplan/
 
 # Desktop end-to-end (Playwright) artifacts

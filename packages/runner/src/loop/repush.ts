@@ -123,6 +123,27 @@ export async function repushDevelop(
   };
 }
 
+/**
+ * Brings a base the runner never pushes (a repo with only `main`) up to what was merged on
+ * GitHub, when that is a plain fast-forward; otherwise it stays as it is. Without it a card
+ * whose parent's pull request was merged there waits for a parent that is long done.
+ */
+export async function catchUp(
+  git: GitRunner,
+  repoPath: string,
+  base: string,
+  remote = "origin",
+): Promise<void> {
+  const cur = await git.run(["rev-parse", "--abbrev-ref", "HEAD"], repoPath);
+  if (cur.stdout.trim() !== base) {
+    await git.run(["fetch", remote, `${base}:${base}`], repoPath);
+    return;
+  }
+  const fetched = await git.run(["fetch", remote, base], repoPath);
+  if (fetched.code === 0)
+    await git.run(["merge", "--ff-only", `${remote}/${base}`], repoPath);
+}
+
 export type DevelopSyncStatus =
   /** origin/develop is already contained in local develop (equal or local ahead). */
   | "up-to-date"

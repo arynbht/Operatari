@@ -28,6 +28,9 @@ In a new repo, `/setup` first puts everything in place:
 - the checklist and the fit files;
 - a map of the code.
 
+Setup isn't done once: before each plan and run, the setup is compared with the code as it
+is by then, and I'm told what no longer fits and which part of `/setup` settles it (D-41).
+
 After that, the repo is kept in line from planning to production release, so it never
 needs rewriting from scratch.
 
@@ -57,7 +60,7 @@ teams or clients.
 | Piece                   | File                                                     | Job                                                                                                     |
 | ----------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | Day doc                 | `days/<date>.md`                                         | What I want today: must, should, could; what done means; what not to touch; today's review budget      |
-| Plan                    | `/plan <day doc>`                                        | Turns the day doc into cards sized to my review budget, with the questions it must ask before starting |
+| Plan                    | `/plan <day doc>`                                        | Turns the day doc into cards sized to my review budget, with the questions it must ask before starting; a new product or client job is agreed on one page first (D-42) |
 | Card                    | `CARD.md` on its own `card/<id>-<slug>` branch           | What one session does, how it's checked, what's out of scope, the assumptions it starts from            |
 | Runner                  | `packages/runner`                                        | Runs approved cards unattended: build, check, review, re-check, merge, clean up, report                 |
 | Review packet           | The PR body, and `days/<date>-report.md`                 | What I read before release, riskiest first                                                              |
@@ -73,7 +76,8 @@ teams or clients.
 | History and metrics     | `cards/done/`, `days/`, `nights/`, `metrics/`            | Finished cards, run reports, one metrics line per card                                                  |
 | Shell                   | the desktop app                                          | Reads all of the above across every registered repo, and the runner's live events                       |
 
-Kept from Rivetari, used as-is: `review --pr` as advice, and each repo's own CI as a gate.
+Kept from Rivetari, used as-is: each repo's own CI as a gate. Its second reviewer
+(`review --pr`) is gone (D-37).
 
 ## Branches and worktrees
 
@@ -133,8 +137,9 @@ get a review packet per card and a digest.
 2. The runner, not the agent, runs the checks and compares the diff against "Files in
    scope" and the risk paths.
 3. On failure, one fix round by a fresh builder with the failure output. A second
-   failure holds the card. A diff that left "Files in scope" gets one round of its own to
-   take that back, unless it also touches something only I decide (D-32).
+   failure holds the card. An ordinary file the card didn't name stops nothing: the reviewer
+   is told and blocks a change the card doesn't need, and the report lists it (D-40). Another
+   card's file has to be put back, and a risky file the card didn't name stops for me.
 4. A fresh reviewer that didn't see the build judges the diff against the card. Its
    verdict covers one commit. A blocking finding needs a failing test or command. It gets
    one fix round by a fresh builder and a fresh re-review; a second block holds the card.
@@ -142,7 +147,9 @@ get a review packet per card and a digest.
    it can start. This replaces the ruling of 2026-12-21 that the judge runs at the end,
    when one card ran at a time; `"review": "end"` in `operatari.json` keeps that order:
    every runnable card is built and pre-checked, then all are reviewed in one batch.
-   For a screen with a drawing you picked, the reviewer also gets pictures of it and what an
+   When the repo takes pictures, an agent that sees nothing else looks at the ones of a card
+   that changes a screen. An error page or an empty page sends the card back before any
+   reviewer reads it, and holds it when it stays (D-40). For a screen with a drawing you picked, the reviewer also gets pictures of it and what an
    agent that saw only the pictures and the drawing found different.
 5. `develop` is merged into the card and the checks run again. When they fail there, one fix
    round and a fresh review, then it is tried again (D-32). Then a `needs-you` card
@@ -150,6 +157,11 @@ get a review packet per card and a digest.
    `"deliver": "pr"`; with `"deliver": "merge"` a `low` card merges into `develop`.
 6. When only part of a card needs me, the rest merges and the held part becomes a
    drafted follow-up card carrying its question (owner, 2026-12-02).
+7. At the end, a tester opens what the run made, all cards together, and does what a user would
+   and then what should fail. When sign-in, money or personal data changed, an attacker tries to
+   break in. Neither can edit, and nothing waits for them: what they find is in the report and
+   the bugs list, and something broken is told at once (D-43). `"lastLook": []` in
+   `operatari.json` turns them off.
 
 **Limits**
 
@@ -159,9 +171,14 @@ get a review packet per card and a digest.
   rest go on.
 - **A card doesn't wait for me to merge the one it needs** (4.17; owner, 2026-12-26). It is
   built on that card's branch and ends as a pull request too, which says what to merge
-  first. A card on a held one still waits.
+  first. A card on a held one still waits, and goes on once that one is done, in the run or
+  by hand.
 - **A run ends when three cards in a row fail** for a reason of their own, since the next
   would likely fail too. Questions for me don't count.
+- **Nothing is merged onto a branch whose GitHub checks fail.** The run looks before each card
+  and each merge. When they fail, a card that is ready becomes a pull request instead, no
+  other starts, and I'm told which check and where (D-40). `--even-if-failing` is for the
+  card that repairs them.
 - **Width.** Lanes by default: as many as the machine's slots allow, at most 3, for cards
   whose files in scope don't overlap. It drops to 2 while the machine has under 4 GB free
   (owner, 2026-12-02; one lane stopped being the default on 2026-12-21, after the WorkStep
@@ -182,6 +199,9 @@ get a review packet per card and a digest.
   the runner. The owner marks each fix, keep or drop, and `/card bugs` acts on it. A crash
   or lost data is told at once. A reviewer's proof that a change is safe stays in the
   report.
+- `LESSONS.md` holds what earlier runs got wrong, a line each, at most 200 in the file. `/plan`
+  asks me which new ones to keep, and a card's builder and reviewer get the lines about its
+  files. A mistake made twice becomes a check instead (D-43).
 - The report is written after every merge, so a crash loses nothing, and a run resumes
   where it stopped.
 - A card a builder stopped with a question carries on once I answer: I answer it on the

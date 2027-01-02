@@ -670,8 +670,8 @@ time, and ≥ 80% of its cards run without a question. The fast lane meets 5.6's
   - Open questions.
   - Metrics against the targets.
 - **6.3 Release train.**
-  1. `operatari release` opens `develop` → `staging`, with a changelog built from the
-     cards.
+  1. `develop` → `staging` is a pull request opened on GitHub, which can write its notes
+     (D-37 removed `operatari release`).
   2. Staging runs the full CI and deploys to staging.
   3. You check it, then merge `staging` → `main`.
   4. A tag `vYYYY.MM.DD` triggers the production deploy.

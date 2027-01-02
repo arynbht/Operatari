@@ -12,7 +12,25 @@ const MAX_DRAWINGS = 4;
  * reviewer who did saw the same difference and passed it, because the builder's own notes
  * on the card explained it.
  */
-const LOOKER = `You compare pictures of an app with the drawing its owner approved. Open only the pictures you are given, with Read. Don't read code, the card or any other file: say what you see, not why it is so.`;
+const COMPARER = `You compare pictures of an app with the drawing its owner approved. Open only the pictures you are given, with Read. Don't read code, the card or any other file: say what you see, not why it is so.`;
+
+/** The agent that only says whether the screens work at all, for a card with no drawing. */
+const CHECKER = `You check pictures of an app's screens. Open only the pictures you are given, with Read. Don't read code, the card or any other file: say what you see, not why it is so.`;
+
+const BROKEN = `- BROKEN | <picture's file name> | <what it shows, with the error's own words>
+BROKEN is a picture that shows no working screen: an error page, a crash or a stack trace, a page that could not be reached, an empty white page, or one that only loads. A message the app itself shows in its own design (a form that refuses an entry, an empty list, a page that says you are offline) is a working screen.`;
+
+export const brokenBrief = (dir: string): string =>
+  `Pictures of the screens as built: the image files in ${dir} (Glob them)
+
+Open each one. Does it show a working screen of the app? Answer with one line per picture that does not, and nothing else:
+${BROKEN}
+When every picture shows a working screen, answer: none
+`;
+
+/** What the builder is told when its pictures show no working screen. */
+export const brokenFix = (sha: string, lines: string): string =>
+  `pictures of commit ${sha} show screens that don't work:\n${lines}\nOpen each picture, find out why, and fix it. When the same screen is just as broken without this card's change, change nothing and stop with a STOPPED: line that says so and names the picture.`;
 
 export const lookBrief = (drawings: string[], dir: string): string =>
   `The approved drawing: ${drawings.join(", ")}
@@ -25,15 +43,18 @@ Other data, another day, other names and another number of items are no differen
 Answer with one line per difference and nothing else, the big ones first:
 - BIG | <picture's file name> | <what the drawing shows and what the screen shows, in one sentence>
 - small | <picture's file name> | <the same>
+${BROKEN}
 BIG is a difference that would make the owner say "that isn't what I picked": a main part missing or clearly smaller, the screen arranged another way, or things in the first view the drawing keeps out. With no difference at all, answer: none
 `;
+
+const isBroken = (line: string): boolean => line.startsWith("- BROKEN");
 
 /** The differences an answer lists; undefined when it isn't in the form asked for. Pure. */
 export function readDifferences(text: string): string[] | undefined {
   const lines = text
     .split(/\r?\n/)
     .map((l) => l.trim())
-    .filter((l) => /^- (?:BIG|small) \|/.test(l));
+    .filter((l) => /^- (?:BROKEN|BIG|small) \|/.test(l));
   if (lines.length > 0) return lines;
   return /^\W*none\W*$/i.test(text.trim()) ? [] : undefined;
 }
@@ -84,34 +105,97 @@ async function drawingsOf(deps: PipelineDeps, cwd: string): Promise<string[]> {
   return there.slice(0, MAX_DRAWINGS);
 }
 
+/** Files that draw a screen, in any framework. */
+const SCREEN =
+  /\.(?:[jt]sx|css|scss|sass|less|html?|vue|svelte|astro|erb|haml|slim|blade\.php|twig|cshtml|razor|jinja2?|heex|dart|swift|xaml|fxml)$/i;
+
+/** Whether the card's commits change a screen. */
+async function drawsScreens(
+  deps: PipelineDeps,
+  cwd: string,
+  against: string,
+): Promise<boolean> {
+  const d = await deps.git.run(
+    ["diff", "--name-only", `${against}...HEAD`],
+    cwd,
+  );
+  return d.stdout.split(/\r?\n/).some((p) => SCREEN.test(p.trim()));
+}
+
+/** What the pictures gave: text for the reviewer, and the ones that show no working screen. */
+export interface Seen {
+  brief: string;
+  broken: string[];
+}
+
+const NOTHING: Seen = { brief: "", broken: [] };
+
+const notTaken = (why: string): string =>
+  `\n\nTaking pictures of the screens failed on this commit (${why}). Find out whether the app still starts: when this card broke that, it is blocking.`;
+
 /**
- * For a card with a look to match: takes pictures of the commit under review, has an agent
- * that sees nothing else compare them with the drawing, and gives the reviewer both. The
- * reviewer decides: the comparison alone also objects to what DESIGN.md allows. Nothing
- * when the repo takes no pictures or they failed.
+ * For a card that changes a screen or has a look to match: takes pictures of the commit
+ * under review and has an agent that sees nothing else look at them. A picture that shows
+ * no working screen refuses the commit, whatever a reviewer would say: reviewers passed
+ * error pages. With a drawing it is compared too, and there the reviewer decides, since the
+ * comparison alone also objects to what DESIGN.md allows. Nothing when the repo takes no
+ * pictures.
  */
 export async function lookAt(
   deps: PipelineDeps,
   input: CardRunInput,
-  at: { cwd: string; sha: string; agent: RunAgent },
-): Promise<string> {
-  const { cwd, sha, agent } = at;
+  at: {
+    cwd: string;
+    sha: string;
+    against: string;
+    /** The card names a look its screens have to match. */
+    toMatch: boolean;
+    agent: RunAgent;
+  },
+): Promise<Seen> {
+  const { cwd, sha, agent, toMatch } = at;
+  if (!input.config.commands?.screenshots?.[0]) return NOTHING;
+  if (!toMatch && !(await drawsScreens(deps, cwd, at.against))) return NOTHING;
   const dir = `${shotsDir(input.repoPath, input.cardId)}/review-${sha.slice(0, 12)}`;
-  if (!(await savePictures(deps, input, cwd, dir, sha))) return "";
-  const drawings = await drawingsOf(deps, cwd);
-  if (drawings.length === 0) return picturesBrief(dir, undefined);
-  const r = await agent("reviewer", lookBrief(drawings, dir), undefined, {
-    roleText: LOOKER,
-    cwd: dir,
-  });
+  const taken = await savePictures(deps, input, cwd, dir, sha);
+  if (taken === "off") return NOTHING;
+  if (taken !== "saved") return { brief: notTaken(taken.failed), broken: [] };
+  const drawings = toMatch ? await drawingsOf(deps, cwd) : [];
+  const compared = drawings.length > 0;
+  const r = await agent(
+    "reviewer",
+    compared ? lookBrief(drawings, dir) : brokenBrief(dir),
+    undefined,
+    { roleText: compared ? COMPARER : CHECKER, cwd: dir },
+  );
   const found = r.kind === "ok" ? readDifferences(r.text) : undefined;
-  const big = found?.filter((l) => l.startsWith("- BIG")).length ?? 0;
+  const broken = found?.filter(isBroken) ?? [];
+  const differences = found?.filter((l) => !isBroken(l));
   emitSafely(deps.emit, {
     type: "note",
     cardId: input.cardId,
-    detail: found
-      ? `pictures compared with the drawing: ${big} big and ${found.length - big} small differences for the reviewer to settle`
-      : `the pictures could not be compared with the drawing (${r.error ?? "no readable answer"}); the reviewer does it alone`,
+    detail: lookNote(r, { broken, differences, compared }),
   });
-  return picturesBrief(dir, found);
+  const brief = toMatch
+    ? picturesBrief(dir, compared ? differences : undefined)
+    : "";
+  return { brief, broken };
+}
+
+function lookNote(
+  r: AgentResult,
+  seen: {
+    broken: string[];
+    differences: string[] | undefined;
+    compared: boolean;
+  },
+): string {
+  const { broken, differences, compared } = seen;
+  if (!differences)
+    return `the pictures could not be ${compared ? "compared with the drawing" : "checked"} (${r.error ?? "no readable answer"}); the reviewer does it alone`;
+  if (broken.length > 0)
+    return `${broken.length} picture(s) show no working screen, so the commit is refused`;
+  if (!compared) return "every picture shows a working screen";
+  const big = differences.filter((l) => l.startsWith("- BIG")).length;
+  return `pictures compared with the drawing: ${big} big and ${differences.length - big} small differences for the reviewer to settle`;
 }

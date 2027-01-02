@@ -77,7 +77,7 @@ jobs:
           base: ${{ github.ref }}
           filters: |
             desktop:
-              - "{apps/desktop,packages/runtime}/**"
+              - "apps/desktop/**"
             full:
               - "{.github/**,scripts/**,package.json,pnpm-lock.yaml,pnpm-workspace.yaml,tsconfig*.json,eslint.config.*,vitest.config.*,.prettierrc*,prettier.config.*,.prettierignore,.dependency-cruiser*,.nvmrc}"
 

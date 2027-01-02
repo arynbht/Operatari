@@ -14,6 +14,72 @@ describe("guard-commands: owner steps", () => {
   });
 });
 
+describe("guard-commands: what runs and what is only text", () => {
+  const MERGE = "gh pr merge 12";
+
+  it("lets a command through that only mentions an owner's step", () => {
+    for (const cmd of [
+      `git commit -m "docs: never run ${MERGE}"`,
+      `echo '${MERGE}; git push origin main' >> notes.md`,
+      `rg -n "${MERGE}|git push origin main" docs`,
+      `cat > rules.md <<'EOF'\nDon't run:\n${MERGE}\ngit push origin main\nEOF`,
+      `git commit -m "$(cat <<'EOF'\nfix: it's the guard\n\n${MERGE} is refused\nEOF\n)"`,
+      `pnpm lint # then ${MERGE}`,
+      `grep -n 'x' a.txt && echo "grep -r foo ."`,
+      "printf '%s' \"a (b) {c} & d\" | tee out.txt",
+    ]) {
+      expect(verdict(cmd), cmd).toBe("");
+      expect(ruleVerdict(cmd, busy), cmd).toBe("");
+    }
+  });
+
+  it("still sees one that runs, however it is wrapped", () => {
+    for (const cmd of [
+      `cd x && ${MERGE}`,
+      `(${MERGE})`,
+      `{ ${MERGE}; }`,
+      `& {${MERGE}}`,
+      `"gh" pr 'merge' 12`,
+      `C:\\tools\\gh.exe pr merge 12`,
+      `GH_TOKEN=x sudo ${MERGE}`,
+      `bash -c "${MERGE}"`,
+      `bash -lc 'cd x; ${MERGE}'`,
+      `powershell -NoProfile -Command "${MERGE}"`,
+      `bash -c "sh -c '${MERGE}'"`,
+      `eval "${MERGE}"`,
+      `iex "${MERGE}"`,
+      `echo "$(${MERGE})"`,
+      `echo "\`${MERGE}\`"`,
+      `echo ${MERGE} | bash`,
+      `echo "${MERGE}" | sh -s`,
+      `bash <<'EOF'\n${MERGE}\nEOF`,
+      `cat <<EOF\n$(${MERGE})\nEOF`,
+      `cat > a.txt <<'EOF'\ntext\nEOF\n${MERGE}`,
+      `git commit -m "it's done" && ${MERGE}`,
+      `echo 2>&1; ${MERGE}`,
+      `for i in 1 2; do ${MERGE}; done`,
+      `if ok; then ${MERGE}; fi`,
+      `node -e "require('child_process').execSync('${MERGE}')"`,
+      "gh pr \\\n  merge 12",
+      "gh pr `\n  merge 12",
+    ])
+      expect(verdict(cmd), cmd).toBe("gh pr merge");
+  });
+
+  it("refuses rather than guesses when a quote never closes", () => {
+    expect(verdict(`echo "oops ; ${MERGE}`)).toBe("gh pr merge");
+  });
+
+  it("is quick on a long command", () => {
+    const body = "it's a (long) {text} with `ticks` and $5\n".repeat(20_000);
+    const from = Date.now();
+    expect(verdict(`cat > a.md <<'EOF'\n${body}EOF\n${MERGE}`)).toBe(
+      "gh pr merge",
+    );
+    expect(Date.now() - from).toBeLessThan(2000);
+  });
+});
+
 describe("guard-commands: search rules (.claude/rules/search.md)", () => {
   it("refuses a recursive grep in any spelling", () => {
     for (const cmd of [
@@ -39,6 +105,10 @@ describe("guard-commands: search rules (.claude/rules/search.md)", () => {
     );
     expect(ruleVerdict("grep -oE 'a{200}' f.txt", idle)).toContain("repeat count");
     expect(ruleVerdict("rg 'a{2,99}' src", idle)).toBe("");
+    // The number belongs to what is written, not to what is searched for.
+    expect(
+      ruleVerdict("rg -n foo src; echo '{ 200 }' > size.json", idle),
+    ).toBe("");
   });
 });
 

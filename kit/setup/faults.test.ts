@@ -53,6 +53,19 @@ describe("a plan checked against the repo", () => {
     ]);
   });
 
+  it("follows imports written from the root, in a workspace's package too", () => {
+    const files: Record<string, string> = {
+      "src/data/sent.ts": "",
+      "src/sample/sent.test.ts": 'import { sent } from "@/data/sent";',
+      "apps/web/src/data/day.ts": "",
+      "apps/web/src/pages/day.tsx": 'import { day } from "@/data/day";',
+    };
+    const at = (file: string) =>
+      (findFaults({ cards: [{ id: "T-1", files: [file] }] }, { files: Object.keys(files), read: (f: string) => files[f] ?? "" }) as { look: string[] }).look;
+    expect(at("src/data/sent.ts")).toEqual(["T-1 changes what these use. tests: src/sample/sent.test.ts"]);
+    expect(at("apps/web/src/data/day.ts")).toEqual(["T-1 changes what these use. code: apps/web/src/pages/day.tsx"]);
+  });
+
   it("shows a long chain with its share of the work, and a file several cards wait for", () => {
     const cards: Card[] = [1, 2, 3, 4, 5].map((n) => ({
       id: `T-${n}`,

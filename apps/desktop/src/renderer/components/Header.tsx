@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import type { Theme } from "../../shared/ipc";
 import { ThemeButton } from "./ThemeButton";
 
-export type View = "now" | "tasks" | "checklist" | "history" | "map";
+export type View =
+  "now" | "tasks" | "checklist" | "history" | "map" | "disciplines";
 
 /** The screens, in the order of the tabs. A repo opens on the first. */
 export const TABS: { id: View; label: string }[] = [
@@ -14,6 +15,7 @@ export const TABS: { id: View; label: string }[] = [
   { id: "checklist", label: "Health" },
   { id: "history", label: "History" },
   { id: "map", label: "Map" },
+  { id: "disciplines", label: "Disciplines" },
 ];
 
 /** The screens as an ARIA tablist: one tab stop, and arrow keys between them. */

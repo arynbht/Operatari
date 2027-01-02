@@ -2,6 +2,8 @@ import type {
   CardRunInput,
   CardRunResult,
   FixRoundKind,
+  LookFinding,
+  LookRole,
   StackedOn,
   Gate,
   Outcome,
@@ -16,6 +18,7 @@ import type {
   PreflightInput,
   PreflightReport,
 } from "../preflight/types.js";
+import type { ReadRemoteChecks } from "../pipeline/remote-checks.js";
 import type { BuildResult, CardSession } from "../pipeline/run-card.js";
 import type { CleanupResult } from "./cleanup.js";
 import type { Leftover, ProcessTable, SweepResult } from "./leftovers.js";
@@ -34,6 +37,8 @@ export type StopReason =
   | "failing"
   /** Develop diverged from origin, or resume found a merge it may not safely push. */
   | "develop-hold"
+  /** GitHub's checks fail on the branch it merges into. */
+  | "github-failing"
   /** The owner asked it to finish the cards being worked on and stop. */
   | "asked";
 
@@ -100,6 +105,18 @@ export interface FullCheckState {
   last?: { ok: boolean; sha: string; minutes: number; tail: string };
 }
 
+export interface LastLookState {
+  tried: string[];
+  findings: LookFinding[];
+  /** Branches that conflict with the rest, so nobody looked at them. */
+  left: string[];
+  costUsd: number;
+  minutes: number;
+  model?: string;
+  /** Why there is no answer. */
+  error?: string | undefined;
+}
+
 /** A time someone had to act for the run to go on; `cardId` when it was about one card. */
 export interface StepIn {
   how: StepInKind;
@@ -116,7 +133,7 @@ export interface RunState {
   startedAt: number;
   status: "running" | "stopped" | "complete";
   stopReason?: StopReason;
-  /** Why, when the reason needs more than its name (develop-hold). */
+  /** Why, when the reason needs more than its name. */
   stopDetail?: string;
   /**
    * Cards and lines count only cards delivered (merged or PR opened). `agentRamGb` is the
@@ -136,6 +153,8 @@ export interface RunState {
   agentMinutes?: number;
   /** The full check on the merged code, when the repo has one. */
   fullCheck?: FullCheckState;
+  /** What the tester and the attacker tried and found on the whole run's work. */
+  lastLook?: Partial<Record<LookRole, LastLookState>>;
   /** Each time someone had to step in, for judging how alone the run could be left. */
   steppedIn?: Array<StepIn & { at: number }>;
   /** What each model ran and cost. */
@@ -144,6 +163,8 @@ export interface RunState {
   workedMs?: number;
   /** How long a lane stood empty with cards left, by what kept them from starting. */
   emptyMs?: Partial<Record<EmptyWhy, number>>;
+  /** GitHub's checks that fail on the base, in one line, as last seen. */
+  githubFails?: string;
   /** Stash entries the runner made of a dirty main checkout; listed for the owner. */
   stashes?: string[];
 }
@@ -182,6 +203,8 @@ export interface LoopInput {
    * waits, using no agent, when all that is left needs an answer. Absent: do neither.
    */
   live?: { stayOpen: boolean };
+  /** Merge although GitHub's checks fail on the base, as a card that repairs them has to. */
+  goOnFailing?: boolean;
   /** The most cards at once, 1 to 3. Default: a resumed run's own, else 3. */
   lanes?: number;
   validator?: CardValidator;
@@ -204,6 +227,8 @@ export interface LoopDeps {
   emit?: (event: RunEvent) => void;
   /** Finds and kills what a card left running; without it, no sweep. */
   procs?: ProcessTable;
+  /** Reads GitHub's checks; without it, they are not looked at. */
+  readChecks?: ReadRemoteChecks;
   /** Default a real timer. */
   wait?: (ms: number) => Promise<void>;
   /** Test seams: default to the real `runCard`, `buildCard`, `attachCard` and `runPreflight`. */

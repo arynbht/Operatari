@@ -17,6 +17,7 @@ import {
   freshState,
   loopPaths,
 } from "./loop-helpers.js";
+import { createGithubWatch } from "./github-watch.js";
 import { createRecords } from "./records.js";
 import { createMachineCare } from "./recovery.js";
 import { renderReport } from "./report.js";
@@ -54,6 +55,27 @@ function setGoing(state: RunState, input: LoopInput): number {
   return lanes;
 }
 
+/** One write at a time, each of the state as it is by then: two lanes save the same file. */
+function createWrites(
+  store: LoopDeps["store"],
+  state: RunState,
+  { statePath, reportPath, questionsPath }: ReturnType<typeof loopPaths>,
+) {
+  const write = createTurn();
+  return {
+    save: (): Promise<void> =>
+      write(() =>
+        store.writeAtomic(statePath, `${JSON.stringify(state, null, 2)}\n`),
+      ),
+    writeReport: (): Promise<void> =>
+      write(() =>
+        store.writeAtomic(reportPath, renderReport(state, questionsPath)),
+      ),
+    writeQuestionList: (): Promise<void> =>
+      write(() => writeQuestions(store, questionsPath, state)),
+  };
+}
+
 export function createRunContext(
   deps: LoopDeps,
   input: LoopInput,
@@ -65,7 +87,6 @@ export function createRunContext(
   const base = input.base ?? integration;
   const sessionStart = now();
   const paths = loopPaths(input);
-  const { statePath, reportPath, questionsPath } = paths;
   const state: RunState = resumeState ?? freshState(input, sessionStart);
   const lanes = setGoing(state, input);
   const turns = createTurns();
@@ -89,18 +110,11 @@ export function createRunContext(
   const note = (cardId: string, detail: string): void =>
     emit({ type: "note", cardId, detail });
 
-  // One write at a time, each of the state as it is by then: two lanes save the same file.
-  const write = createTurn();
-  const save = (): Promise<void> =>
-    write(() =>
-      deps.store.writeAtomic(statePath, `${JSON.stringify(state, null, 2)}\n`),
-    );
-  const writeReport = (): Promise<void> =>
-    write(() =>
-      deps.store.writeAtomic(reportPath, renderReport(state, questionsPath)),
-    );
-  const writeQuestionList = (): Promise<void> =>
-    write(() => writeQuestions(deps.store, questionsPath, state));
+  const { save, writeReport, writeQuestionList } = createWrites(
+    deps.store,
+    state,
+    paths,
+  );
   const care = createMachineCare({
     deps,
     repoPath: input.repoPath,
@@ -110,6 +124,12 @@ export function createRunContext(
     save,
     turns,
   });
+  const failingOnBase = createGithubWatch(
+    deps.readChecks,
+    input,
+    { base, integration, now },
+    state,
+  );
   const asides: Array<Promise<void>> = [];
   const pipelineFor = (cs: CardState): PipelineDeps => ({
     ...deps.pipeline,
@@ -118,6 +138,7 @@ export function createRunContext(
     aside: (work) => asides.push(work),
     emit,
     turns,
+    failingOnBase,
   });
   const preflight =
     deps.preflightFn ??
@@ -145,6 +166,7 @@ export function createRunContext(
     save,
     writeReport,
     writeQuestions: writeQuestionList,
+    failingOnBase,
     /** Time spent only waiting for the owner, which no time limit counts. */
     idle: { ms: 0 },
     pipelineFor,

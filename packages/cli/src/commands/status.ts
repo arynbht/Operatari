@@ -8,7 +8,7 @@ import {
 } from "@arynbht/operatari-runner";
 import { join } from "node:path";
 
-import { eventLine } from "./run.js";
+import { eventLine } from "./run-events.js";
 import { repoDir } from "../repo-dir.js";
 
 export interface StatusFlags {

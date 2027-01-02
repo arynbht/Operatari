@@ -36,10 +36,13 @@ const FRAMEWORKS = [
 const APP_SHELLS = ["electron", "@tauri-apps/api", "@capacitor/core"];
 const SITE_FILES = ["hugo.toml", "hugo.yaml", "_config.yml", "mkdocs.yml", "index.html", "public/index.html"];
 
+/** What a build leaves behind: its index.html is the app's, found in its source. */
+const BUILDS = new Set(["node_modules", "dist", "build", "out", "target", "coverage"]);
+
 const folders = (dir) =>
   existsSync(dir)
     ? readdirSync(dir, { withFileTypes: true })
-        .filter((e) => e.isDirectory() && !e.name.startsWith(".") && e.name !== "node_modules")
+        .filter((e) => e.isDirectory() && !e.name.startsWith(".") && !BUILDS.has(e.name))
         .map((e) => e.name)
         .sort()
     : [];

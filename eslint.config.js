@@ -39,8 +39,6 @@ const longFunctions = {
   "packages/cli/src/cli.ts": 130,
   "packages/runner/src/loop/recovery.ts": 140,
   "packages/runner/src/pipeline/run-card.ts": 270,
-  "packages/runtime/src/judge/review.ts": 120,
-  "packages/runtime/src/judge/tier2.ts": 120,
   "scripts/report-week.mjs": 110,
 };
 

@@ -55,7 +55,9 @@ function setup(
       readText: (p) => {
         const t = files.get(norm(p));
         return t === undefined
-          ? Promise.reject(new Error("ENOENT"))
+          ? Promise.reject(
+              Object.assign(new Error("ENOENT"), { code: "ENOENT" }),
+            )
           : Promise.resolve(t);
       },
       listDir: (p) =>
@@ -246,7 +248,8 @@ describe("operatari run, dry run", () => {
     const t = setup();
     t.files.delete("/r/app/operatari.json");
     expect(await t.run()).toBe(1);
-    expect(text(t.err)).toContain("cannot read");
+    expect(text(t.err)).toContain("isn't set up yet");
+    expect(text(t.err)).toContain("Type /setup");
   });
   it("shows what checks every card, and refuses checks that can't work here", async () => {
     const shown = setup();
@@ -278,6 +281,29 @@ describe("operatari run, dry run", () => {
     expect(await t.run({ go: true })).toBe(1);
     expect(text(t.err)).toContain("bypass");
     expect(t.ran).toEqual([]);
+  });
+});
+
+describe("operatari run, a setup that no longer fits", () => {
+  const gap = {
+    part: "ci",
+    ids: ["checks:Rust, src-tauri"],
+    say: "No card checks the Rust code in src-tauri (lint, tests)",
+  };
+  it("says so in the plan and stops nothing", async () => {
+    const t = setup();
+    t.env.setupGaps = (repo) => Promise.resolve(repo === REPO ? [gap] : []);
+    expect(await t.run({ go: true })).toBe(0);
+    expect(text(t.out)).toContain(
+      "setup no longer fits the code (this stops nothing):\n  No card checks the Rust code in src-tauri (lint, tests) (/setup ci)",
+    );
+    expect(t.ran.length).toBeGreaterThan(0);
+  });
+  it("says nothing when it fits", async () => {
+    const t = setup();
+    t.env.setupGaps = () => Promise.resolve([]);
+    await t.run();
+    expect(text(t.out)).not.toContain("setup no longer");
   });
 });
 

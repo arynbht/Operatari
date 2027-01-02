@@ -111,22 +111,27 @@ export async function waitsOnOrigin(
 /**
  * Why a card may not run yet: a card it depends on is held, has not run, or is outside the
  * run and not on the base. A card is never built without its parent; one whose pull request
- * is open is built on (`stackOn`).
+ * is open is built on (`stackOn`). Someone may have merged it since, here or on GitHub.
  */
 export async function dependencyProblem(
   git: GitRunner,
   at: { repoPath: string; base: string; cards: CardState[] },
   cs: CardState,
+  /** `may-wait`: a card still to run, or running, is no problem either. */
+  how: "now" | "may-wait" = "now",
 ): Promise<string | undefined> {
+  const isMerged = (id: string) => mergedOnBase(git, at.repoPath, at.base, id);
   for (const dep of cs.card.dependsOn ?? []) {
     const inRun = at.cards.find((c) => c.card.cardId === dep);
     if (inRun) {
       const o = inRun.outcome;
       if (o?.kind === "merged" || o?.kind === "pr-opened") continue;
+      if (how === "may-wait" && inRun.status !== "done") continue;
+      if (await isMerged(dep)) continue;
       const why = !o ? "has not run" : `is held (${holdClass(o) ?? o.kind})`;
       return `depends on ${dep}, which ${why}`;
     }
-    if (!(await mergedOnBase(git, at.repoPath, at.base, dep)))
+    if (!(await isMerged(dep)))
       return `depends on ${dep}, which is not in this run and not merged into ${at.base}`;
   }
   return undefined;

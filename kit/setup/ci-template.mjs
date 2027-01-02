@@ -83,7 +83,9 @@ function detectRoot(dir) {
     return {
       kind: "node",
       manager,
-      workspace: has("pnpm-workspace.yaml"),
+      // A project with one package has this file too, for pnpm's settings, and there `pnpm -r`
+      // finds nothing to test and passes.
+      workspace: has("pnpm-workspace.yaml") && /^packages:/m.test(readFileSync(join(dir, "pnpm-workspace.yaml"), "utf8")),
       // `npm ci` and setup-node's cache both fail without a lockfile.
       unlocked: !["pnpm-lock.yaml", "yarn.lock", "package-lock.json", "npm-shrinkwrap.json"].some(has),
       // Only scripts the repo has: never invent one.

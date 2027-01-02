@@ -37,7 +37,7 @@ describe("detectStack", () => {
     const dir = repo({
       "package.json": pkg({ lint: "x", test: "y", build: "z" }),
       "pnpm-lock.yaml": "",
-      "pnpm-workspace.yaml": "",
+      "pnpm-workspace.yaml": "packages:\n  - apps/*\n",
     });
     expect(detectStack(dir)).toMatchObject({
       kind: "node",
@@ -100,6 +100,22 @@ describe("renderWorkflow", () => {
       expect(text.match(/^ {2}ci:$/gm)).toHaveLength(1);
       expect(text).toContain("runs-on: ubuntu-latest");
     }
+  });
+});
+
+describe("a pnpm project with one package", () => {
+  it("runs its own tests, whatever settings its pnpm-workspace.yaml holds", () => {
+    const text = renderWorkflow(
+      detectStack(
+        repo({
+          "package.json": pkg({ test: "x" }),
+          "pnpm-lock.yaml": "",
+          "pnpm-workspace.yaml": "allowBuilds:\n  supabase: true\n",
+        }),
+      ),
+    );
+    expect(text).toContain("run: pnpm run test");
+    expect(text).not.toContain("pnpm -r");
   });
 });
 

@@ -19,6 +19,7 @@ export interface CardSteps {
   state: RunState;
   lanes: number;
   pause: LaneRules["pause"];
+  whileEmpty: NonNullable<LaneRules["whileEmpty"]>;
   recover(cs: CardState): Promise<Recovery>;
   /** The run's own limits; `wait` when only the cards going stand in the way. */
   beforeCard(
@@ -82,6 +83,7 @@ export async function perCard(
     const stop = await runInLanes(unfinished(state), {
       lanes: steps.lanes,
       pause: steps.pause,
+      whileEmpty: steps.whileEmpty,
       ...listening(steps),
       fits: (cs, going) =>
         !waitsInRun(state, cs) &&
@@ -124,6 +126,7 @@ const judgeWaiting = (steps: CardSteps): Promise<StopReason | undefined> =>
   runInLanes(waitingForJudge(steps.state), {
     lanes: steps.lanes,
     pause: steps.pause,
+    whileEmpty: steps.whileEmpty,
     fits: apart,
     begin: (cs, going) => judge(steps, cs, going),
   });
@@ -140,6 +143,7 @@ async function buildWave(steps: CardSteps): Promise<{
   const stop = await runInLanes(unfinished(state), {
     lanes: steps.lanes,
     pause: steps.pause,
+    whileEmpty: steps.whileEmpty,
     ...listening(steps),
     fits: (cs, going) =>
       !waitsForOthers(state.cards, cs, later) && apart(cs, going),

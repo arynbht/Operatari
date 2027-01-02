@@ -16,7 +16,7 @@ const parse = (text: string): unknown => {
  * command output in other blocks first), else the text between the first `{` and the
  * last `}`.
  */
-function extractJson(text: string): unknown {
+export function extractJson(text: string): unknown {
   const blocks = [...text.matchAll(/```[a-z]*\s*([\s\S]*?)```/g)];
   for (const b of blocks.reverse()) {
     const json = parse(b[1] ?? "");

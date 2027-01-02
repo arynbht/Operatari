@@ -143,7 +143,9 @@ export function assertSafeMode(mode: string): string {
 
 /** operatari.json `commands`, as far as the rules need it (types.ts imports this file). */
 type Commands = Partial<
-  Record<"lint" | "typecheck" | "tests" | "e2e", readonly string[]>
+  Record<"lint" | "typecheck" | "tests" | "e2e", readonly string[]> & {
+    also: readonly { run: readonly string[] }[];
+  }
 >;
 
 /** What an agent types: `npm`, not Windows' `npm.cmd`, which no rule would match. */
@@ -159,8 +161,14 @@ const PLAIN_WORD = /^[A-Za-z0-9@._/:=+-]+$/;
  * a word a shell would read differently gets no rule.
  */
 export function checkRules(commands: Commands | undefined): string[] {
-  const { lint = [], typecheck = [], tests = [], e2e = [] } = commands ?? {};
-  return [lint, typecheck, tests, e2e]
+  const {
+    lint = [],
+    typecheck = [],
+    tests = [],
+    e2e = [],
+    also = [],
+  } = commands ?? {};
+  return [lint, typecheck, tests, ...also.map((a) => a.run), e2e]
     .filter((argv) => argv.length > 0 && argv.every((w) => PLAIN_WORD.test(w)))
     .map((argv) => `Bash(${shellForm(argv)}:*)`);
 }

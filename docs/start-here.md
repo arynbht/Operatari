@@ -30,9 +30,23 @@ In the project, start `claude` and type `/setup`. It writes the kit on a branch,
 - **The branch flow**: cards merge into `develop`, or, with trunk, open pull requests into
   `main`.
 - **`riskPaths`** in `operatari.json`: a card that touches one never merges without you.
-  Add your own, such as billing.
+  Sign-in and payment folders are in by their usual names. Add your own.
 
 Merge that branch into `develop`, and push `develop`.
+
+A project changes after that. `/plan` and `operatari run` compare its setup with its code and
+say what no longer fits, such as a new language that nothing checks or a payments file
+nothing keeps for you. They change nothing. To catch up, type the part they name:
+
+| Type              | It catches up                                               |
+| ----------------- | ----------------------------------------------------------- |
+| `/setup ci`       | What a card has to pass, and what GitHub checks             |
+| `/setup security` | The files that always need you, the scans, the branch rules |
+| `/setup rules`    | The guard, the agents' instructions, where code goes        |
+| `/setup deploy`   | Deploying, once the project gets there                      |
+| `/setup check`    | Nothing: it only says what no longer fits                   |
+
+Say what should stay as it is, and you aren't asked about it again.
 
 ## 3. Each day
 
@@ -46,6 +60,11 @@ Merge that branch into `develop`, and push `develop`.
    into the project when you approve. To change one, say so: `T-3: use security/x`.
    For a whole new design, say "redesign" and which screens. It draws three, and a card that
    comes back with only new colours is sent back to be rebuilt.
+
+   For a new product, a client's job or a big change it first writes one page: who it is for,
+   what they can do, what it won't do, and the stages. Change it until you agree, then say
+   yes. Only then does it write cards, and only for the next stage. A small change skips this.
+
 3. Start the run, either way:
    - the shell, on Now: **Start a run**, read the plan, **Start the run**;
    - a terminal in the project: `operatari run` shows the plan, `operatari run --go`
@@ -71,6 +90,8 @@ Merge that branch into `develop`, and push `develop`.
    - **what the agents noticed and left alone**: the run ends with that list. Write `fix`,
      `keep` or `drop` after each `Decision:` in `.operatari/bugs.md`, then run `/card bugs` in
      Claude Code. A crash or lost data doesn't wait for the end: you get a notice at once.
+   - **what the tester found**: someone who didn't build it used what the run made, and says
+     what is broken and how to see it. Mark it like the lines above.
 6. While a run is going, from another terminal:
    - `operatari add T-0050` shows when a new approved card would start and what it would
      delay; `--go` adds it after the cards the run has, `--now --go` before the ones that
@@ -102,7 +123,10 @@ For one small change without a plan: `operatari fast "fix the typo in the footer
     code, every five merges and at the end. When it fails you are told at once, with the cards
     merged since it last passed; the run goes on.
   - `"commands": { "screenshots": [...] }` saves pictures of the screens. A card with a look
-    to match then has them compared with the drawing you picked, before its review ends.
+    to match then has them compared with the drawing you picked, before its review ends. A
+    picture of an error page or an empty page sends any card back.
+- A run stops when GitHub's checks fail on the branch your cards merge into, and tells you
+  which one. Repair it, or run the card that does with `--even-if-failing`.
 
 ## Before you launch
 

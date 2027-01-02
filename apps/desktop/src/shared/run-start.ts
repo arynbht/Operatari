@@ -3,6 +3,8 @@
 // started here is the one `operatari run` starts in a terminal.
 import { z } from "zod";
 
+import { SetupGap } from "./ipc";
+
 export const RunPlanRequest = z.object({
   repoPath: z.string().min(1),
   /** Carry the saved run on, instead of starting the approved cards afresh. */
@@ -38,6 +40,8 @@ export const RunPlan = z.object({
   drops: z.array(z.string()),
   /** Other things to know, such as an out-of-date role file. */
   notes: z.array(z.string()),
+  /** What in the setup no longer fits the code. It stops nothing. */
+  setup: z.array(SetupGap),
   /** Why nothing can start just now, or null. */
   blocked: z.string().nullable(),
 });

@@ -112,7 +112,7 @@ export function cardHelp(fs: ReadText, cwd: string, cardPath: string) {
 }
 
 const LIMITS =
-  "The card and its criteria win over a skill. Skip a step of a skill that runs a script of its own, opens a browser, asks the user something or starts another agent. A skill never widens the files in scope, adds a dependency or changes lint, CI or agent config. Paths in a skill are relative to its folder.";
+  "The card and its criteria win over a skill. Skip a step of a skill that runs a script of its own, opens a browser, asks the user something or starts another agent. A skill never widens the card, adds a dependency or changes lint, CI or agent config. Paths in a skill are relative to its folder.";
 
 const BUILDER = `Skills for this card. They are how this kind of work is done here: follow them as you build, not after. ${LIMITS} In your report, name the rules of each skill that shaped the work.`;
 

@@ -23,7 +23,7 @@ describe("the card's own file in the scope check", () => {
       "out-of-scope:cards/T-0011.md",
     ]);
   });
-  it("still flags nested and prefixed lookalikes", () => {
+  it("flags what is under cards/, and lists lookalikes elsewhere", () => {
     expect(
       out(
         "M\tcards/sub/cards/T-0010.md\nM\tx/cards/T-0010.md\nM\tcards/T-0010.md.bak",
@@ -31,7 +31,7 @@ describe("the card's own file in the scope check", () => {
       ),
     ).toEqual([
       "out-of-scope:cards/sub/cards/T-0010.md",
-      "out-of-scope:x/cards/T-0010.md",
+      "unnamed:x/cards/T-0010.md",
       "out-of-scope:cards/T-0010.md.bak",
     ]);
   });

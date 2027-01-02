@@ -79,16 +79,16 @@ describe("detectDiffFindings", () => {
     expect(f.map((x) => [x.kind, x.path, x.forOwner ?? false])).toEqual([
       ["migration", "db/migrations/002.sql", true],
       ["migration", "db/migrations/003.sql", false],
-      ["out-of-scope", "db/migrations/003.sql", false],
+      ["unnamed", "db/migrations/003.sql", false],
     ]);
     const auth = detectDiffFindings(parseNameStatus("M\tsrc/auth/x.ts"), risk, [
       "src/",
     ]);
     expect(auth[0]?.forOwner).toBeUndefined();
   });
-  it("lets a new test file through and flags out-of-scope files", () => {
+  it("lets a new test file through and lists files the card does not name", () => {
     expect(kinds("A\tsrc/new.test.ts")).toEqual([]);
-    expect(kinds("M\tdocs/x.md")).toEqual(["out-of-scope:docs/x.md"]);
+    expect(kinds("M\tdocs/x.md")).toEqual(["unnamed:docs/x.md"]);
   });
   it("treats a test renamed away from a test name as deleted", () => {
     expect(kinds("R90\tsrc/a.test.ts\tsrc/b.test.ts")).toEqual([]);
@@ -215,7 +215,7 @@ describe("runChecks", () => {
     expect(specs[1]?.bin).toBe("x");
     expect(failureTail(r)).toContain("## typecheck\nerror TS1");
   });
-  it("reports stop-and-ask and out-of-scope separately", async () => {
+  it("stops for a package, and only lists an ordinary file the card does not name", async () => {
     const { git } = fakeGit([
       [(a) => a[0] === "diff", ok("M\tpackage.json\nM\tdocs/x.md")],
     ]);
@@ -223,7 +223,8 @@ describe("runChecks", () => {
     const r = await runChecks({ git, proc, env: {} }, o);
     expect(r.ok).toBe(false);
     expect(r.stopAndAsk.map((f) => f.kind)).toEqual(["dependency"]);
-    expect(r.runs.find((x) => x.id === "scope")?.tail).toContain("docs/x.md");
+    expect(r.unnamed.map((f) => f.path)).toContain("docs/x.md");
+    expect(r.runs.find((x) => x.id === "scope")?.ok).toBe(true);
   });
   it("holds a skipped test, lets a changed one through, and keeps planned migrations apart", async () => {
     const { git, calls } = fakeGit([

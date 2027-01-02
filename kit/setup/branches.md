@@ -43,10 +43,9 @@ script applies nothing, and says why, when:
   `gh api orgs/<org>`; when the plan can't be read, it tries);
 - GitHub refuses a ruleset (for example HTTP 403).
 
-The fallback is section 3's: the local guard hook (refit 1.5) and the runner refusing to
-push to those branches. Neither is set up by `/setup` yet: the hook is only in
-Operatari's own `.claude/`, and the runner is Phase 4. Until then the failing checklist
-line is the record of the gap.
+The fallback is section 3's: the local guard hook, which `/setup` installs (`guards.mjs`),
+and the runner refusing to push to those branches. The failing checklist line is the record
+of the gap.
 
 ## Output
 

@@ -55,6 +55,7 @@ describe("findWebsite", () => {
       at: "web",
       by: "index.html",
     });
+    expect(findWebsite(repo({ "dist/index.html": "", "src-tauri/target/index.html": "" }))).toBeUndefined();
     expect(findWebsite(repo({ "hugo.toml": "" }))?.by).toBe("hugo.toml");
     expect(findWebsite(repo({ "docs/_config.yml": "" }))).toEqual({ at: "docs", by: "_config.yml" });
   });

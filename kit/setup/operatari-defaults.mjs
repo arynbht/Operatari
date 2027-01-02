@@ -7,7 +7,7 @@
 export const FORMAT_VERSION = 1;
 
 /** The kit version written into operatari.json's `kit` marker. */
-export const KIT_VERSION = "0.4.0";
+export const KIT_VERSION = "0.5.0";
 
 /** The `--budget` option's short names and the reviewBudget key each sets. */
 export const BUDGET_OPTION_KEYS = { lines: "linesPerRun", cards: "cardsPerRun", minutes: "minutesPerDay" };
@@ -151,6 +151,27 @@ GENERATIONS.push({
 
 // Kit 0.4.0 changed the settings file's name and none of its defaults.
 GENERATIONS.push({ ...clone(GENERATIONS.at(-1)), kit: "0.4.0" });
+
+// Kit 0.5.0 (DECISIONS.md D-41): money was in no default, though the rules said a card stops
+// for it, and a sign-in page's own folder was not either.
+const fourth = GENERATIONS.at(-1);
+const named = (...names) => names.flatMap((n) => [`**/${n}/**`, `**/${n}.*`]);
+GENERATIONS.push({
+  kit: "0.5.0",
+  values: {
+    ...clone(fourth.values),
+    riskPaths: {
+      auth: [
+        ...fourth.values.riskPaths.auth,
+        ...named("sign-in", "signin", "sign-up", "signup", "login", "password", "passwords"),
+        "**/reset-password/**",
+      ],
+      money: named("billing", "payment", "payments", "checkout", "stripe", "paypal", "refunds", "payouts"),
+      ...clone({ ...fourth.values.riskPaths, auth: undefined }),
+    },
+  },
+  roles: clone(fourth.roles),
+});
 
 /** The current defaults in full, with roles taken from the given budget level. */
 export function currentDefaults(budget) {

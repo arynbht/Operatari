@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import { Checklist } from "@/components/Checklist";
+import { Disciplines } from "@/components/Disciplines";
 import { Header, type View } from "@/components/Header";
 import { History } from "@/components/History";
 import { Home } from "@/components/Home";
@@ -39,6 +40,7 @@ function toneSetters(set: Dispatch<SetStateAction<Tones>>) {
     checklist: of("checklist"),
     history: of("history"),
     map: of("map"),
+    disciplines: of("disciplines"),
   };
 }
 
@@ -296,6 +298,11 @@ export function App() {
             {opened.has("map") && (
               <div {...panel("map")}>
                 <RepoMap repoPath={selectedRepo.path} onTone={onTone.map} />
+              </div>
+            )}
+            {opened.has("disciplines") && (
+              <div {...panel("disciplines")}>
+                <Disciplines onTone={onTone.disciplines} />
               </div>
             )}
           </div>

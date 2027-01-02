@@ -35,6 +35,15 @@ describe("how a run went", () => {
     expect(text).toContain("Working time: 90 min");
   });
 
+  it("says why lanes stood empty, and nothing when they didn't", () => {
+    const state = run([card("T-1")]);
+    expect(howItWent(state)).not.toContain("empty");
+    state.emptyMs = { busy: 4 * 60_000, others: 11 * 60_000 };
+    expect(howItWent(state)).toContain(
+      "A lane stood empty with cards left: 15 min (this computer was busy 4 min, the cards left had to wait for others 11 min)",
+    );
+  });
+
   it("adds up what each model cost", () => {
     const state = run([card("T-1")]);
     const done = (model: string, costUsd: number) =>

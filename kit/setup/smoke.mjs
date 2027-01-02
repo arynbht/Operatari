@@ -104,7 +104,7 @@ export function writeKit(repo) {
   place(join(TEMPLATES, "CARD.md"), join(repo, "cards", "TEMPLATE.md"));
   write(repo, "cards/done/.gitkeep", "");
   placeDir(join(TEMPLATES, "skills"), join(repo, ".claude", "skills"));
-  for (const role of ["builder", "reviewer"])
+  for (const role of ["builder", "reviewer", "tester", "attacker", "plan-checker"])
     place(join(TEMPLATES, "agents", `${role}.md`), join(repo, ".claude", "agents", `operatari-${role}.md`));
   const ga = join(repo, ".gitattributes");
   const line = "BACKLOG.md merge=union";
@@ -239,10 +239,11 @@ function setupRepo(kind, root, home) {
   check(drift.length === 0, `re-run changes nothing (drift: ${drift.join(", ") || "none"})`);
 
   // CI: the first PR is one run of the generated job.
-  const wf = existsSync(join(repo, ".github/workflows/ci.yml")) ? "ci.yml" : "ci.kit.yml";
-  const wrote = existsSync(join(repo, ".github/workflows", wf));
+  const live = ".github/workflows/ci.yml";
+  const wf = existsSync(join(repo, live)) ? live : ".github/ci.kit.yml";
+  const wrote = existsSync(join(repo, wf));
   // An empty repo has no stack, so no CI template: it runs 0 minutes until it has code.
-  check(wrote === optIns, wrote ? `.github/workflows/${wf} written` : "no CI template: not picked (the default install)");
+  check(wrote === optIns, wrote ? `${wf} written` : "no CI template: not picked (the default install)");
   const e = estimateMinutes();
   check(
     DEFAULT_MINUTES_PER_RUN <= MAX_CI_MINUTES,

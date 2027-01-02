@@ -1,10 +1,5 @@
 import { runSteps } from "../pipeline/checks.js";
-import {
-  excludeLinkedDeps,
-  linkDependencies,
-  unlinkDependencies,
-} from "../pipeline/link-deps.js";
-import { worktreePath } from "../pipeline/worktree.js";
+import { mergedPlace } from "./merged-place.js";
 import type { RunContext } from "./run-context.js";
 import type { CardState } from "./types.js";
 
@@ -13,39 +8,6 @@ export const FULL_CHECK_EVERY = 5;
 const LIMIT_MS = 20 * 60_000;
 /** Its worktree's name beside the cards', and its processes' in the machine's care. */
 const PLACE = "full-check";
-
-/** The merged code in a folder of its own, beside the cards' worktrees. */
-function createPlace(ctx: RunContext) {
-  const { deps, input, base, turns } = ctx;
-  const { git, fs } = deps.pipeline;
-  const at = worktreePath(input.repoPath, PLACE);
-
-  const remove = async (): Promise<void> => {
-    await unlinkDependencies(fs, at);
-    await git.run(["worktree", "remove", "--force", at], input.repoPath);
-    await git.run(["worktree", "prune"], input.repoPath);
-  };
-
-  /** The commit it holds, or why there is none. */
-  const open = () =>
-    turns.git(async (): Promise<{ sha: string } | { error: string }> => {
-      await remove();
-      const tip = await git.run(["rev-parse", base], input.repoPath);
-      const sha = tip.stdout.trim();
-      const add = await git.run(
-        ["worktree", "add", "--detach", at, sha],
-        input.repoPath,
-      );
-      if (add.code !== 0) return { error: add.stderr.trim().slice(0, 300) };
-      const platform = input.platform ?? process.platform;
-      const link = await linkDependencies(fs, input.repoPath, at, platform);
-      if (link.status === "linked")
-        await excludeLinkedDeps(fs, git, at, !!link.packages);
-      return { sha };
-    });
-
-  return { at, open, remove: () => turns.git(remove) };
-}
 
 export type FullCheck = ReturnType<typeof createFullCheck>;
 
@@ -59,7 +21,7 @@ export type FullCheck = ReturnType<typeof createFullCheck>;
  */
 export function createFullCheck(ctx: RunContext) {
   const { deps, input, state, care, emit, save, now } = ctx;
-  const place = createPlace(ctx);
+  const place = mergedPlace(ctx, PLACE);
   const { commands, agentEnv, fullCheckEvery } = input.config;
   const argv = commands?.full ?? [];
   const every = fullCheckEvery ?? FULL_CHECK_EVERY;

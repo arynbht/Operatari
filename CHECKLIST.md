@@ -116,7 +116,6 @@ rather than deleting it, so a re-run doesn't add it back.
 - [x] `quality.boundaries.clean` Module boundaries hold · stage: foundation · check: `pnpm boundaries` (no violations, 154 modules)
 - [x] `quality.tests.pass` Tests exist and pass · stage: foundation · check: `pnpm test` (38 files, 207 tests passed)
 - [x] `quality.required-checks.named` `ci` is required before a merge to main · stage: foundation · check: `gh api repos/arynbht/Operatari/branches/main/protection` (`required_status_checks.contexts: ["ci"]`)
-- [x] `review --pr` posts COMMENT or REQUEST_CHANGES and never APPROVE · stage: building · check: the never-APPROVE test (`review-never-approve.test.ts` passes), and one real review on a PR here (PR #4: `COMMENTED`)
 - [x] The shell's views read only the kit files, through one module · stage: building · check: the shell's unit tests on a fixture repo (`pnpm test`: `apps/desktop/src/main/kit/source.test.ts` and the engine tests on `test/kit-fixture.ts` pass)
 - [x] `quality.coverage.floor` A coverage floor is set and met · stage: hardening · check: `pnpm test` with `coverage.thresholds` in `vitest.config.ts` (floors: lines and statements 42%, branches 79%, functions 73%; on 2026-12-02: 46.83% lines and statements, 84.59% branches, 78.42% functions)
 - [x] Lint fails on unused code · stage: foundation · check: `pnpm exec eslint --print-config packages/cli/src/cli.ts` (`@typescript-eslint/no-unused-vars` at 2, error) new

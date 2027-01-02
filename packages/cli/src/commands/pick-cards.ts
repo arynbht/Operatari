@@ -1,9 +1,9 @@
 import { join } from "node:path";
 
-import { parseCard, validateCard } from "@arynbht/operatari-card";
 import {
   type GitRunner,
   type LoopCard,
+  loopCard,
   mergedOnBase,
   waitsOnOrigin,
 } from "@arynbht/operatari-runner";
@@ -44,22 +44,14 @@ export async function discover(
   const all: FoundCard[] = [];
   for (const file of names) {
     const text = await env.fs.readText(join(repo, "cards", file));
-    const r = validateCard(parseCard(text));
-    const cardId = r.card.id ?? file.replace(/\.md$/, "");
+    const { card, result: r } = loopCard(`cards/${file}`, text);
     all.push({
       file,
-      ok: r.ok && MIN_ID.test(cardId),
+      ok: r.ok && MIN_ID.test(card.cardId),
       approved: r.approved,
       done: r.card.status === "done",
       ...(r.ok ? {} : { problem: r.errors[0]?.message ?? "invalid" }),
-      card: {
-        cardId,
-        cardPath: `cards/${file}`,
-        cardText: text,
-        filesInScope: r.card.filesInScope.map((f) => f.replaceAll("\\", "/")),
-        ...(r.card.dependsOn.length ? { dependsOn: r.card.dependsOn } : {}),
-        gate: r.card.risk === "low" ? ("low" as const) : ("needs-you" as const),
-      },
+      card,
     });
   }
   return { all };

@@ -39,9 +39,7 @@ export default defineConfig({
     // across two). Any test that spawns a child belongs in the fork.
     pool: "threads",
     poolMatchGlobs: [
-      inOneFork("packages/runtime/src/**"),
       inOneFork("packages/cli/src/commands/**"),
-      inOneFork("packages/engine/src/ai/call-limit.test.ts"),
       inOneFork("packages/runner/src/preflight/git.test.ts"),
       inOneFork("packages/runner/src/pipeline/process*.test.ts"),
       inOneFork("packages/runner/src/pipeline/link-deps-git.test.ts"),

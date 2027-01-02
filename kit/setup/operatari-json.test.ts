@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { format } from "prettier";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
@@ -19,7 +20,7 @@ import {
   KIT_VERSION,
   currentDefaults,
 } from "./operatari-defaults.mjs";
-import { checkConfig, mergeConfig, run } from "./operatari-json.mjs";
+import { checkConfig, mergeConfig, run, parseOptions } from "./operatari-json.mjs";
 
 const script = fileURLToPath(new URL("./operatari-json.mjs", import.meta.url));
 const read = (path: string): string =>
@@ -52,6 +53,22 @@ const unitPaths = (obj: Record<string, unknown>, prefix = ""): string[] =>
       ? unitPaths(value as Record<string, unknown>, path)
       : [path];
   });
+
+describe("the file's layout", () => {
+  it("is what prettier writes, so the repo's own format check passes", async () => {
+    const dir = repo();
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { lint: "x", format: "prettier --check ." } }));
+    const options = { command: ['tests=pnpm vitest run --changed "a [ b" c'], notes: ["a { b"], leave: ["ci:format", "x".repeat(70)] };
+    const config = repo({ commands: { setup: [["a", "b"], ["c", "d"]], also: [] }, x: [["a", "b"]] });
+    writeFileSync(join(config, ".prettierrc"), '{ "printWidth": 120 }');
+    for (const [at, printWidth] of [[dir, 80], [config, 120]] as const) {
+      expect(run(at, { options: { commands: options.command, notes: options.notes, leave: options.leave } }).status).toBe("ok");
+      const text = readFileSync(join(at, "operatari.json"), "utf8");
+      expect(text).toBe(await format(text, { parser: "json", printWidth }));
+      expect(JSON.parse(text).notes).toEqual(options.notes);
+    }
+  });
+});
 
 describe("a missing operatari.json", () => {
   it("gets the current defaults, markers first, roles from the default budget", () => {
@@ -343,6 +360,16 @@ describe("integration, agentEnv, commands.setup and commands.e2e (evaluation cha
     expect(keys({ integration: 3 })).toEqual(["integration"]);
   });
 
+  it("leaves a file alone when only its formatting differs", () => {
+    const dir = repo();
+    run(dir);
+    const file = join(dir, "operatari.json");
+    const mine = JSON.stringify(JSON.parse(readFileSync(file, "utf8")), null, 1);
+    writeFileSync(file, mine);
+    expect(run(dir).lines[0]).toContain("unchanged");
+    expect(readFileSync(file, "utf8")).toBe(mine);
+  });
+
   it("keeps an owner's integration branch on a re-run", () => {
     const mine = mergeConfig(undefined).config;
     mine.integration = "main";
@@ -370,5 +397,21 @@ describe("integration, agentEnv, commands.setup and commands.e2e (evaluation cha
     expect(keys({ commands: { setup: ["docker", "compose", "up"] } })).toEqual(["commands.setup"]);
     expect(keys({ commands: { setup: [[]] } })).toEqual(["commands.setup"]);
     expect(keys({ commands: { e2e: "pnpm test:e2e" } })).toEqual(["commands.e2e"]);
+  });
+});
+
+describe("a command given as text", () => {
+  const also = (text: string) => parseOptions({ also: [text] });
+
+  it("keeps what is in quotes as one word", () => {
+    expect(also(`C++ tests in engine=sh -c "g++ *.cpp && ./a.out"`).also).toEqual([
+      { name: "C++ tests", dir: "engine", run: ["sh", "-c", "g++ *.cpp && ./a.out"] },
+    ]);
+    expect(also("go tests in w=go test ./...").also[0]?.run).toEqual(["go", "test", "./..."]);
+  });
+
+  it("refuses one that needs a shell, which checks don't have", () => {
+    expect(also("x in engine=g++ *.cpp").problems[0]).toContain('"*" needs a shell');
+    expect(parseOptions({ commands: ["tests=a && b"] }).problems[0]).toContain('"&&" needs a shell');
   });
 });

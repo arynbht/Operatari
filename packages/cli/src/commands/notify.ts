@@ -49,13 +49,22 @@ export function noticeFor(e: RunEvent): Notice | undefined {
             body: `The full check fails. Merged since ${e.passed ? "it last passed" : "the run began"}: ${e.cards.join(", ")}. What failed is in .operatari/run-report.md.`,
           }
         : undefined;
+    case "last-look": {
+      const broken = (e.findings ?? []).filter((f) => f.severity === "broken");
+      return broken.length > 0
+        ? {
+            title: `Operatari: the ${e.role} found ${broken.length} broken`,
+            body: first(broken.map((f) => f.what).join("; ")),
+          }
+        : undefined;
+    }
     case "run-stopped":
       return {
         title: "Operatari: run finished",
         body:
           e.reason === "complete"
             ? "Every card ran. The report is in .operatari/run-report.md."
-            : `Stopped: ${e.reason}. The report is in .operatari/run-report.md.`,
+            : `Stopped: ${e.detail ?? e.reason}. The report is in .operatari/run-report.md.`,
       };
     default:
       return undefined;

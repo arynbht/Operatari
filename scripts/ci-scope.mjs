@@ -1,6 +1,4 @@
-// The packages a pull request's CI has to check, by the same rule as the
-// judge's affected-only tier 1 (packages/runtime/src/judge/workspace.ts): the
-// packages the diff touches, plus every package that depends on one of them,
+// The packages a pull request's CI has to check: the packages the diff touches, plus every package that depends on one of them,
 // transitively. A path outside every package (root config, the lockfile, CI,
 // scripts) can affect anything, so it scopes to everything. Docs never count.
 //

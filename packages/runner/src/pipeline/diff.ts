@@ -132,6 +132,9 @@ export const EVIDENCE_SCOPE = [
   "**/shots/**",
 ];
 
+/** Where the cards are: what one asks for is never another card's to change. */
+const CARDS = "cards/";
+
 /** The runner adds a card's parked notes here on delivery, which may be tried twice. */
 const RUNNER_WRITES = ["BACKLOG.md"];
 
@@ -185,13 +188,26 @@ export const forOwnerLines = (found: DiffFinding[]): string[] =>
         ...found.map((f) => `- ${f.kind}: ${f.path}`),
       ];
 
+/** What a file the card doesn't name comes to. */
+function outsideFinding({ status, path }: ChangedFile): DiffFinding {
+  if (norm(path).startsWith(CARDS))
+    return { kind: "out-of-scope", path, detail: "another card's file" };
+  return status === "M" && isTestPart(path)
+    ? {
+        kind: "test-updated",
+        path,
+        detail: "an older test, updated for this card's change",
+      }
+    : { kind: "unnamed", path, detail: "not in the card's Files in scope" };
+}
+
 /**
  * Detectors for the stop-and-ask diffs (CLAUDE.md rule 4) plus the scope check.
  * A path is reported once per matching risk group, so a file in two groups shows twice.
  * A changed test is no finding (rule 4: the commit names it); a deleted one is, and
  * `detectSkippedTests` finds a skipped one. A risky file the card names is `forOwner`.
- * An older test outside the scope is `test-updated`, not `out-of-scope`: the owner lets a
- * card update a test its own change breaks (DECISIONS.md D-29).
+ * Outside the scope, an older test is `test-updated` (DECISIONS.md D-29), another card's
+ * file is `out-of-scope`, and any other file is `unnamed`, which stops nothing (D-40).
  */
 export function detectDiffFindings(
   files: ChangedFile[],
@@ -223,19 +239,7 @@ export function detectDiffFindings(
       !inScope(f.path, filesInScope) &&
       !inScope(f.path, [...EVIDENCE_SCOPE, ...RUNNER_WRITES])
     )
-      found.push(
-        f.status === "M" && isTestPart(f.path)
-          ? {
-              kind: "test-updated",
-              path: f.path,
-              detail: "an older test, updated for this card's change",
-            }
-          : {
-              kind: "out-of-scope",
-              path: f.path,
-              detail: "not in the card's Files in scope",
-            },
-      );
+      found.push(outsideFinding(f));
   }
   return found;
 }

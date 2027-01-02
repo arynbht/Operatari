@@ -79,6 +79,10 @@ describe.skipIf(process.platform === "win32")(
           { id: B.id, title: B.title, delivers: "merge", after: ["T-0001"] },
         ],
       });
+      expect(plan.setup).toContainEqual({
+        part: "rules",
+        say: expect.stringContaining("The guard that keeps an agent"),
+      });
       expect(existsSync(join(w.repo, ".operatari/run.json"))).toBe(false);
 
       expect(await runs.start(w.repo, plan)).toEqual({ ok: true });

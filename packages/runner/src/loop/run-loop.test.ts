@@ -7,6 +7,7 @@ import { fakeGit, fakePipelineDeps, fakeProc } from "../pipeline/fakes.js";
 import type { CardRunResult, Outcome, RunEvent } from "../pipeline/types.js";
 import { worktreePath } from "../pipeline/worktree.js";
 import type { PreflightReport } from "../preflight/types.js";
+import { cleanGit } from "./lane-fakes.js";
 import { renderReport } from "./report.js";
 import { resume, runLoop } from "./run-loop.js";
 import { createFileStore, parseRunState } from "./store.js";
@@ -48,16 +49,6 @@ function memStore() {
   };
   return { store, files, writes };
 }
-
-/** Git where a merged card cleans up fully (clean, pushed, no worktree registered). */
-const cleanGit = () =>
-  fakeGit([
-    // No card branch is left over from an earlier run.
-    [(a) => has(a, "rev-parse", "--verify", "--quiet"), { code: 1 }],
-    [(a) => has(a, "rev-parse"), { stdout: "tip\n" }],
-    [(a) => has(a, "rev-list"), { stdout: "0\n" }],
-    [(a) => has(a, "diff", "--numstat"), { stdout: "3\t1\tsrc/a.ts\n" }],
-  ]);
 
 function setup(
   outcomes: Record<string, Outcome | Outcome[]>,

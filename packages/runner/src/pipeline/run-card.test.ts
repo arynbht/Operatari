@@ -10,7 +10,7 @@ import {
   ok,
 } from "./fakes.js";
 import { runCard } from "./run-card.js";
-import type { CardRunInput, ProcessSpec } from "./types.js";
+import type { CardRunInput, PipelineDeps, ProcessSpec } from "./types.js";
 
 const input: CardRunInput = {
   repoPath: "/r/app",
@@ -50,6 +50,8 @@ function scenario(opts: {
   reviewer?: string;
   claude?: (s: ProcessSpec) => Partial<ReturnType<typeof ok>> | undefined;
   inp?: Partial<CardRunInput>;
+  fs?: Partial<PipelineDeps["fs"]>;
+  failingOnBase?: string;
 }) {
   const { git, calls } = fakeGit(opts.git ?? gitRules());
   let checkN = 0;
@@ -68,8 +70,11 @@ function scenario(opts: {
       ? { code: 1, stdout: `FAIL check ${checkN}` }
       : {};
   });
-  const run = () =>
-    runCard(fakePipelineDeps(git, proc), { ...input, ...opts.inp });
+  const deps = fakePipelineDeps(git, proc);
+  deps.fs = { ...deps.fs, ...opts.fs };
+  if (opts.failingOnBase)
+    deps.failingOnBase = () => Promise.resolve(opts.failingOnBase);
+  const run = () => runCard(deps, { ...input, ...opts.inp });
   return { run, calls, specs };
 }
 const sub = (calls: Array<{ args: string[] }>, name: string) =>
@@ -220,15 +225,37 @@ describe("runCard", () => {
     expect(s.calls.some((c) => c.args[0] === "push")).toBe(false);
   });
 
-  it("holds when the checks fail after integration", async () => {
-    const r = await scenario({
+  it("checks that fail once the base is merged in get one fix round and a fresh review", async () => {
+    const s = scenario({
       git: gitRules("M\tsrc/a.ts", baseMoved()),
       checkFails: [4],
-    }).run();
+    });
+    const r = await s.run();
+    expect(r.outcome.kind).toBe("merged");
+    expect(r.fixRoundKinds).toEqual(["integration"]);
+    expect(r.agents.map((a) => a.role)).toEqual([
+      "builder",
+      "reviewer",
+      "builder",
+      "reviewer",
+    ]);
+    const fix = s.specs.filter((x) => x.bin === "claude")[2]?.input;
+    expect(fix).toContain("Fix round (integration)");
+    expect(fix).toContain("FAIL check 4");
+  });
+
+  it("holds when the checks still fail after the integration fix round", async () => {
+    const s = scenario({
+      git: gitRules("M\tsrc/a.ts", baseMoved()),
+      checkFails: [4, 7],
+    });
+    const r = await s.run();
     expect(r.outcome).toMatchObject({
       kind: "held",
-      reason: "integration-checks-failed",
+      reason: "checks-failed-twice",
     });
+    expect(r.fixRoundKinds).toEqual(["integration"]);
+    expect(sub(s.calls, "push")).toHaveLength(0);
   });
 
   it("needs-you card: pushes the card branch and opens a PR, never merges", async () => {
@@ -384,14 +411,113 @@ describe("runCard outcome classes (dinner test)", () => {
     expect(r.fixRoundKinds).toEqual(["check", "review"]);
   });
 
-  it("a file outside Files in scope holds at once, naming the path, with no fix round", async () => {
-    const s = scenario({ git: gitRules("M\tsrc/a.ts\nM\tdocs/other.md") });
+  it("another card's file holds, naming the path, when its one fix round leaves it there", async () => {
+    const s = scenario({ git: gitRules("M\tsrc/a.ts\nM\tcards/c2.md") });
     const r = await s.run();
     expect(r.outcome).toEqual({
       kind: "held",
       reason: "out-of-scope",
-      detail: "outside Files in scope: docs/other.md",
+      detail: "changes another card: cards/c2.md",
     });
+    expect(r.fixRoundKinds).toEqual(["scope"]);
+    expect(r.agents.map((a) => a.role)).toEqual(["builder", "builder"]);
+  });
+
+  it("a builder that takes the file back out goes on to review", async () => {
+    let looks = 0;
+    const strays: Rule = [
+      (a) => a[0] === "diff" && a[1] === "--name-status",
+      () =>
+        ok((looks += 1) === 1 ? "M\tsrc/a.ts\nM\tcards/c2.md" : "M\tsrc/a.ts"),
+    ];
+    const s = scenario({ git: [strays, ...gitRules()] });
+    const r = await s.run();
+    expect(r.outcome.kind).toBe("merged");
+    expect(r.fixRoundKinds).toEqual(["scope"]);
+    const fix = s.specs.filter((x) => x.bin === "claude")[1]?.input;
+    expect(fix).toContain("belong to other cards: cards/c2.md.");
+  });
+
+  it("an ordinary file the card doesn't name stops nothing: the reviewer and the report hear of it", async () => {
+    const s = scenario({ git: gitRules("M\tsrc/a.ts\nM\tlib/shared.ts") });
+    const r = await s.run();
+    expect(r.outcome.kind).toBe("merged");
+    expect(r.fixRoundKinds).toBeUndefined();
+    expect(r.notes).toEqual([
+      "Changed a file this card doesn't name: lib/shared.ts",
+    ]);
+    const review = s.specs.find(isReviewer)?.input;
+    expect(review).toContain("without naming them: lib/shared.ts.");
+    expect(review).toContain("A change nothing in the card needs is blocking");
+  });
+
+  it("a picture of an error page goes back to the builder, and no reviewer can pass it", async () => {
+    let looks = 0;
+    const s = scenario({
+      git: gitRules("M\tsrc/a.ts", [
+        [(a) => a[1] === "--name-only", ok("src/App.tsx")],
+      ]),
+      inp: {
+        config: { riskPaths: {}, commands: { screenshots: ["shots"] } },
+      },
+      fs: { writeText: () => Promise.resolve() },
+      claude: (x) =>
+        x.input?.includes("Pictures of the screens as built")
+          ? {
+              stdout: claudeJson({
+                result:
+                  (looks += 1) === 1 ? "- BROKEN | a.png | a 500 page" : "none",
+              }),
+            }
+          : undefined,
+    });
+    const r = await s.run();
+    expect(r.outcome.kind).toBe("merged");
+    expect(r.fixRoundKinds).toEqual(["review"]);
+    const fix = s.specs.filter((x) => x.bin === "claude")[2]?.input;
+    expect(fix).toContain("- BROKEN | a.png | a 500 page");
+    // Only the working commit was read by a reviewer.
+    expect(s.specs.filter(isReviewer)).toHaveLength(1);
+  });
+
+  it("a screen that stays broken holds the card", async () => {
+    const s = scenario({
+      git: gitRules("M\tsrc/a.ts", [
+        [(a) => a[1] === "--name-only", ok("src/App.tsx")],
+      ]),
+      inp: {
+        config: { riskPaths: {}, commands: { screenshots: ["shots"] } },
+      },
+      fs: { writeText: () => Promise.resolve() },
+      claude: (x) =>
+        x.input?.includes("Pictures of the screens as built")
+          ? { stdout: claudeJson({ result: "- BROKEN | a.png | blank" }) }
+          : undefined,
+    });
+    const r = await s.run();
+    expect(r.outcome).toEqual({
+      kind: "held",
+      reason: "review-blocked",
+      detail: "- BROKEN | a.png | blank",
+    });
+    expect(s.specs.filter(isReviewer)).toHaveLength(0);
+  });
+
+  it("opens a pull request instead of merging while GitHub's checks fail on the base", async () => {
+    const line = "GitHub's checks fail on develop: CI";
+    const s = scenario({ failingOnBase: line });
+    const r = await s.run();
+    expect(r.outcome.kind).toBe("pr-opened");
+    expect(r.notes).toEqual([`Opened as a pull request, not merged: ${line}`]);
+    expect(s.calls.some((c) => c.args.includes("--no-ff"))).toBe(false);
+  });
+
+  it("a file only the owner may change holds at once, also beside an ordinary one", async () => {
+    const s = scenario({
+      git: gitRules("M\tpackage.json\nM\tdocs/other.md"),
+    });
+    const r = await s.run();
+    expect(r.outcome).toMatchObject({ kind: "held", reason: "stop-and-ask" });
     expect(r.agents).toHaveLength(1);
   });
 

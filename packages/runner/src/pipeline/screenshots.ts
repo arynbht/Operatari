@@ -29,18 +29,27 @@ const worthSeeing = (o: Outcome): boolean =>
   o.kind === "pr-opened" ||
   (o.kind === "held" && WORTH_SEEING.has(o.reason));
 
-/** Runs the repo's screenshots command into `dir`; whether it saved them. Never throws. */
+/** `saved`, `off` when the repo takes none, or what went wrong. */
+export type Pictures = "saved" | "off" | { failed: string };
+
+/** Runs the repo's screenshots command into `dir`. Never throws. */
 export async function savePictures(
   deps: PipelineDeps,
   input: CardRunInput,
   cwd: string,
   dir: string,
   sha: string,
-): Promise<boolean> {
+): Promise<Pictures> {
   const [bin, ...args] = input.config.commands?.screenshots ?? [];
-  if (!bin || !deps.fs.writeText) return false;
-  const note = (detail: string) =>
-    emitSafely(deps.emit, { type: "note", cardId: input.cardId, detail });
+  if (!bin || !deps.fs.writeText) return "off";
+  const failed = (why: string): Pictures => {
+    emitSafely(deps.emit, {
+      type: "note",
+      cardId: input.cardId,
+      detail: `screenshots ${why}`,
+    });
+    return { failed: why };
+  };
   try {
     const taken = { at: deps.now(), sha };
     await deps.fs.writeText(`${dir}/taken.json`, `${JSON.stringify(taken)}\n`);
@@ -55,16 +64,15 @@ export async function savePictures(
       },
       timeoutMs: LIMIT_MS,
     });
-    if (r.code === 0 && !r.timedOut) return true;
-    note(
+    if (r.code === 0 && !r.timedOut) return "saved";
+    return failed(
       r.timedOut
-        ? "screenshots stopped after 5 minutes"
-        : `screenshots failed: ${r.stderr.trim().slice(-300)}`,
+        ? "stopped after 5 minutes"
+        : `failed: ${r.stderr.trim().slice(-300)}`,
     );
   } catch (e) {
-    note(`screenshots failed: ${(e as Error).message}`);
+    return failed(`failed: ${(e as Error).message}`);
   }
-  return false;
 }
 
 /**

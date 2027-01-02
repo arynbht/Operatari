@@ -8,18 +8,16 @@ it isn't being built.
 
 What's here:
 
-| Path               | What it is                                                                                                                       |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `kit/`             | `/setup` and the templates it installs: the card, the backlog, the `CLAUDE.md` section, the runner's role files and the commands |
-| `packages/card`    | Card format v2: the parser and validator                                                                                         |
-| `packages/runner`  | The runner: preflight, build, checks, review, then a local merge or a PR                                                         |
-| `packages/cli`     | The `operatari` command: `run`, `check-card`, `review --pr`, `release`, `stranger`                                               |
-| `packages/runtime` | The judge behind `review --pr`                                                                                                   |
-| `packages/engine`  | The AI client and detectors the judge and runner use                                                                             |
-| `apps/desktop`     | The Electron shell: cards, questions and answers for the repos you add                                                           |
-| `skills/`          | Area skills (UI, testing, docs, …) with `skills/INDEX.md`                                                                        |
-| `cards/done/`      | Finished cards                                                                                                                   |
-| `docs/`            | `refit-plan.md` (the plan), `glossary.md`, `open-questions.md`, and `archive/` for finished logs                                 |
+| Path              | What it is                                                                                                                       |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `kit/`            | `/setup` and the templates it installs: the card, the backlog, the `CLAUDE.md` section, the runner's role files and the commands |
+| `packages/card`   | Card format v2: the parser and validator                                                                                         |
+| `packages/runner` | The runner: preflight, build, checks, review, then a local merge or a PR                                                         |
+| `packages/cli`    | The `operatari` command: `run`, `check-card`, `status`, `fast`, `stranger`                                                       |
+| `apps/desktop`    | The Electron shell: cards, questions and answers for the repos you add                                                           |
+| `skills/`         | Area skills (UI, testing, docs, …) with `skills/INDEX.md`                                                                        |
+| `cards/done/`     | Finished cards                                                                                                                   |
+| `docs/`           | `refit-plan.md` (the plan), `glossary.md`, `open-questions.md`, and `archive/` for finished logs                                 |
 
 ## Start here
 

@@ -10,6 +10,7 @@ const STEERS_AGENTS = [
   "**/CLAUDE.md",
   "**/CLAUDE.local.md",
   "**/AGENTS.md",
+  "LESSONS.md",
   "**/.mcp.json",
   "**/operatari.json",
 ];

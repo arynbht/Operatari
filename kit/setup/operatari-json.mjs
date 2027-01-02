@@ -9,6 +9,9 @@
 //   --budget lines=400,cards=3,minutes=45   sets reviewBudget (any of the three)
 //   --note <text>            (repeatable) adds a line to `notes`
 //   --command tests="npm test"   (repeatable) sets a check command; "off" skips the check
+//   --also "zig tests in engine=zig build test"   (repeatable) a check for one part of the
+//                            repo, run in that folder when a card changes it; "off" skips it
+//   --leave <id>             (repeatable) something drift.mjs finds that stays as it is
 // Usage: node operatari-json.mjs [<repo dir>] [--dry-run] [options above]
 // Exit: 0 written or unchanged; 1 written, with problems to fix by hand;
 //       2 nothing written (unreadable file, or a newer format than this kit).
@@ -17,7 +20,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 
-import { describeCommands, findCheckCommands } from "./check-commands.mjs";
+import { describeCommands, findCheckCommands, uncovered } from "./check-commands.mjs";
 import { detectEol, withEol } from "./eol.mjs";
 import { setPlanner } from "./planner-model.mjs";
 import {
@@ -105,20 +108,31 @@ export function mergeConfig(existing, { owned = [] } = {}) {
   return { config, report };
 }
 
-/** A command split at spaces; none for "off". */
-const argvOf = (text) => (text.trim() === "off" ? [] : text.trim().split(/\s+/).filter(Boolean));
+/** A command split at spaces, with what is in quotes kept as one; none for "off". */
+const argvOf = (text) =>
+  text.trim() === "off"
+    ? []
+    : (text.match(/(?:"[^"]*"|'[^']*'|[^\s"'])+/g) ?? []).map((word) => word.replace(/"([^"]*)"|'([^']*)'/g, (_, a, b) => a ?? b));
+
+/** What only a shell understands, outside quotes: the runner starts a command without one. */
+function shellProblem(option, text) {
+  const found = /&&|\|\|?|;|[<>]|\$\(|(?<=^|[\s/])\*|`/.exec(text.replace(/"[^"]*"|'[^']*'/g, ""))?.[0];
+  return found && `${option}: "${found}" needs a shell, and checks run without one. Put the command in a script in the repo, or give it as sh -c "<command>" (which needs sh on every machine)`;
+}
 
 /**
  * Parses the option values into edits, or says what is wrong. `budget` is
  * "lines=400,cards=3,minutes=45"; `screenshots` and `full` are a command or "off"; the rest are lists,
  * `commands` of `<check>=<command>`.
  */
-export function parseOptions({ riskPaths = [], budget, notes = [], screenshots, full, commands = [] } = {}) {
-  const edits = { riskPaths, notes, budget: {}, commands: {}, problems: [] };
+export function parseOptions({ riskPaths = [], budget, notes = [], screenshots, full, commands = [], also = [], leave = [] } = {}) {
+  const edits = { riskPaths, notes, leave, budget: {}, commands: {}, also: [], problems: [] };
+  parseAlso(edits, also);
   for (const part of commands) {
     const [, name, text] = /^(\w+)=(.*)$/.exec(part.trim()) ?? [];
     if (!COMMAND_NAMES.includes(name) || !text.trim())
       edits.problems.push(`--command ${part}: use lint=, typecheck= or tests= with a command, or "off"`);
+    else if (shellProblem(`--command ${part}`, text)) edits.problems.push(shellProblem(`--command ${part}`, text));
     else edits.commands[name] = argvOf(text);
   }
   for (const part of budget ? budget.split(",") : []) {
@@ -128,10 +142,24 @@ export function parseOptions({ riskPaths = [], budget, notes = [], screenshots, 
       edits.problems.push(`--budget ${part}: use lines=, cards= or minutes= with a whole number above 0`);
     else edits.budget[key] = Number(raw);
   }
-  for (const g of riskPaths) if (!g.trim()) edits.problems.push("--add-risk-path: an empty glob");
-  for (const n of notes) if (!n.trim()) edits.problems.push("--note: empty text");
+  for (const [texts, problem] of [
+    [riskPaths, "--add-risk-path: an empty glob"],
+    [leave, "--leave: an empty id"],
+    [notes, "--note: empty text"],
+  ])
+    for (const t of texts) if (!t.trim()) edits.problems.push(problem);
   optionalCommands(edits, { screenshots, full });
   return edits;
+}
+
+/** `--also`: `<name> in <folder>=<command>`. */
+function parseAlso(edits, also) {
+  for (const part of also) {
+    const [, name, dir, text] = /^([^=]+?)(?: in ([^\s=]+))?\s*=(.+)$/.exec(part.trim()) ?? [];
+    if (!name) edits.problems.push(`--also ${part}: use "<name> in <folder>=<command>", or "off" for the command`);
+    else if (shellProblem(`--also ${part}`, text)) edits.problems.push(shellProblem(`--also ${part}`, text));
+    else edits.also.push({ name: name.trim(), dir: dir ?? ".", run: argvOf(text) });
+  }
 }
 
 /** The commands with an option of their own, each a command or "off". */
@@ -145,6 +173,14 @@ function optionalCommands(edits, { screenshots, full }) {
     edits.optional[name] = argvOf(text);
     if (!text.trim()) edits.problems.push(`${option}: a command, such as "${example}", or "off"`);
   }
+}
+
+/** The list with `entry` in place of the one of its name; "off" needs no folder. */
+function putNamed(list, entry) {
+  const old = Array.isArray(list) ? list : [];
+  const at = old.findIndex((a) => a.name === entry.name);
+  if (at < 0) return [...old, entry];
+  return old.with(at, entry.run.length ? entry : { ...old[at], run: [] });
 }
 
 /** Applies parsed edits to a config object (in place); returns the paths it set, for `userOwned`. */
@@ -165,6 +201,14 @@ export function applyEdits(config, edits) {
   if (edits.notes.length) {
     config.notes = addAll(Array.isArray(config.notes) ? config.notes : [], edits.notes);
     set.push("notes");
+  }
+  if (edits.leave.length) {
+    if (!isObject(config.setup)) config.setup = {};
+    config.setup.leave = addAll(Array.isArray(config.setup.leave) ? config.setup.leave : [], edits.leave);
+  }
+  if (edits.also.length) {
+    if (!isObject(config.commands)) config.commands = {};
+    for (const entry of edits.also) config.commands.also = putNamed(config.commands.also, entry);
   }
   const commands = { ...edits.commands, ...edits.optional };
   for (const [name, argv] of Object.entries(commands)) {
@@ -197,6 +241,8 @@ const isBranchName = (v) =>
  *   commands.setup   argv lists run in order in the card worktree before lint, e.g.
  *                    [["docker","compose","up","-d"],["pnpm","db:migrate:test"]]. They run
  *                    before every check pass, so each must be safe to repeat.
+ *   commands.also    a list of { name, dir, run }: the checks of the repo's other parts, such
+ *                    as its Rust half. Each runs in `dir`, when a card changes a file in it.
  *   commands.e2e     one argv run after tests, when the other checks passed; absent: not run.
  *   commands.screenshots  one argv that saves pictures of a finished card; absent: not run.
  *   commands.full    one argv, the whole app's check, run on the merged code; absent: not run.
@@ -215,6 +261,9 @@ function checkFullStack(config, want) {
   }
   const setup = get(config, "commands.setup");
   want(setup === undefined || (Array.isArray(setup) && setup.every((s) => isArgv(s) && s.length > 0)), "commands.setup", "a list of argv lists, run in order");
+  const also = get(config, "commands.also");
+  const isAlso = (a) => isObject(a) && typeof a.name === "string" && typeof a.dir === "string" && !/^([/\\]|[A-Za-z]:)/.test(a.dir) && !a.dir.split(/[/\\]/).includes("..") && isArgv(a.run);
+  want(also === undefined || (Array.isArray(also) && also.every(isAlso)), "commands.also", "a list of { name, dir, run }, `dir` a folder in the repo and `run` a list of strings");
   const e2e = get(config, "commands.e2e");
   want(e2e === undefined || isArgv(e2e), "commands.e2e", "a list of strings (empty means skipped)");
   for (const name of ["commands.screenshots", "commands.full"]) {
@@ -240,6 +289,8 @@ function checkCardBudget(config, want) {
   const usd = get(config, "budget.cardUsd");
   const every = config?.fullCheckEvery;
   want(every === undefined || (Number.isInteger(every) && every >= 1 && every <= 50), "fullCheckEvery", "a whole number, 1 to 50");
+  const looks = config?.lastLook;
+  want(looks === undefined || (Array.isArray(looks) && looks.every((r) => ["tester", "attacker"].includes(r))), "lastLook", 'a list of "tester" and "attacker"');
   const minutes = config?.agentMinutes;
   want(minutes === undefined || (Number.isInteger(minutes) && minutes >= 1 && minutes <= 240), "agentMinutes", "a whole number, 1 to 240");
   want(usd === undefined || (typeof usd === "number" && usd > 0), "budget.cardUsd", "a dollar amount above 0");
@@ -274,14 +325,16 @@ export function checkConfig(config) {
   const cmds = get(config, "commands");
   want(isObject(cmds), "commands", "an object of argv lists");
   for (const [name, argv] of Object.entries(isObject(cmds) ? cmds : {}))
-    if (!["setup", "e2e", "screenshots", "full"].includes(name))
+    if (!["setup", "e2e", "screenshots", "full", "also"].includes(name))
       want(
         COMMAND_NAMES.includes(name) && isArgv(argv),
         `commands.${name}`,
-        `one of ${COMMAND_NAMES.join(", ")}, setup, e2e, screenshots or full, as a list of strings (empty means skipped)`,
+        `one of ${COMMAND_NAMES.join(", ")}, setup, e2e, screenshots, full or also, as a list of strings (empty means skipped)`,
       );
   checkChoices(config, want);
   checkFullStack(config, want);
+  const leave = get(config, "setup.leave");
+  want(leave === undefined || isArgv(leave), "setup.leave", "a list of ids");
   want(typeof get(config, "ci.policy") === "string", "ci.policy", "a policy name");
   want(typeof get(config, "branches.staging") === "boolean", "branches.staging", "true or false");
   return problems;
@@ -300,13 +353,37 @@ function withEdits(existing, edits) {
 
 const noCommands = (config) =>
   isObject(config.commands) && !COMMAND_NAMES.some((name) => name in config.commands);
+const isSkipped = (argv) => Array.isArray(argv) && argv.length === 0;
 
-/** Fills in the check commands when the file names none of them; true when it did. */
+/** Adds the checks of parts the file doesn't name yet; one it names is the owner's. */
+function fillAlso(commands, found) {
+  const old = Array.isArray(commands.also) ? commands.also : [];
+  const fresh = (found.also ?? []).filter((a) => !old.some((o) => o.name === a.name));
+  if (fresh.length) commands.also = [...old, ...fresh];
+}
+
+/**
+ * Fills in the check commands: all of them when the file names none, else the ones it skips
+ * because the repo had none yet, and the ones of parts it doesn't name. One turned off
+ * stays off, and is named when the repo has it.
+ */
 function fillCommands(dir, config) {
-  if (!noCommands(config)) return false;
+  if (!isObject(config.commands)) return [];
   const found = findCheckCommands(dir);
-  Object.assign(config.commands, found);
-  return found !== undefined;
+  if (!found) return noCommands(config) ? ["checks: none found; set each with --command"] : describeCommands(config.commands);
+  const all = noCommands(config);
+  const owned = new Set(Array.isArray(config.userOwned) ? config.userOwned : []);
+  const off = [];
+  for (const name of COMMAND_NAMES) {
+    if (!all && (!isSkipped(config.commands[name]) || isSkipped(found[name]))) continue;
+    if (!all && owned.has(`commands.${name}`)) off.push(name);
+    else if (found[name]) config.commands[name] = found[name];
+    else delete config.commands[name];
+  }
+  if (all && found.setup && !config.commands.setup) config.commands.setup = found.setup;
+  fillAlso(config.commands, found);
+  const described = describeCommands(config.commands);
+  return [...described, ...off.map((name) => `check ${name} is turned off, and this repo has one now: turn it on with --command`)];
 }
 
 /** The file's text and parsed object (both undefined when missing), or an `error` line. */
@@ -324,6 +401,40 @@ function readExisting(file) {
   return { before, existing };
 }
 
+const hasObject = (v) => (Array.isArray(v) ? v.some(hasObject) : isObject(v));
+const inline = (v) => (Array.isArray(v) ? `[${v.map(inline).join(", ")}]` : JSON.stringify(v));
+
+/** The repo's own line width, from where prettier's settings usually are. */
+function lineWidth(dir) {
+  for (const [name, pick] of [[".prettierrc", (c) => c], [".prettierrc.json", (c) => c], ["package.json", (c) => c.prettier]])
+    try {
+      const width = pick(JSON.parse(readFileSync(join(dir, name), "utf8")))?.printWidth;
+      if (width > 0) return width;
+    } catch {
+      // Not there, or not JSON: the next place.
+    }
+  return 80;
+}
+
+/** JSON with a list of plain values on one line when it fits, as prettier has it: a repo's format check reads this file. */
+function pretty(value, width, depth = 0, before = 0) {
+  const pad = "  ".repeat(depth);
+  // Several lists in a list go on a line each, as do lists with an object in them.
+  const several = Array.isArray(value) && value.length > 1 && value.every((v) => Array.isArray(v) && v.length > 1);
+  if (Array.isArray(value) && value.length && !several && !hasObject(value)) {
+    const line = inline(value);
+    // One more for the comma after it.
+    if (before + line.length < width) return line;
+  }
+  if (value === null || typeof value !== "object" || Object.keys(value).length === 0) return JSON.stringify(value);
+  const [open, close] = Array.isArray(value) ? "[]" : "{}";
+  const rows = Object.entries(value).map(([key, v]) => {
+    const name = Array.isArray(value) ? "" : `${JSON.stringify(key)}: `;
+    return `${pad}  ${name}${pretty(v, width, depth + 1, pad.length + 2 + name.length)}`;
+  });
+  return `${open}\n${rows.join(",\n")}\n${pad}${close}`;
+}
+
 /** Reads, merges and (unless dryRun) writes `<dir>/operatari.json`. */
 export function run(dir, { dryRun = false, options } = {}) {
   const edits = parseOptions(options);
@@ -333,22 +444,25 @@ export function run(dir, { dryRun = false, options } = {}) {
   if (error) return { status: "error", lines: [error] };
 
   const { config, report } = mergeConfig(withEdits(existing, edits));
-  const filled = fillCommands(dir, config);
+  const names = () => [config.commands?.also].flat().flatMap((a) => (a?.name ? [`check ${a.name}`] : []));
+  const had = new Set(names());
+  const checks = fillCommands(dir, config);
+  const gained = names().filter((n) => !had.has(n));
   // A file the repo keeps with CRLF stays CRLF; a new one follows the repo's convention.
   const eol = before === undefined ? detectEol(dir) : before.includes("\r\n") ? "crlf" : "lf";
-  const text = withEol(`${JSON.stringify(config, null, 2)}\n`, eol);
-  const state = before === undefined ? "written" : text === before ? "unchanged" : "updated";
+  const text = withEol(`${pretty(config, lineWidth(dir))}\n`, eol);
+  // The same settings in the repo's own formatting are left alone: rewriting them fails its format check.
+  const state = before === undefined ? "written" : isDeepStrictEqual(config, existing) ? "unchanged" : "updated";
   if (!dryRun && state !== "unchanged") writeFileSync(file, text);
   const problems = checkConfig(config);
   const list = (label, keys) => (keys.length ? [`${label}: ${keys.join(", ")}`] : []);
   const lines = [
     `${FILE} ${dryRun && state !== "unchanged" ? `would be ${state}` : state} (format ${FORMAT_VERSION}, kit ${KIT_VERSION})`,
-    ...(before === undefined ? [] : list("added", report.added)),
+    ...(before === undefined ? [] : list("added", [...report.added, ...gained])),
     ...list("replaced kit defaults", report.updated),
     ...list("kept yours", report.kept),
-    ...(filled || !noCommands(config)
-      ? describeCommands(config.commands)
-      : ["checks: none found; set each with --command"]),
+    ...checks,
+    ...uncovered(dir, config.commands),
     setPlanner(dir, get(config, "models.roles.planner"), { dryRun }),
     ...list("problems", problems),
   ];
@@ -370,6 +484,8 @@ if (isMain) {
         screenshots: { type: "string" },
         "full-check": { type: "string" },
         command: { type: "string", multiple: true },
+        also: { type: "string", multiple: true },
+        leave: { type: "string", multiple: true },
       },
     });
   } catch (error) {
@@ -379,7 +495,7 @@ if (isMain) {
   const { values, positionals } = parsed;
   const result = run(resolve(positionals[0] ?? "."), {
     dryRun: values["dry-run"],
-    options: { riskPaths: values["add-risk-path"], budget: values.budget, notes: values.note, screenshots: values.screenshots, full: values["full-check"], commands: values.command },
+    options: { riskPaths: values["add-risk-path"], budget: values.budget, notes: values.note, screenshots: values.screenshots, full: values["full-check"], commands: values.command, also: values.also, leave: values.leave },
   });
   for (const line of result.lines) console.log(line);
   process.exitCode = { ok: 0, problems: 1, error: 2 }[result.status];

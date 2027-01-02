@@ -4,14 +4,17 @@
 //
 //   node ci-template.mjs [repo dir] [--dry-run] [--minutes <n>] [--prs-per-day <n>]
 //
-// Writes `.github/workflows/ci.kit.yml` when the repo already has a workflow,
-// `.github/workflows/ci.yml` when it has none. Never overwrites either: a
-// kit file that already exists is left as it is.
+// Writes `.github/workflows/ci.yml` when the repo has no workflow. When it has one that lacks
+// something, writes `.github/ci.kit.yml`: a draft to copy steps from, outside `workflows` so
+// that GitHub doesn't run it beside the repo's own. Never overwrites either.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { detectEol, withEol } from "./eol.mjs";
+import { extraScripts } from "./check-commands.mjs";
+import { CARGO_AUDIT, cargoCache, missingIn, partSteps, withOwnChecks } from "./ci-parts.mjs";
+import { findStacks } from "./stacks.mjs";
 
 // Same pins as this repo's own ci.yml.
 const CHECKOUT = "actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0";
@@ -36,6 +39,10 @@ export const FIXUP_RUNS_PER_PR = 1;
 const SEMGREP = "1.190.0";
 const RULES = ".github/semgrep.yml";
 
+/** Where a draft goes, and where it went before kit 0.5.0, when GitHub ran it. */
+export const DRAFT = ".github/ci.kit.yml";
+export const isKitDraft = (file) => /\.kit\.ya?ml$/.test(file);
+
 const GATE = "if: steps.scope.outputs.docs != 'true'";
 
 const readJson = (file) => {
@@ -46,8 +53,28 @@ const readJson = (file) => {
   }
 };
 
-/** The stack of a repo, from its manifest files. First match wins. */
-export function detectStack(dir) {
+/** The kind of the stack in the repo's root, and every other part as `parts`. `commands` are operatari.json's. */
+export function detectStack(dir, commands = readJson(join(dir, "operatari.json"))?.commands) {
+  const root = detectRoot(dir);
+  const stacks = findStacks(dir);
+  // The template has steps of its own for these four; any other stack is checked as a part.
+  const own = { node: "Node", python: "Python", go: "Go", rust: "Rust" }[root.kind];
+  const found = stacks.filter((s) => s.path !== "" || s.stack !== own).map((s) => withFiles(dir, s));
+  // The root's own scripts are steps already.
+  const also = (Array.isArray(commands?.also) ? commands.also : []).filter((a) => !(a.dir === "." && root.scripts?.includes(a.run?.[2])));
+  const parts = withOwnChecks(found, also);
+  return root.kind === "unknown" && parts.length ? { kind: "parts", parts } : { ...root, parts };
+}
+
+const withFiles = (dir, part) => ({
+  ...part,
+  files: readdirSync(join(dir, part.path)),
+  scripts: part.stack === "Node" ? Object.keys(readJson(join(dir, part.path, "package.json"))?.scripts ?? {}) : [],
+  manifestText: readFileSync(join(dir, part.manifest), "utf8"),
+});
+
+/** The root's stack, from its manifest files. First match wins. */
+function detectRoot(dir) {
   const has = (f) => existsSync(join(dir, f));
   if (has("package.json")) {
     const scripts = (readJson(join(dir, "package.json")) ?? {}).scripts ?? {};
@@ -60,10 +87,12 @@ export function detectStack(dir) {
       // `npm ci` and setup-node's cache both fail without a lockfile.
       unlocked: !["pnpm-lock.yaml", "yarn.lock", "package-lock.json", "npm-shrinkwrap.json"].some(has),
       // Only scripts the repo has: never invent one.
-      scripts: ["lint", "typecheck", "test", "format", "boundaries"].filter((s) => s in scripts),
+      scripts: [...["lint", "typecheck", "test"].filter((s) => s in scripts), ...extraScripts(scripts)],
+      bodies: scripts,
       // The build command runs after the checks; it is not in `scripts` so that list stays the checks.
       build: "build" in scripts,
-      e2e: "test:e2e" in scripts,
+      e2e: ["test:e2e", "e2e"].find((s) => s in scripts),
+      playwright: /"(?:@playwright\/test|playwright)":/.test(readFileSync(join(dir, "package.json"), "utf8")),
       nvmrc: has(".nvmrc"),
       yarnClassic: manager === "yarn" && !/^yarn@([2-9]|\d\d)/.test(readJson(join(dir, "package.json"))?.packageManager ?? ""),
     };
@@ -144,12 +173,8 @@ function stackSteps(s) {
   }
   return {
     // rust: the toolchain is on ubuntu-latest already; cache what cargo fetches and builds.
-    setup: [
-      step(
-        `name: Cache cargo\n  uses: ${CACHE}\n  with:\n    path: |\n      ~/.cargo/registry\n      ~/.cargo/git\n      target\n    key: cargo-\${{ hashFiles('**/Cargo.lock') }}\n    restore-keys: cargo-`,
-      ),
-    ],
-    audit: "cargo audit --version || cargo install cargo-audit --locked\n    cargo audit",
+    setup: [step(cargoCache(CACHE, ""))],
+    audit: CARGO_AUDIT.replaceAll("\n", "\n    "),
     checks: [
       step("name: lint\n  run: cargo clippy --all-targets -- -D warnings"),
       step("name: test\n  run: cargo test"),
@@ -164,14 +189,62 @@ const indent = (n, text) =>
     .join("\n");
 
 /** One list item: "- " then the text, a gate line after the name line when gated. */
-const item = (n, { text, gated }) => {
+const item = (n, { text, gated, part }) => {
   const [first, ...rest] = text.split("\n");
-  return indent(n, [`- ${first}`, ...(gated ? [`  ${GATE}`] : []), ...rest].join("\n"));
+  const gate = part ? `${GATE} && contains(steps.scope.outputs.parts, '(${part})')` : GATE;
+  return indent(n, [`- ${first}`, ...(gated ? [`  ${gate}`] : []), ...rest].join("\n"));
 };
 
+/**
+ * The step that says what a pull request needs. The comparison is a command of its own, so that
+ * one git can't make stops the run: in a pipe it would read as "only docs", and pass unchecked.
+ */
+function scopeStep(stack) {
+  const rust = stack.kind === "rust" || (stack.parts ?? []).some((p) => p.stack === "Rust");
+  return `name: Scope
+  id: scope
+  run: |
+    docs=false
+    if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+      changed=$(git -c core.quotePath=false diff --no-renames --name-only "origin/$GITHUB_BASE_REF...HEAD")
+      other=$(echo "$changed" | grep -Ev '^(docs/|\\.changeset/)|\\.md$' || true)
+      if [ -z "$other" ]; then docs=true; fi
+    fi
+    echo "docs=$docs" | tee -a "$GITHUB_OUTPUT"${rust ? `\n    echo "rustc=$(rustc --version | cut -d ' ' -f 2)" | tee -a "$GITHUB_OUTPUT"` : ""}${scopeOf(stack.parts ?? [])}`;
+}
+
+/**
+ * The lines that say which parts a PR changes, so the others cost nothing; a push checks all.
+ * So does a change of the workflow itself, or of data more than one part may read.
+ */
+function scopeOf(parts) {
+  const folders = [...new Set(parts.map((p) => p.path).filter(Boolean))];
+  if (folders.length === 0) return "";
+  return `
+    parts=
+    for part in ${folders.join(" ")}; do
+      if [ "$GITHUB_EVENT_NAME" != pull_request ] || echo "$other" | grep -Eq "^$part/|^\\.github/workflows/|(^|/)migrations?/|\\.(sql|proto|graphqls?|gql|fbs|avsc)$"; then parts="$parts($part)"; fi
+    done
+    echo "parts=$parts" | tee -a "$GITHUB_OUTPUT"`;
+}
+
+const labelOf = ({ kind, manager, parts = [] }) =>
+  [...(kind === "parts" ? [] : [kind, manager]), ...parts.map((p) => (p.path ? `${p.stack} in ${p.path}` : p.stack))].filter(Boolean).join(", ");
+
+/** The branches whose pushes are checked: cards merge into `integration` with no pull request. */
+const pushed = (integration) => [...new Set(["main", "staging", "develop", integration])];
+
+/** Whether a push to `branch` starts a workflow that names the branches it starts on; true when it names none. */
+export function runsOnPush(text, branch) {
+  const push = /^ +push:\n((?: {4,}.*\n| *\n)*)/m.exec(text)?.[1] ?? "";
+  const named = /\bbranches: *(\[[^\]]*\]|(?:\n +- .*)+)/.exec(push)?.[1];
+  return !named || named.includes("*") || named.split(/[\s,[\]"']+/).includes(branch);
+}
+
 /** The workflow text for a detected stack. */
-export function renderWorkflow(stack) {
-  const { setup, audit, checks } = stackSteps(stack);
+export function renderWorkflow(stack, integration = "develop") {
+  const { setup, audit, checks } = stack.kind === "parts" ? { setup: [], checks: [] } : stackSteps(stack);
+  const parts = stack.parts ?? [];
   const steps = [
     step(`name: Checkout\n  uses: ${CHECKOUT}\n  with:\n    fetch-depth: 0\n    persist-credentials: false`, false),
     step(
@@ -179,14 +252,13 @@ export function renderWorkflow(stack) {
       false,
     ),
     // Docs-only PRs stop after the secret scan, as the plan's table says.
-    step(
-      `name: Scope\n  id: scope\n  run: |\n    docs=false\n    if [ "$GITHUB_EVENT_NAME" = pull_request ]; then\n      other=$(git diff --name-only "origin/$GITHUB_BASE_REF...HEAD" | grep -Ev '^(docs/|\\.changeset/)|\\.md$' || true)\n      [ -z "$other" ] && docs=true\n    fi\n    echo "docs=$docs" | tee -a "$GITHUB_OUTPUT"`,
-      false,
-    ),
+    step(scopeStep(stack), false),
     step(`name: Code scan\n  run: pipx run semgrep==${SEMGREP} scan --error --metrics=off --config ${RULES}`),
     ...setup,
-    step(`name: Package scan\n  run: |\n    ${audit}`),
+    ...(audit ? [step(`name: Package scan\n  run: |\n    ${audit}`)] : []),
     ...checks,
+    // After the root's build: a desktop app's other half may need what it made.
+    ...partSteps(parts, { root: stack.kind, cache: CACHE }),
   ];
   const e2e =
     stack.kind === "node" && stack.e2e
@@ -203,20 +275,20 @@ export function renderWorkflow(stack) {
 ${[
   step(`name: Checkout\n  uses: ${CHECKOUT}\n  with:\n    persist-credentials: false`, false),
   ...stackSteps(stack).setup.map((s) => ({ ...s, gated: false })),
-  step(`name: e2e\n  run: ${stack.manager === "npm" ? "npm run" : `${stack.manager} run`} test:e2e`, false),
+  ...(stack.playwright ? [step("name: Browser\n  run: npx playwright install --with-deps chromium", false)] : []),
+  step(`name: e2e\n  run: ${stack.manager === "npm" ? "npm run" : `${stack.manager} run`} ${stack.e2e === true ? "test:e2e" : stack.e2e}`, false),
 ]
   .map((s) => item(6, s))
   .join("\n")}
 `
       : "";
-  const label = `${stack.kind}${stack.manager ? `, ${stack.manager}` : ""}`;
-  return `# Cheap by default (kit template: ${label}). \`ci\` is the only required check.
+  return `# Cheap by default (kit template: ${labelOf(stack)}). \`ci\` is the only required check.
 #
 # - A push to a draft PR runs nothing.
 # - A ready PR runs one Ubuntu job: secret scan, code scan and package scan, then lint, typecheck, tests
 #   and the build (when the repo has one).
 #   A docs-only PR stops after the secret scan.
-# - A push to develop, staging or main runs the same job (docs-only pushes run nothing).
+# - A push to ${pushed(integration).reverse().join(", ")} runs the same job (docs-only pushes run nothing).
 # - Add Windows or macOS legs and a nightly only when the repo ships on them,
 #   and run them on staging, not on every PR.
 name: CI
@@ -225,7 +297,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, labeled]
   push:
-    branches: [main, staging, develop]
+    branches: [${pushed(integration).join(", ")}]
     paths-ignore:
       - "docs/**"
       - ".changeset/**"
@@ -249,7 +321,7 @@ jobs:
     # converted_to_draft only cancels the run in progress.
     if: github.event_name != 'pull_request' || (github.event.pull_request.draft == false && github.event.action != 'converted_to_draft')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: ${10 + 15 * parts.length}
     steps:
 ${steps.map((s) => item(6, s)).join("\n")}
 ${e2e}`;
@@ -284,35 +356,79 @@ function writeRules(dir, dryRun) {
   return `${RULES} ${dryRun ? "would be written" : "written"} (the code scan's rules)`;
 }
 
+/** A workflow a pull request starts: what runs only after a merge stops nothing. */
+export const runsOnPrs = (text) => /\bpull_request\b|^on:[ \t]*(?:push|\[[^\]]*\bpush\b)/m.test(text);
+
+/**
+ * A workflow's text without its comments, and with what the package scripts it runs do: a
+ * step `pnpm test:rust` is a `cargo test`, and `pnpm check` may be all of them.
+ */
+function spelledOut(text, bodies = {}) {
+  const lines = text.split("\n").filter((l) => !/^\s*#/.test(l));
+  const names = Object.keys(bodies);
+  const seen = new Set();
+  for (let i = 0; i < lines.length; i += 1)
+    for (const name of names)
+      if (!seen.has(name) && new RegExp(`\\b(?:npm|pnpm|yarn|bun) (?:run |-s )*${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w:-])`).test(lines[i])) {
+        seen.add(name);
+        lines.push(bodies[name]);
+      }
+  return lines.join("\n");
+}
+
+/** The template's checks that none of the workflows a PR starts run. A script counts when its name or its command is there. */
+export function missingSteps(stack, workflows) {
+  const text = spelledOut(workflows, stack.bodies);
+  const scans = { gitleaks: /gitleaks/, semgrep: /semgrep/, "package scan": /\baudit\b|osv-scanner|govulncheck|dependency-review/ };
+  const own = Object.entries(scans).filter(([, re]) => !re.test(text)).map(([name]) => name);
+  const scripts = [...(stack.scripts ?? []), ...(stack.build ? ["build"] : [])];
+  const parts = (stack.parts ?? []).flatMap((p) => missingIn(p, text));
+  return [...own, ...parts, ...scripts.filter((s) => !new RegExp(`\\b(?:npm|pnpm|yarn|bun)\\b[^\\n]*(?<![\\w:-])${s}(?![\\w:-])`).test(text))];
+}
+
+/** What is already there for the kit's file, as the line to report; undefined when it can be written. */
+function inTheWay(dir, { name, existing, lacks }) {
+  const live = ".github/workflows/ci.kit.yml";
+  const missing = lacks.join(", ") || "nothing";
+  if (existsSync(join(dir, live)))
+    return `${live} is an old draft, and GitHub runs it beside ${existing.join(", ") || "nothing else"}: move what is lacking over, then delete it. Lacking: ${missing}`;
+  if (existsSync(join(dir, name))) return `${name} already exists, left as it is. Lacking in the repo's own CI: ${missing}`;
+  if (existing.length && lacks.length === 0)
+    return `The repo's own CI (${existing.join(", ")}) already has every step of the template: nothing written.`;
+  return undefined;
+}
+
 export function run(dir, { dryRun = false, minutesPerRun, prsPerDay } = {}) {
   const stack = detectStack(dir);
   const out = [];
   const workflows = join(dir, ".github", "workflows");
-  const existing = existsSync(workflows) ? readdirSync(workflows).filter((f) => /\.ya?ml$/.test(f)) : [];
-  const name = existing.length ? "ci.kit.yml" : "ci.yml";
-  const target = join(workflows, name);
+  const existing = existsSync(workflows) ? readdirSync(workflows).filter((f) => /\.ya?ml$/.test(f) && !isKitDraft(f)) : [];
+  const name = existing.length ? DRAFT : ".github/workflows/ci.yml";
+  const lacks = existing.length ? missingSteps(stack, existing.map((f) => readFileSync(join(workflows, f), "utf8")).filter(runsOnPrs).join("\n")) : [];
+  const there = inTheWay(dir, { name, existing, lacks });
   if (stack.kind === "unknown") {
-    out.push("No known stack (package.json, pyproject.toml, go.mod, Cargo.toml): no CI template written.");
-  } else if (existing.includes(name)) {
-    out.push(`.github/workflows/${name} already exists, left as it is.`);
+    out.push("No known stack yet: no CI template written. Run /setup again once the repo has code.");
+  } else if (there) {
+    out.push(there);
   } else {
     if (!dryRun) {
-      mkdirSync(dirname(target), { recursive: true });
-      writeFileSync(target, withEol(renderWorkflow(stack), detectEol(dir)));
+      mkdirSync(dirname(join(dir, name)), { recursive: true });
+      writeFileSync(join(dir, name), withEol(renderWorkflow(stack, readJson(join(dir, "operatari.json"))?.integration), detectEol(dir)));
     }
-    const label = `${stack.kind}${stack.manager ? `, ${stack.manager}` : ""}`;
-    out.push(
-      `.github/workflows/${name} ${dryRun ? "would be written" : "written"} (${label})${existing.length ? `; beside ${existing.join(", ")}, not over it: compare, then merge by hand` : ""}`,
-    );
+    const draft = `, a draft GitHub doesn't run. On a pull request, the repo's own CI (${existing.join(", ")}) has no ${lacks.join(", ")}: copy those steps into it, then delete the draft`;
+    out.push(`${name} ${dryRun ? "would be written" : "written"} (${labelOf(stack)})${existing.length ? draft : ""}`);
   }
-  if (stack.kind !== "unknown") out.push(writeRules(dir, dryRun));
-  const e = estimateMinutes({ minutesPerRun, prsPerDay });
+  if (stack.kind === "unknown") return { status: "problems", lines: out, stack };
+  out.push(writeRules(dir, dryRun));
+  // These are the template's minutes: they say nothing about a workflow the repo already had.
+  if (existing.length) return { status: "ok", lines: out, stack };
+  const perRun = minutesPerRun ?? DEFAULT_MINUTES_PER_RUN * (stack.parts.length + (stack.kind === "parts" ? 0 : 1));
+  const e = estimateMinutes({ minutesPerRun: perRun, prsPerDay });
   out.push(
-    `Expected Actions use at ${prsPerDay ?? DEFAULT_PRS_PER_DAY} PRs a day: about ${e.minutes} Linux minutes a month (${e.runsPerPr} runs a PR at ${minutesPerRun ?? DEFAULT_MINUTES_PER_RUN} billed minutes each), $${e.dollars.toFixed(2)}.`,
+    `Expected Actions use at ${prsPerDay ?? DEFAULT_PRS_PER_DAY} PRs a day: about ${e.minutes} Linux minutes a month${stack.parts.length ? ", if every PR changes every part" : ""} (${e.runsPerPr} runs a PR at ${perRun} billed minutes each), $${e.dollars.toFixed(2)}.`,
     `Allowance on a Free plan: $${ALLOWANCE_USD} a month, about ${e.allowanceMinutes} Linux minutes; that is ${e.percent.toFixed(0)}% of it (target: 60% or less). Public repos and self-hosted runners are free.`,
-    "Measure the real figure with: node scripts/ci-minutes.mjs <owner/repo>",
   );
-  return { status: stack.kind === "unknown" ? "problems" : "ok", lines: out, stack };
+  return { status: "ok", lines: out, stack };
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;

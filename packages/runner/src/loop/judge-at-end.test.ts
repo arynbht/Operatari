@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { fakeGit, fakePipelineDeps, fakeProc } from "../pipeline/fakes.js";
+import {
+  fakeGit,
+  fakePipelineDeps,
+  fakeProc,
+  noneDone,
+} from "../pipeline/fakes.js";
 import type { CardRunResult, Outcome } from "../pipeline/types.js";
 import { resume, runLoop } from "./run-loop.js";
 import { parseRunState } from "./store.js";
@@ -44,6 +49,7 @@ function setup(opts: { git?: ReturnType<typeof fakeGit> } = {}) {
   const g =
     opts.git ??
     fakeGit([
+      noneDone,
       [(a) => has(a, "rev-parse", "--verify", "--quiet"), { code: 1 }],
       [(a) => has(a, "rev-parse"), { stdout: "tip\n" }],
       [(a) => has(a, "rev-list"), { stdout: "0\n" }],

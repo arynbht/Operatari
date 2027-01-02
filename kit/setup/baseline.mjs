@@ -166,11 +166,14 @@ function existing(file, ifMissing) {
 }
 
 /** The CLI: measures, then writes machine.json unless dryRun. Returns `{ status, lines, machine }`. */
-export async function run({ ifMissing = false, workload, idleMs = 3000, dryRun = false, waitMs = 30 * 60_000 } = {}) {
+export async function run({ ifMissing = false, workload, idleMs = 3000, dryRun = false, waitMs = 30 * 60_000, busyAbove = 30 } = {}) {
   const file = machinePath();
   const kept = existing(file, ifMissing);
   if (kept) return kept;
   const idleCpu = await sampleCpu(idleMs);
+  // `--if-missing` would keep a busy machine's figures for good, and hold runs to one card.
+  if (ifMissing && idleCpu > busyAbove)
+    return { status: 0, lines: [`nothing written: this machine is busy (CPU ${Math.round(idleCpu)}%). Run it again with nothing else open; until then runs use the kit's default`] };
   const idleFreeGb = freemem() / GB;
   let agent = null;
   if (workload) {

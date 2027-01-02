@@ -1,122 +1,104 @@
 # Operatari
 
-The direction layer: a plain Claude Code session that works one card at a time, with the
-repo's own files holding what's planned, done, left and not yet accounted for, and a
-runner that builds approved cards unattended. It is built from the working parts of
-Rivetari, which is parked at `32f4b88`. `SCOPE.md` is the spec; if something isn't in it,
-it isn't being built.
+Plan software as small cards, let agents build and review them, and get asked only what needs you.
 
-What's here:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/now-dark.png">
+  <img alt="A run in progress: one card asks a question at the top, two are being built and reviewed, three wait and three have merged" src="docs/pictures/now-light.png">
+</picture>
 
-| Path              | What it is                                                                                                                       |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `kit/`            | `/setup` and the templates it installs: the card, the backlog, the `CLAUDE.md` section, the runner's role files and the commands |
-| `packages/card`   | Card format v2: the parser and validator                                                                                         |
-| `packages/runner` | The runner: preflight, build, checks, review, then a local merge or a PR                                                         |
-| `packages/cli`    | The `operatari` command: `run`, `check-card`, `status`, `fast`, `stranger`                                                       |
-| `apps/desktop`    | The Electron shell: cards, questions and answers for the repos you add                                                           |
-| `skills/`         | Area skills (UI, testing, docs, …) with `skills/INDEX.md`                                                                        |
-| `cards/done/`     | Finished cards                                                                                                                   |
-| `docs/`           | `refit-plan.md` (the plan), `glossary.md`, `open-questions.md`, and `archive/` for finished logs                                 |
+Ask an agent for a whole app and you get a big change nobody can read. Operatari cuts the work into
+cards: what it's for, how to check it, and which files it may touch. You approve the cards once. Then it
+builds them one after another, up to three at a time, and stops when it needs an answer.
 
-## Start here
+- **Plan.** Write down what you want in plain words. `/plan` answers with a page of cards, its questions,
+  and what it thinks is wrong with the idea. Nothing is built before you say go.
+- **Build.** Each card gets its own copy of the code and its own agent, with only the files the card names.
+- **Review.** The project's own checks run first. Then a second agent that didn't write the code reads the
+  change, and has to show the line and the proof for anything it turns down.
+- **Ask.** When a decision is yours, that card waits and the others carry on. You answer in a sentence and
+  it picks up where it stopped.
+- **Try it.** At the end another agent uses what was built, as a person would, and says what is broken.
+- **Look after it.** Fifteen areas, from security to accessibility to backups, each with what passes, what
+  fails and what nobody has checked yet.
 
-`docs/start-here.md` is the short way from nothing to a finished run on your own project.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/card-dark.png">
+  <img alt="One card: its question, why it is needed, three criteria with the command that checks each, and the files it may touch" src="docs/pictures/card-light.png">
+</picture>
 
-## Install on a machine
+Everything it knows is in plain files in your own repository: the cards, the decisions, the checklist. Close
+the laptop, open another one, and carry on from there.
 
-Once per machine:
+## What it won't do by itself
 
-```sh
-node install.mjs            # the operatari command and /setup
-node install.mjs --shell    # the same, and the desktop app
-node install.mjs --update   # fast-forward this checkout, then the same steps
+- **Touch `main`.** Finished cards go into `develop`. Releasing is yours.
+- **Merge anything risky.** Sign-in, payments, personal data, packages, database changes and GitHub's own
+  checks come to you as a pull request, or wait.
+- **Call it done without proof.** A card names the command that checks each of its criteria, and the result
+  is pasted beside it.
+- **Hide the bill.** Each card shows what it cost, and you can set the most a card may spend.
+
+It is a careful helper, not a guarantee. Read what matters before you release it.
+
+## Install it
+
+You need [Node](https://nodejs.org) 22 or newer, git, [pnpm](https://pnpm.io),
+[Claude Code](https://claude.com/product/claude-code) signed in, and GitHub's
+[`gh`](https://cli.github.com) for cards that end as pull requests.
+
+```bash
+git clone https://github.com/arynbht/Operatari.git
 ```
 
-It needs Node 22, git and pnpm (or corepack), and warns when `claude` or `gh` is missing.
-It is safe to run again. `--update` refuses a checkout with local changes, or one that
-can't fast-forward, and changes nothing. Once the desktop app was built here, later runs
-keep it up to date without `--shell`.
+```bash
+cd Operatari
+```
 
-What it does: installs the packages, builds, links the `operatari` command to this
-checkout with `npm install -g ./packages/cli` (so a later `pnpm build` updates it too), and
-runs `pnpm kit:install`. That last one copies `/setup` and the commands (`/card`, `/park`,
-`/done`, `/handoff`, `/pickup`, `/no-comments`, `/plan`) into `~/.claude/skills/` and
-stamps each copy, so `pnpm kit:install --check` can tell whether a machine is current.
-It also copies `skills/` to `~/.claude/kit-skills/`, the library `/setup` offers from and
-`/plan` picks each card's skills from. A folder of your own there is left alone,
-and the installer says what it lacks and how to swap it.
+```bash
+node install.mjs --shell
+```
 
-`pnpm --filter @arynbht/operatari-desktop preview` opens the desktop app. To work on
-Operatari itself, run a plain `pnpm install`: the checks cover the desktop app too.
+That installs the `operatari` command, the commands for Claude Code and the desktop app. Leave off `--shell`
+to do without the app. To open it:
 
-Then, in any repo, run `/setup`. Without overwriting anything, it writes a minimal kit:
-the `CLAUDE.md` section, the card template and backlog, the commands, the runner's role
-files, `operatari.json` and the ignore lines. It asks whether cards integrate into
-`develop` (then `staging` and `main`) or straight into `main` (trunk), then offers the
-rest in one question: the checklist and stage, `develop`/`staging` branches and rulesets,
-CI and CD templates, the machine baseline, `DESIGN.md` and `CONSTRAINTS.md` drafts, the
-floorplan map, the skills library, and the `days/` and `nights/` folders. After that, `/card <request>`
-starts a card, `/plan` turns a spec into approved cards, and `operatari run` builds them.
+```bash
+pnpm --filter @arynbht/operatari-desktop preview
+```
 
-### Status and notifications
+## Use it
 
-`operatari clean` lists the branches and worktrees merged work left behind and why anything
-else stays; `--go` deletes them. `operatari status [--watch]` prints one line per card of the current or last run: where it
-is, its PR or merge, its cost and its last event. Runs record events in
-`.operatari/events.ndjson`, and one metrics line per delivered card in
-`.operatari/metrics/cards.ndjson` with its cost and tokens. What agents notice and leave
-alone goes in `.operatari/bugs.md`, for you to decide on. All stay on this machine. `operatari run` shows a
-desktop notification when a card holds or asks, and when the run ends: a toast on
-Windows, `osascript` on macOS, `notify-send` on Linux. Set `notify.url` in
-`operatari.json` to push the same notices to your phone. A run says so at the start when
-neither way works, as in a cloud session with no `notify.url`. For interactive sessions, add a
-Claude Code `Notification` hook that runs `operatari notify`. It reads the hook's message
-on stdin.
+In any project, new or old, open Claude Code and type `/setup`. It looks at what the project is made of,
+adds what's missing on a branch of its own, and overwrites nothing. Then:
 
-### Three cards at once
+| You do this                          | And get                                            |
+| ------------------------------------ | -------------------------------------------------- |
+| `/plan days/monday.md`               | Your notes as a page of cards to approve           |
+| `operatari run --go`                 | The approved cards built, reviewed and merged      |
+| `operatari status`                   | Where each card is, and what it cost               |
+| `operatari fast "fix the typo" --go` | One small change, without a plan                   |
+| `operatari stranger`                 | An outsider's try at breaking into your app        |
+| `/setup security`, `/setup ci`, …    | One part of the setup, caught up with today's code |
 
-A run works on up to three approved cards at the same time: cards that don't depend on each
-other and whose "Files in scope" can't overlap. The others wait their turn, and merges go
-one after another. It takes fewer while the machine is short of CPU or RAM, or when
-`machine.json` allows fewer slots. `operatari run --lanes 1` goes one card at a time; a
-resumed run keeps its number unless you pass `--lanes` again. Every lane checks its own
-worktree on the same machine, so use `--lanes 1` when the project's checks share one
-database or a fixed port.
+[docs/start-here.md](docs/start-here.md) goes from nothing to a finished run in about 20 minutes, and
+[docs/manual.md](docs/manual.md) explains every command.
 
-### Answering a question
+## How it is built
 
-A builder that needs a decision stops, and its card is held as `builder-question`. Write
-your answer after `Answer:` in `.operatari/questions.md`. A run that is still going reads
-it about a minute after you stop typing, and stays open for it when nothing else is left
-(`--no-wait` ends the run instead). After a run has ended, `operatari run --resume` shows
-which cards carry on and which still wait, and `--go` starts them. The
-card, fast-lane cards included, continues on its own branch and worktree, and the cards
-that waited on it run after it. Answers to other kinds of hold are not read. Do this before
-starting another run in the repo, which replaces the saved one.
+| Part              | What it does                                                                     |
+| ----------------- | -------------------------------------------------------------------------------- |
+| `packages/runner` | Builds, checks, reviews and delivers each card                                   |
+| `packages/card`   | Reads a card, and refuses one that is missing something                          |
+| `packages/cli`    | The `operatari` command                                                          |
+| `apps/desktop`    | The desktop app: Electron and React                                              |
+| `kit`             | `/setup` and what it puts in a project                                           |
+| `skills`          | Know-how by area, such as testing or accessibility. Each card gets what it needs |
+| `docs`, `cards`   | The guides, and the cards this repository was built from                         |
 
-### Changing a run that is going
+TypeScript all through. `pnpm check` runs types, lint, format, the rules on which part may use which, and
+the tests. [DESIGN.md](DESIGN.md) says how the app should look and read, [DECISIONS.md](DECISIONS.md) what
+was decided and why, and [SCOPE.md](SCOPE.md) what it is meant to be.
 
-`operatari add T-0050` shows when a new card would start and what it would delay; `--go`
-adds it, and `--now` puts it before the cards that wait. A held card is tried again the same
-way, from its card as it is now. `operatari finish` lets the cards being worked on end, then
-stops the run, so no agent is cut off.
+[Applitari](https://github.com/arynbht/Applitari), a desktop app for job searching, is built with it.
 
-### The fast lane
-
-`operatari fast "fix the typo in the footer" [--files a,b] [--go]` runs one small change
-through the runner with a card it writes itself. Past 50 lines or 2 files it becomes a PR
-for you instead of merging.
-
-### Before launch: the stranger
-
-`operatari stranger` tries on your own running app what someone from outside would: open
-another person's data, fake a payment, read what was left open, try many passwords,
-and use every page by keyboard only. `docs/start-here.md` says how. It exits 0 when nothing
-got in, 1 when something did and 2 when it could not run.
-
-## Working on this repo
-
-`pnpm check` runs everything CI does: typecheck (packages, their tests and the desktop),
-lint, format, boundaries and the test suite with the coverage floor. For one change, run
-one test file: `pnpm exec vitest run <path>`. How a session works here is in `CLAUDE.md`.
+Made by [Aryan Bhatia](https://github.com/arynbht). [MIT licensed](LICENSE).

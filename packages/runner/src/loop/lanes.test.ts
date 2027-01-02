@@ -38,6 +38,8 @@ describe("scopesOverlap", () => {
     ["other slashes and case", "Src\\A.ts", "./src/a.ts"],
     ["a path that climbs", "src/../docs/a.md", "lib/a.ts"],
     ["a route folder read as a glob", "app/[id]/page.tsx", "app/i/page.tsx"],
+    ["a route folder and a page in it", "app/[id]", "app/new/page.tsx"],
+    ["a glob among groups", "app/(in)/**", "app/(in)/a/x.ts"],
     ["braces", "src/{a,b}/x.ts", "src/b/x.ts"],
   ])("%s overlaps", (_name, a, b) => {
     expect(scopesOverlap([a], [b])).toBe(true);
@@ -49,6 +51,16 @@ describe("scopesOverlap", () => {
     ["a name that starts like another", "src/app", "src/app-shell/a.ts"],
     ["globs in different folders", "src/a/**", "src/b/*.ts"],
     ["route groups, which are plain names", "app/(in)/a.ts", "app/(out)/a.ts"],
+    [
+      "pages with a route folder",
+      "app/(in)/a/[id]/page.tsx",
+      "app/(in)/b/[year]/route.ts",
+    ],
+    [
+      "a route folder and another folder",
+      "app/(in)/a/[id]/page.tsx",
+      "app/jobs/run.ts",
+    ],
   ])("%s do not", (_name, a, b) => {
     expect(scopesOverlap([a], [b])).toBe(false);
   });

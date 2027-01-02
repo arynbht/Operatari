@@ -11,6 +11,11 @@ const parts = (path: string): string[] =>
     .split("/")
     .filter((p) => p !== "" && p !== ".");
 
+/** A Next.js folder such as `[id]` or `[...all]`. As a glob it is one letter: either way one name, which could be any. */
+const ONE_NAME = /^\[{1,2}[\w.-]+\]{1,2}$/;
+const isWild = (part: string): boolean =>
+  !ONE_NAME.test(part) && (/[*?{}[\]]/.test(part) || /[!+@]\(/.test(part));
+
 /**
  * The part of a "Files in scope" entry that is certain: a file or folder whole, a glob up
  * to its first folder with a wildcard. Empty when nothing is, so it covers everything.
@@ -18,8 +23,7 @@ const parts = (path: string): string[] =>
 function certainPart(entry: string): string[] {
   const all = parts(entry);
   if (entry.trim().startsWith("!") || all.includes("..")) return [];
-  if (!/[*?{[]/.test(entry)) return all;
-  const wild = all.findIndex((p) => /[*?{}[\]()!+@|]/.test(p));
+  const wild = all.findIndex(isWild);
   return wild === -1 ? all : all.slice(0, wild);
 }
 
@@ -36,7 +40,12 @@ export function scopesOverlap(
   return a.map(certainPart).some((x) =>
     inside.some((y) => {
       const shared = Math.min(x.length, y.length);
-      return x.slice(0, shared).every((part, i) => part === y[i]);
+      return x
+        .slice(0, shared)
+        .every(
+          (part, i) =>
+            part === y[i] || ONE_NAME.test(part) || ONE_NAME.test(y[i]!),
+        );
     }),
   );
 }

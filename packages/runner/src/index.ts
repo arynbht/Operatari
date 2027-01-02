@@ -151,6 +151,12 @@ export {
   waitsOnOrigin,
 } from "./loop/dependencies.js";
 export { adoptOldState, configPath } from "./old-name.js";
+export {
+  readSetup,
+  type SetupGap,
+  type SetupRead,
+  type SetupReader,
+} from "./setup-gaps.js";
 export { MAX_LANES, scopesOverlap } from "./loop/lanes.js";
 export { askRun, type RunRequest } from "./loop/requests.js";
 export { resume, runLoop } from "./loop/run-loop.js";

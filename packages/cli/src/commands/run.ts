@@ -23,6 +23,7 @@ import {
   runPreflight,
   type RunState,
   type RunSummary,
+  type SetupGap,
   type StateStore,
   configPath,
   withSharedBuilds,
@@ -32,7 +33,7 @@ import { type Notifier, unreachableLine } from "./notify.js";
 import { type CleanEnv, sweepMergedCards } from "./clean.js";
 import { eventLine } from "./run-events.js";
 import { missingRoles, roleFileProblems } from "./role-files.js";
-import { type SetupGap, setupLines } from "./setup-drift.js";
+import { setupLines } from "./setup-drift.js";
 import { takeOver } from "./take-over.js";
 import {
   answerLines,

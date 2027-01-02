@@ -32,6 +32,8 @@ export const IpcChannel = {
   /** Push channel (main → renderer): one repo's cards after a change. */
   TasksUpdate: "tasks:update",
   ChecklistGet: "checklist:get",
+  /** What in the repo's setup no longer fits its code; changes nothing. */
+  SetupGet: "setup:get",
   DocsList: "docs:list",
   DocsRead: "docs:read",
   HistoryGet: "history:get",
@@ -467,6 +469,21 @@ export const ChecklistView = z.object({
 export type ChecklistView = z.infer<typeof ChecklistView>;
 
 export const ChecklistRequest = z.object({ repoPath: z.string().min(1) });
+
+// Setup — what in the repo's setup no longer fits its code, as the kit's own
+// comparison says it, or why that can't be told.
+export const SetupRequest = z.object({ repoPath: z.string().min(1) });
+export const SetupGap = z.object({
+  /** The `/setup` part that settles it, e.g. "ci". */
+  part: z.string(),
+  say: z.string(),
+});
+export type SetupGap = z.infer<typeof SetupGap>;
+export const SetupView = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true), gaps: z.array(SetupGap) }),
+  z.object({ ok: z.literal(false), reason: z.string() }),
+]);
+export type SetupView = z.infer<typeof SetupView>;
 
 // Docs — the repo's Markdown files, shown in History and rendered.
 export const DocEntry = z.object({ path: z.string(), name: z.string() });

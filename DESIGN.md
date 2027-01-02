@@ -20,6 +20,8 @@ other card is on the board under it.
   what has happened to it. Pictures run on under the board, which cuts them off.
 - The checklist's fifteen areas are always in sight at the bottom, the clear ones too, so
   none is forgotten. A click opens that area in **Health**.
+- **Health** says above the stage what in the setup no longer fits the code, each with the
+  `/setup` part that settles it, or that it can't tell. When it fits, nothing is said.
 - No button that does nothing. A step the shell can't take is said in words.
 
 ## Colour

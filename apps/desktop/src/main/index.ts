@@ -16,8 +16,6 @@ import type { ZodType } from "zod";
 // First: copies the Rachetari userData across before any store is read.
 import "./store/migrate-on-start";
 import {
-  ChecklistRequest,
-  ChecklistView,
   CiState,
   DocList,
   DocsListRequest,
@@ -51,7 +49,6 @@ import {
 } from "../shared/ipc";
 import { APP_ID } from "./app-id";
 import { registerCardWrites } from "./engine/answer";
-import { readChecklist } from "./engine/checklist";
 import { ciWatchFor } from "./engine/ci";
 import { listDocs, readDoc } from "./engine/docs";
 import { FETCH_INTERVAL_MS, FetchLoop } from "./engine/fetch-loop";
@@ -64,6 +61,7 @@ import {
   mapRequestAllowed,
 } from "./engine/map";
 import { readHistory, readNight } from "./engine/history";
+import { registerHealth, SetupCheck } from "./engine/health";
 import { readHome } from "./engine/home";
 import { itemKey, NowHub } from "./engine/now";
 import { registerRunAnswer } from "./engine/run-answer";
@@ -549,11 +547,7 @@ function registerIpcHandlers(): void {
 
   registerCardWrites(ipcMain, registered);
 
-  ipcMain.handle(IpcChannel.ChecklistGet, async (_event, raw: unknown) => {
-    const { repoPath: asked } = ChecklistRequest.parse(raw);
-    const repoPath = await registered(asked);
-    return ChecklistView.parse(await readChecklist(repoPath));
-  });
+  registerHealth(ipcMain, registered, new SetupCheck(app.getAppPath()));
 
   ipcMain.handle(IpcChannel.HistoryGet, async (_event, raw: unknown) => {
     const { repoPath: asked } = HistoryRequest.parse(raw);

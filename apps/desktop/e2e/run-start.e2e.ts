@@ -68,6 +68,11 @@ for (const [theme, ends] of [
     const list = page.getByRole("list", { name: "Cards in this run" });
     await expect(list.getByRole("listitem")).toHaveCount(3);
     await expect(list).toContainText("after T-0001");
+    const gap = page
+      .getByRole("group", { name: "Setup no longer fits the code" })
+      .getByRole("listitem")
+      .filter({ hasText: "The guard that keeps an agent" });
+    await expect(gap).toContainText("/setup rules");
     await shot(page, `start-plan-${theme}`);
     expect(await runAxe(page), "plan").toEqual([]);
 

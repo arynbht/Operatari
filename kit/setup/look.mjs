@@ -53,7 +53,7 @@ function chosenFlow(dir) {
 function setUpOn(git, dir) {
   if (existsSync(join(dir, "operatari.json"))) return undefined;
   return ["develop", "origin/develop"].find((b) =>
-    ["operatari.json", "rachetari.json"].some((f) => git("cat-file", "-e", `${b}:${f}`) !== undefined),
+    git("cat-file", "-e", `${b}:operatari.json`) !== undefined,
   );
 }
 

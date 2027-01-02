@@ -14,7 +14,6 @@ import { pathToFileURL } from "node:url";
 import { detectEol, withEol } from "./eol.mjs";
 import { extraScripts } from "./check-commands.mjs";
 import { CARGO_AUDIT, cargoCache, missingIn, partSteps, withOwnChecks } from "./ci-parts.mjs";
-import { configPath } from "./old-name.mjs";
 import { findStacks } from "./stacks.mjs";
 
 // Same pins as this repo's own ci.yml.
@@ -414,7 +413,7 @@ export function run(dir, { dryRun = false, minutesPerRun, prsPerDay } = {}) {
   } else {
     if (!dryRun) {
       mkdirSync(dirname(join(dir, name)), { recursive: true });
-      writeFileSync(join(dir, name), withEol(renderWorkflow(stack, readJson(configPath(dir))?.integration), detectEol(dir)));
+      writeFileSync(join(dir, name), withEol(renderWorkflow(stack, readJson(join(dir, "operatari.json"))?.integration), detectEol(dir)));
     }
     const draft = `, a draft GitHub doesn't run. On a pull request, the repo's own CI (${existing.join(", ")}) has no ${lacks.join(", ")}: copy those steps into it, then delete the draft`;
     out.push(`${name} ${dryRun ? "would be written" : "written"} (${labelOf(stack)})${existing.length ? draft : ""}`);

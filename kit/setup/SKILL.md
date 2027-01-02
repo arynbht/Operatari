@@ -93,8 +93,7 @@ For a part:
 - The "How work is done here" section of `CLAUDE.md`, from `templates/CLAUDE-section.md`
   exactly. With no `CLAUDE.md`, write it. In one that exists, propose the section as a diff
   and wait for my yes; with nobody to answer, write `CLAUDE.kit.md` beside it and put that
-  at the top of the report. If `CLAUDE.md` has a "start every task with /rachetari" line,
-  tell me.
+  at the top of the report.
 - `cards/done/.gitkeep`, and `BACKLOG.md merge=union` in `.gitattributes`, so the lines the
   merger appends from each card's "Parked" merge without conflict.
 - `.editorconfig`, only when the repo has source files and no `.editorconfig`. Describe the format the files already

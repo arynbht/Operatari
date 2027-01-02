@@ -1,4 +1,3 @@
-import { adoptOldState } from "@arynbht/operatari-runner";
 import { Command } from "commander";
 import { readFile } from "node:fs/promises";
 
@@ -115,15 +114,7 @@ export function buildProgram(): Command {
 
   program
     .name("operatari")
-    .description("Builds approved cards and shows how they stand")
-    .hook("preAction", (_program, command) => {
-      const at = command.registeredArguments.findIndex(
-        (a) => a.name() === "path" && a.defaultValue === ".",
-      );
-      if (at < 0) return;
-      const problem = adoptOldState(repoDir(String(command.processedArgs[at])));
-      if (problem) command.error(problem);
-    });
+    .description("Builds approved cards and shows how they stand");
 
   program
     .command("check-card")

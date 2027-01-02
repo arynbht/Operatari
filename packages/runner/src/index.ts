@@ -150,7 +150,7 @@ export {
   orderByDependencies,
   waitsOnOrigin,
 } from "./loop/dependencies.js";
-export { adoptOldState, configPath } from "./old-name.js";
+export { configPath } from "./places.js";
 export {
   readSetup,
   type SetupGap,

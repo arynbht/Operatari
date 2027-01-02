@@ -75,7 +75,7 @@ type ReadRole = (role: Role) => Promise<string>;
 /**
  * The runner's role file is `.claude/agents/operatari-<role>.md`, so a repo's own
  * `builder.md` (an interactive subagent, say) is never mistaken for it. Repos set up
- * before that name have `rachetari-<role>.md` or only `<role>.md`, which is read instead.
+ * before that name have only `<role>.md`, which is read instead.
  */
 export async function readRoleFile(
   fs: PipelineDeps["fs"],
@@ -84,9 +84,7 @@ export async function readRoleFile(
 ): Promise<string> {
   const read = (name: string) =>
     fs.readText(`${repoPath}/.claude/agents/${name}.md`);
-  return read(`operatari-${role}`)
-    .catch(() => read(`rachetari-${role}`))
-    .catch(() => read(role));
+  return read(`operatari-${role}`).catch(() => read(role));
 }
 
 const defaultReadRole =

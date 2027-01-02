@@ -5,17 +5,13 @@ const ROLES = ["builder", "reviewer"] as const;
 const rolePath = (repo: string, name: string) =>
   join(repo, ".claude", "agents", name);
 
-/** The role file a run reads: today's name, else one from before a rename (`readRoleFile`). */
+/** The role file a run reads: today's name, else the one before it (`readRoleFile`). */
 async function roleFile(
   fs: { exists(path: string): Promise<boolean> },
   repo: string,
   role: string,
 ): Promise<string | undefined> {
-  for (const name of [
-    `operatari-${role}.md`,
-    `rachetari-${role}.md`,
-    `${role}.md`,
-  ])
+  for (const name of [`operatari-${role}.md`, `${role}.md`])
     if (await fs.exists(rolePath(repo, name))) return name;
   return undefined;
 }

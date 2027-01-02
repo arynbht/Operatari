@@ -435,10 +435,8 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
   using it. Trademarks and web domains were not checked.
 - **Renamed:** the command, the packages, the desktop app, `operatari.json`, `.operatari/`,
   `OPERATARI_*`, the role files and the living documents.
-- **Old projects keep working:** the old settings file is read until `/setup` renames it;
-  the old state folder moves to `.operatari/` the first time a command or the desktop app
-  opens the project; a repo's own screenshot command gets both sets of variables.
-- **Dropped:** reading the names from before that one (D-22).
+- **Dropped:** reading the earlier names. A project or machine still on them has its files
+  renamed by hand: the settings file to `operatari.json`, the state folder to `.operatari/`.
 - **Records too:** the owner, 2026-12-31: "I need the name erased in this repo and
   completely set to Operatari". Dated records, quotes included, now say Operatari where
   they said the old name.

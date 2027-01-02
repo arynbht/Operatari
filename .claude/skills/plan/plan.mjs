@@ -175,7 +175,6 @@ const STEERS_AGENTS = [
   "**/AGENTS.md",
   "**/.mcp.json",
   "**/operatari.json",
-  "**/rachetari.json",
 ];
 
 /** Whether a run refuses the card: it touches a risk path that steers the agents. */

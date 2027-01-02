@@ -19,8 +19,7 @@ import { deploysIn, detectDeploy, unfilledIn } from "./cd-template.mjs";
 import { gaps } from "./check-commands.mjs";
 import { detectStack, isKitDraft, missingSteps, runsOnPrs, runsOnPush } from "./ci-template.mjs";
 import { run as guards } from "./guards.mjs";
-import { configPath } from "./old-name.mjs";
-import { run as settings } from "./operatari-json.mjs";
+import { FILE, run as settings } from "./operatari-json.mjs";
 import { COMMAND_NAMES } from "./operatari-defaults.mjs";
 import { isSource } from "./stacks.mjs";
 import { globToRegExp } from "./templates/skills/plan/plan.mjs";
@@ -231,10 +230,10 @@ const blanksIn = (text) => text.split("\n").filter((l) => !/^\s*"\/\//.test(l) &
  * with `globs`, patterns that would cover them.
  */
 export function drift(dir, { target = defaultTarget(), history = shippedBefore() } = {}) {
-  if (!existsSync(configPath(dir))) return { status: "not set up", found: [] };
+  if (!existsSync(join(dir, FILE))) return { status: "not set up", found: [] };
   const { status, lines, config } = settings(dir, { dryRun: true });
   if (status === "error") return { status, lines, found: [] };
-  const now = JSON.parse(readText(configPath(dir)));
+  const now = JSON.parse(readText(join(dir, FILE)));
   const left = new Set(list(now.setup?.leave));
   const workflows = workflowsOf(dir);
   const found = [

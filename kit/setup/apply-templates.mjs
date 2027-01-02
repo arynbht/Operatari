@@ -60,7 +60,7 @@ export const COMMANDS = ["card", "park", "done", "handoff", "pickup", "no-commen
 export const kitName = (rel) => rel.replace(/(\.[^./]+)$/, ".kit$1");
 
 export const defaultTarget = (env = process.env) =>
-  env.OPERATARI_KIT_TARGET || env.RACHETARI_KIT_TARGET || join(homedir(), ".claude");
+  env.OPERATARI_KIT_TARGET || join(homedir(), ".claude");
 
 const shipped = (rel) => !rel.endsWith(".test.ts") && rel !== STAMP;
 

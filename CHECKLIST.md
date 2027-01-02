@@ -70,7 +70,7 @@ rather than deleting it, so a re-run doesn't add it back.
 
 ## documentation
 
-- [x] `docs.onboarding-guide` README says how to install it · stage: foundation · check: read `README.md`, "Install on a machine"
+- [x] `docs.onboarding-guide` README says how to install it · stage: foundation · check: read `README.md`, "Install it"
 - [ ] unchecked: Every file copied from Rivetari is in `docs/archive/EXTRACTED.md` with its cut · stage: building · check: compare each verbatim commit's file list with `docs/archive/EXTRACTED.md` (6c4d067: 27 of 27 on T-0003; not re-run by this `/setup`)
 - [x] Area skills are plain folders with `skills/INDEX.md` · stage: building · check: `test -f skills/INDEX.md` (`git ls-files` lists it)
 - [ ] unchecked: `docs.adr-log` ADR log started and current · stage: building · check: a person reads `DECISIONS.md` (D-01 to D-19) and confirms it is current

@@ -292,7 +292,8 @@ describe("operatari run, a setup that no longer fits", () => {
   };
   it("says so in the plan and stops nothing", async () => {
     const t = setup();
-    t.env.setupGaps = (repo) => Promise.resolve(repo === REPO ? [gap] : []);
+    t.env.setupGaps = (repo) =>
+      Promise.resolve(norm(repo) === REPO ? [gap] : []);
     expect(await t.run({ go: true })).toBe(0);
     expect(text(t.out)).toContain(
       "setup no longer fits the code (this stops nothing):\n  No card checks the Rust code in src-tauri (lint, tests) (/setup ci)",

@@ -237,7 +237,7 @@ const pushed = (integration) => [...new Set(["main", "staging", "develop", integ
 
 /** Whether a push to `branch` starts a workflow that names the branches it starts on; true when it names none. */
 export function runsOnPush(text, branch) {
-  const push = /^ +push:\n((?: {4,}.*\n| *\n)*)/m.exec(text)?.[1] ?? "";
+  const push = /^ +push:\n((?: {4,}.*\n| *\n)*)/m.exec(text.replace(/\r\n/g, "\n"))?.[1] ?? "";
   const named = /\bbranches: *(\[[^\]]*\]|(?:\n +- .*)+)/.exec(push)?.[1];
   return !named || named.includes("*") || named.split(/[\s,[\]"']+/).includes(branch);
 }

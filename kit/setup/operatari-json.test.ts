@@ -64,7 +64,7 @@ describe("the file's layout", () => {
     for (const [at, printWidth] of [[dir, 80], [config, 120]] as const) {
       expect(run(at, { options: { commands: options.command, notes: options.notes, leave: options.leave } }).status).toBe("ok");
       const text = readFileSync(join(at, "operatari.json"), "utf8");
-      expect(text).toBe(await format(text, { parser: "json", printWidth }));
+      expect(text).toBe(await format(text, { parser: "json", printWidth, endOfLine: "auto" }));
       expect(JSON.parse(text).notes).toEqual(options.notes);
     }
   });

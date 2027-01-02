@@ -18,8 +18,9 @@ import { createWork } from "./work.js";
 /** Only waits while another card is going, so it never keeps the process alive itself. */
 const lanePause = (ms: number) =>
   new Promise<void>((r) => void setTimeout(r, ms).unref());
-/** A card that found no room looks again this often: the CPU may only have been busy. */
-const ROOM_AGAIN_MS = 60_000;
+/** A card that found no room looks again this often: the CPU is mostly busy only for as long
+ * as another card's checks run. */
+const ROOM_AGAIN_MS = 10_000;
 /** Keeps the process alive: nothing else does while the run waits for an answer. */
 const openPause = (ms: number) =>
   new Promise<void>((r) => void setTimeout(r, ms));
@@ -80,6 +81,14 @@ export async function runLoop(
     state,
     lanes,
     pause: () => (deps.wait ?? lanePause)(ROOM_AGAIN_MS),
+    whileEmpty: async (why, wait) => {
+      const from = ctx.now();
+      await wait;
+      state.emptyMs = {
+        ...state.emptyMs,
+        [why]: (state.emptyMs?.[why] ?? 0) + ctx.now() - from,
+      };
+    },
     recover: createRecover(ctx, finish),
     beforeCard: gate.beforeCard,
     gate: gate.gate,

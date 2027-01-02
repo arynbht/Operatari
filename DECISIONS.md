@@ -443,3 +443,88 @@ Each entry: the question, the options, what I chose and why, and how to reverse 
   completely set to Operatari". Dated records, quotes included, now say Operatari where
   they said the old name.
 - **Reverse:** revert the pull request; `.operatari/` has to be renamed back by hand.
+
+## D-32 · owner, 2026-12-31 · What the first two full app runs change
+
+- **Question:** "noting the bottlenecks Operatari faced, start improving the system. We have
+  2 different instances of cards on 2 different projects at 2 different stages. This should
+  be a starting point to improving the self running agent loops".
+- **Measured:** two runs of 17 cards each, about $40 each. In one, 65% of the cards finished
+  with nobody stepping in; in the other's last run, 80%. Twelve holds had a cause of their
+  own: nine were about "Files in scope" (four as a builder's question, five as a diff that
+  left them), two were checks that failed only once newer work was merged in, and one was
+  a review that blocked three times. About ten more cards were held only because they
+  waited for one of those.
+- **Chose:** a diff that left the card's files gets one fix round to take that back, and
+  checks that fail after the merge get one fix round and a fresh review. The builder still
+  may not change a file the card doesn't name, and anything on the stop-and-ask list still
+  holds at once.
+- **Not changed:** letting a card touch a few harmless extra files. It would loosen the
+  owner's own rule, so it waits for their yes and for what the next runs show.
+- **Left out:** installing packages when a merge changed the lockfile, and how long the
+  checks take, which the events don't record.
+- **Reverse:** drop `strayed` and `fixableAfterMerge` from `pipeline/diff-hold.ts`.
+
+## D-33 · owner, 2026-12-31 · A reviewer's proof is not a question for the owner
+
+- **Question:** the same one as D-32, asked of the next run.
+- **Measured:** ten cards in 25 minutes for $12.84, all finished with nobody stepping in and
+  no fix round, so D-32's rounds were not tried by it. These cards were small, and each was
+  checked against the code before it was written, so the number isn't a fair match for the
+  two earlier runs. What was left for the owner grew instead: 162 lines in
+  `.operatari/bugs.md`, each with a blank "Decision:", and 23 of them only say why a change
+  is safe.
+- **Chose:** a note that starts "The change is safe because" stays in the run report and is
+  no longer put on that list. Those are the words the reviewer's instructions give it, and
+  38 of the 41 proofs in two projects start with them. Any other wording still reaches the
+  owner.
+- **Left out:** taking a line off the list when a later card fixes it. Nothing records which
+  card fixed what.
+- **Reverse:** drop `PROOF` from `pipeline/noticed.ts`.
+
+## D-34 · owner, 2026-12-31 · The longest chain of cards starts first
+
+- **Question:** the same one as D-32: what slows a run down that the runner can change.
+- **Found:** before the third run, a plan of 20 cards for Trackitari. Ready cards started in
+  the order they were listed, so the chain of five cards that decides how long the run takes
+  would have started after eight others. For that run the order was set by hand.
+- **Chose:** the runner starts the card with the most cards still to follow it, one after
+  another. Ties keep the plan's order.
+- **Kept:** the plan's order when the run has a cap on cards or minutes, or holds a card the
+  owner reads, because then not every card may start and the order says which matter most.
+  Cards that share a file still wait for each other.
+- **Not measured:** how much time it saves on a real run. In the test, seven cards of ten
+  minutes end after 30 minutes, which is as long as the chain itself.
+- **Reverse:** drop `longestChainFirst` from `loop/dependencies.ts`.
+
+## D-35 · owner, 2026-12-31 · What one card finds reaches the card that needs it
+
+- **Question:** the same one as D-32, asked of the third run.
+- **Found:** the first cards of that run left notes for the next ones, such as how a later
+  card has to handle a meeting that runs past midnight. That card's brief had the note only
+  under "don't park these again", cut at 240 letters, so nothing told it to act on it.
+- **Chose:** a card's brief has the notes of the cards it depends on, and any note that names
+  it, in full and above the rest, with the words that the card has to get them right within
+  its own files. The reviewer reads the same.
+- **Not measured:** whether it means fewer fixes later. The third run started without it, so
+  the one after it can be compared.
+- **Reverse:** drop `notesFor` from `pipeline/bugs-file.ts`.
+
+## D-36 · owner, 2027-01-01 · A card without room looks again after 10 seconds, and says why
+
+- **Question:** the same one as D-32, asked of two runs on one machine.
+- **Found:** with three lanes, the third run (Trackitari, 20 cards, 60 minutes, nobody stepped
+  in) had three agents at work for only 24 of its minutes, two for 21 and one for 11. In the
+  fourth (Applitari) a lane stood empty for four minutes with cards ready. The runner looks at
+  the CPU for half a second, and when that is busy it waited a whole minute to look again.
+  Another card's checks are enough to make it busy. Nothing in the log said a card was
+  waiting, or why.
+- **Chose:** it looks again after 10 seconds. A card that waits says why, once. The report adds
+  up how long a lane stood empty, apart for "this computer was busy" and "the cards left had
+  to wait for others", because the first is for the runner or the machine to solve and the
+  second for the plan.
+- **Kept:** the CPU and memory limits themselves. A machine that is really full still gets no
+  third card.
+- **Not measured:** how much time it saves on a real run. Part of the four minutes was the
+  owner's other work on the same machine.
+- **Reverse:** put `ROOM_AGAIN_MS` in `loop/run-loop.ts` back to 60 seconds.

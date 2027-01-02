@@ -7,6 +7,7 @@ import { emitSafely } from "./emit.js";
 import type {
   CardRunInput,
   CardRunResult,
+  ChecksReport,
   FixRoundKind,
   Outcome,
   PipelineDeps,
@@ -27,7 +28,12 @@ import { conflictMarks, mergeBaseIn } from "./integrate.js";
 import { mergeLow } from "./merge-low.js";
 import { markCardDone } from "./mark-done.js";
 import { describeFinding, prBody } from "./pr-body.js";
-import { diffHold } from "./diff-hold.js";
+import {
+  diffHold,
+  fixableAfterMerge,
+  integrationHold,
+  strayed,
+} from "./diff-hold.js";
 import { lookAt } from "./look.js";
 import { createNoticer } from "./noticed.js";
 import { takeScreenshots } from "./screenshots.js";
@@ -97,7 +103,7 @@ const defaultReadRole =
 
 /**
  * One card, start to outcome. Stages:
- * worktree -> fresh builder -> checks -> (one check fix round, fresh builder) -> fresh
+ * worktree -> fresh builder -> checks -> (one check and one scope fix round, fresh builder) -> fresh
  * reviewer bound to the commit -> (on a block, a review fix round and a fresh reviewer,
  * twice at most) -> merge the base in, and re-check unless nothing changed -> deliver: a
  * needs-you card (or any card with `deliver: "pr"`, or any card on a base that is not the
@@ -237,15 +243,34 @@ function openSession(
       `card ${input.cardId}: ${kind} fix round`,
     );
     if (uncommitted) return uncommitted;
-    const rep = await checks();
-    return (
-      diffHold(rep) ??
-      (rep.ok
-        ? undefined
-        : held(
-            "checks-failed-twice",
-            `after the ${kind} fix round:\n${failureTail(rep)}`,
-          ))
+    return settle(await checks(), kind);
+  };
+
+  /**
+   * What the checks come to: undefined when they pass, else a fix round or a hold. A diff
+   * that left the card's files gets one round to take that back, and a build whose checks
+   * failed one round to fix them; the other rounds are the last try.
+   */
+  const settle = async (
+    rep: ChecksReport,
+    after?: FixRoundKind,
+  ): Promise<Outcome | undefined> => {
+    const takeBack = strayed(rep);
+    if (takeBack && !fixRoundKinds.includes("scope"))
+      return fixRound("scope", takeBack);
+    const hold = diffHold(rep);
+    if (hold) return hold;
+    if (rep.ok) return undefined;
+    const built = after === undefined || after === "scope";
+    if (built && !fixRoundKinds.includes("check"))
+      return fixRound(
+        "check",
+        `the checks failed.\n${failureTail(rep)}`,
+        skillsForFix(rep),
+      );
+    return held(
+      "checks-failed-twice",
+      `after the ${after ?? "check"} fix round:\n${failureTail(rep)}`,
     );
   };
 
@@ -271,18 +296,8 @@ function openSession(
     if (uncommitted) return done(uncommitted);
     const marks = await conflictMarks(deps.git, cwd, wt.conflicts);
     if (marks) return done(marks);
-    const report = await checks();
-    const first = diffHold(report);
-    if (first) return done(first);
-    if (!report.ok) {
-      const o = await fixRound(
-        "check",
-        `the checks failed.\n${failureTail(report)}`,
-        skillsForFix(report),
-      );
-      if (o) return done(o);
-    }
-    return { stage: "pre-checked", session };
+    const failed = await settle(await checks());
+    return failed ? done(failed) : { stage: "pre-checked", session };
   };
 
   let gate = input.gate;
@@ -291,7 +306,8 @@ function openSession(
     const size = await diffSize(deps.git, cwd, against, input.cardPath);
     const fastGate = fastLaneGate({ fast: input.fast, gate }, size);
     gate = fastGate.gate;
-    if (fastGate.note) notes.push(fastGate.note);
+    if (fastGate.note && !notes.includes(fastGate.note))
+      notes.push(fastGate.note);
     const sized = sizedReviewer(size);
     const earlier: string[] = [];
     for (;;) {
@@ -368,16 +384,7 @@ function openSession(
     );
     if (conflict) return conflict;
     const again = await checksOnce();
-    if (!again.ok)
-      return held(
-        "integration-checks-failed",
-        [
-          ...again.stopAndAsk.map((f) => `${f.kind}: ${f.path}`),
-          failureTail(again),
-        ]
-          .filter(Boolean)
-          .join("\n"),
-      );
+    if (!again.ok) return integrationHold(again);
     const toOwner = byPr || again.forOwner.length > 0;
     const { title, parked } = await markCardDone(deps, input, cwd, !toOwner);
     if (toOwner)
@@ -407,21 +414,32 @@ function openSession(
       mergeLow(deps, input.repoPath, branch, base, integration),
     );
   };
-  const inTurn = (reviewedSha: string) =>
-    turns.deliver(() => deliver(reviewedSha));
+
+  /**
+   * Delivers a reviewed commit. When the checks fail with the newest base merged in, a
+   * builder fixes that once, outside the turn so other cards can deliver, and a fresh
+   * reviewer reads the result before it is tried again.
+   */
+  const land = async (reviewedSha: string): Promise<CardRunResult> => {
+    const o = await turns.deliver(() => deliver(reviewedSha));
+    const mayFix = !fixRoundKinds.includes("integration");
+    if (!mayFix || !fixableAfterMerge(o))
+      return { ...(await pictured(finish(o))), reviewedSha };
+    const failed = await fixRound(
+      "integration",
+      `the checks passed on this card alone and fail now that ${base} is merged in. What ${base} brought is right; change this card's work to fit it.\n${o.detail}`,
+    );
+    return failed ? pictured(finish(failed)) : judgeAndDeliver();
+  };
+  const judgeAndDeliver = async (): Promise<CardRunResult> => {
+    const j = await judge();
+    return "outcome" in j ? pictured(finish(j.outcome)) : land(j.sha);
+  };
 
   const session: CardSession = {
     cardId: input.cardId,
-    async judgeAndDeliver() {
-      const j = await judge();
-      if ("outcome" in j) return pictured(finish(j.outcome));
-      const r = await pictured(finish(await inTurn(j.sha)));
-      return { ...r, reviewedSha: j.sha };
-    },
-    async deliver(reviewedSha) {
-      const r = await pictured(finish(await inTurn(reviewedSha)));
-      return { ...r, reviewedSha };
-    },
+    judgeAndDeliver,
+    deliver: land,
   };
   return { build, session };
 }

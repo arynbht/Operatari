@@ -25,6 +25,21 @@ export function orderByDependencies(cards: LoopCard[]): LoopCard[] {
   return out;
 }
 
+/**
+ * The card with the most cards still to follow it, one after another, comes first, so a long
+ * chain never starts last and keeps the run going with lanes empty. Ties keep the order.
+ */
+export function longestChainFirst(cards: LoopCard[]): LoopCard[] {
+  const followers = new Map<string, number>();
+  for (const c of cards.toReversed()) {
+    const mine = followers.get(c.cardId) ?? 0;
+    for (const d of c.dependsOn ?? [])
+      followers.set(d, Math.max(followers.get(d) ?? 0, mine + 1));
+  }
+  const behind = (c: LoopCard) => followers.get(c.cardId) ?? 0;
+  return cards.toSorted((a, b) => behind(b) - behind(a));
+}
+
 /** A merge subject as git or GitHub writes it: what was merged, and into which branch. */
 const MERGE_SUBJECT =
   /^Merge (?:branch|branches|remote-tracking branch|pull request) (.+?)(?: into (\S+))?$/;

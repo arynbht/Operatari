@@ -114,6 +114,32 @@ describe("runCard events", () => {
     expect(verdicts[0]?.findings?.[0]).toMatchObject({ text: "wrong total" });
   });
 
+  it("keeps the proof that a change is safe in the report, off the owner's list", async () => {
+    const events: RunEvent[] = [];
+    const note = (text: string) => ({
+      severity: "note",
+      where: "src/a.ts:1",
+      text,
+    });
+    const proof = "The change is safe because it only reads. I ran the test.";
+    const answer = {
+      approved: true,
+      findings: [note(proof), note("Unproven: how it looks on a phone")],
+    };
+    const r = await run((e) => events.push(e), {
+      reviews: ["```json\n" + JSON.stringify(answer) + "\n```"],
+    });
+    expect(r.notes).toContain(`src/a.ts:1: ${proof}`);
+    expect(events.filter((e) => e.type === "noticed")).toEqual([
+      {
+        type: "noticed",
+        cardId: "c1",
+        by: "reviewer",
+        text: "src/a.ts:1: Unproven: how it looks on a phone",
+      },
+    ]);
+  });
+
   it("tells each agent what is on the owner's list, decided or not", async () => {
     const briefs: string[] = [];
     const events: RunEvent[] = [];

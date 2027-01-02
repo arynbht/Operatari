@@ -106,6 +106,9 @@ export interface StepIn {
   cardId?: string;
 }
 
+/** `busy`: this computer had no room. `others`: what is left waits for the cards going. */
+export type EmptyWhy = "busy" | "others";
+
 /** The content of `.operatari/run.json`. Up to `lanes` cards are `running` at once. */
 export interface RunState {
   v: 1;
@@ -139,6 +142,8 @@ export interface RunState {
   models?: Record<string, { runs: number; usd: number }>;
   /** Time spent working, over every session of the run, without waiting for the owner. */
   workedMs?: number;
+  /** How long a lane stood empty with cards left, by what kept them from starting. */
+  emptyMs?: Partial<Record<EmptyWhy, number>>;
   /** Stash entries the runner made of a dirty main checkout; listed for the owner. */
   stashes?: string[];
 }

@@ -191,7 +191,11 @@ export type Outcome =
   | { kind: "held"; reason: HeldReason; detail: string }
   | { kind: "stopped"; reason: "usage-limit" | "timeout"; detail: string };
 
-export type FixRoundKind = "check" | "review";
+/**
+ * `scope`: the diff left the card's files and the builder takes that back. `integration`:
+ * the checks failed once the newest base was merged in.
+ */
+export type FixRoundKind = "check" | "review" | "scope" | "integration";
 
 export interface CardRunResult {
   cardId: string;
@@ -261,6 +265,8 @@ export interface CardRunInput {
   /** Repo-relative path of the card (CARD.md in the card's worktree). */
   cardPath: string;
   filesInScope: string[];
+  /** The cards it builds on: what their agents noticed goes in its brief. */
+  dependsOn?: string[];
   gate: Gate;
   /** What this card's agents already cost in this run (a build before the judge), for the budget. */
   spentUsd?: number;

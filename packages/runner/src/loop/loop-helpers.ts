@@ -2,9 +2,10 @@ import { holdClass } from "../pipeline/hold-class.js";
 import { opensPr } from "./repush.js";
 import type { CardRunInput, Outcome, RunEvent } from "../pipeline/types.js";
 import type { GitRunner, PreflightInput } from "../preflight/types.js";
-import { orderByDependencies } from "./dependencies.js";
+import { longestChainFirst, orderByDependencies } from "./dependencies.js";
 import type {
   CardState,
+  LoopCard,
   LoopInput,
   RunState,
   RunSummary,
@@ -138,6 +139,7 @@ export function cardRunInput(
     cardId: cs.card.cardId,
     cardPath: cs.card.cardPath,
     filesInScope: cs.card.filesInScope,
+    ...(cs.card.dependsOn ? { dependsOn: cs.card.dependsOn } : {}),
     gate: cs.card.gate,
     ...(cs.costUsd ? { spentUsd: cs.costUsd } : {}),
     ...(cs.card.fast ? { fast: { cardText: cs.card.cardText } } : {}),
@@ -161,6 +163,15 @@ export function loopPaths(input: LoopInput) {
   };
 }
 
+/** When not every card may start, the plan's order says which ones do. */
+function inRunOrder({ cards, limits, config }: LoopInput): LoopCard[] {
+  const ordered = orderByDependencies(cards);
+  const capped = (limits?.maxCards ?? limits?.maxMinutes) !== undefined;
+  const ownerReads =
+    config.deliver === "pr" || cards.some((c) => c.gate !== "low");
+  return capped || ownerReads ? ordered : longestChainFirst(ordered);
+}
+
 export function freshState(input: LoopInput, startedAt: number): RunState {
   return {
     v: 1,
@@ -168,7 +179,7 @@ export function freshState(input: LoopInput, startedAt: number): RunState {
     startedAt,
     status: "running",
     usage: { cards: 0, reviewableLines: 0 },
-    cards: orderByDependencies(input.cards).map((card) => ({
+    cards: inRunOrder(input).map((card) => ({
       card,
       status: "pending",
     })),

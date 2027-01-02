@@ -1,4 +1,4 @@
-import type { CardState, StopReason } from "./types.js";
+import type { CardState, EmptyWhy, StopReason } from "./types.js";
 
 /** The most cards a run works on at once (SCOPE.md, "Limits"). */
 export const MAX_LANES = 3;
@@ -72,6 +72,8 @@ export interface LaneRules {
   look?(): Promise<void>;
   /** How long a card that has to wait does so, when no other card ends first. */
   pause(): Promise<void>;
+  /** Told of each wait with a lane empty and cards left, and passes it on. */
+  whileEmpty?(why: EmptyWhy, wait: Promise<void>): Promise<void>;
 }
 
 /**
@@ -111,6 +113,16 @@ export async function runInLanes(
       : undefined;
   };
 
+  const empty = (why: EmptyWhy, wait: Promise<void>): Promise<void> =>
+    rules.whileEmpty?.(why, wait) ?? wait;
+  const nothingFits = (taken: number): Promise<void> => {
+    const look = rules.look ? [rules.look()] : [];
+    const wait = Promise.race([oneEnds(), ...look]);
+    return left.length > 0 && taken < rules.lanes
+      ? empty("others", wait)
+      : wait;
+  };
+
   let budget: StopReason | undefined;
   while (!budget && !over()) {
     const news = await rules.news?.();
@@ -124,7 +136,7 @@ export async function runInLanes(
     const beside = [...going.keys()];
     const cs = next(beside);
     if (!cs) {
-      await Promise.race([oneEnds(), ...(rules.look ? [rules.look()] : [])]);
+      await nothingFits(beside.length);
       continue;
     }
     let begun: Begun;
@@ -135,7 +147,7 @@ export async function runInLanes(
       break;
     }
     if (begun === "wait") {
-      await Promise.race([oneEnds(), rules.pause()]);
+      await empty("busy", Promise.race([oneEnds(), rules.pause()]));
       continue;
     }
     if (over()) break;

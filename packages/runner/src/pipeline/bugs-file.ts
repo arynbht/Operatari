@@ -15,6 +15,19 @@ export const listedBugs = (text: string | undefined): string[] =>
     (m) => m[1] ?? "",
   );
 
+/** What is on the list for one card: from the cards it builds on, or naming it. */
+export const notesFor = (
+  text: string | undefined,
+  { cardId, dependsOn = [] }: { cardId: string; dependsOn?: string[] },
+): string[] =>
+  [...(text ?? "").matchAll(/^- \[([^\],\n]*)[^\]\n]*\] ([^\r\n]+)/gm)]
+    .filter(
+      ([, from = "", note = ""]) =>
+        dependsOn.includes(from) ||
+        (from !== cardId && note.split(/[^\w-]+/).includes(cardId)),
+    )
+    .map((m) => m[2] ?? "");
+
 /** The things on the list that have no decision yet, as they are written there. */
 export const undecidedBugs = (text: string | undefined): string[] =>
   [

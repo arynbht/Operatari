@@ -117,6 +117,9 @@ describe("what no longer fits the code", () => {
     expect(ids(dir)).toEqual([]);
     integration(dir, "app");
     expect(ids(dir)).toEqual(["ci:push:app"]);
+    const ci = join(dir, ".github/workflows/ci.yml");
+    writeFileSync(ci, readFileSync(ci, "utf8").replace(/\r?\n/g, "\r\n"));
+    expect(ids(dir)).toEqual(["ci:push:app"]);
   });
 
   it("says when GitHub checks nothing at all", () => {

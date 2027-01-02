@@ -35,7 +35,7 @@ export interface LaunchOptions {
   repos?: RepoSeed[];
   /** settings.json overrides merged over the defaults used here. */
   settings?: Record<string, unknown>;
-  /** Extra env for the main process (e.g. RACHETARI_GITHUB_CLIENT_ID). */
+  /** Extra env for the main process (e.g. OPERATARI_GITHUB_CLIENT_ID). */
   env?: Record<string, string>;
 }
 
@@ -48,7 +48,7 @@ export interface LaunchedApp {
 /** Copy the committed fixture repo into a fresh temp dir so tests can write to it. */
 export function copyFixtureRepo(name = "sample-repo"): string {
   const src = join(desktopRoot, "e2e", "fixtures", name);
-  const dest = mkdtempSync(join(tmpdir(), `rachetari-e2e-repo-`));
+  const dest = mkdtempSync(join(tmpdir(), `operatari-e2e-repo-`));
   cpSync(src, dest, { recursive: true });
   return dest;
 }
@@ -60,7 +60,7 @@ export function copyFixtureRepo(name = "sample-repo"): string {
 export async function launchApp(
   opts: LaunchOptions = {},
 ): Promise<LaunchedApp> {
-  const userDataDir = mkdtempSync(join(tmpdir(), "rachetari-e2e-userdata-"));
+  const userDataDir = mkdtempSync(join(tmpdir(), "operatari-e2e-userdata-"));
   mkdirSync(userDataDir, { recursive: true });
 
   if (opts.repos) {
@@ -99,7 +99,9 @@ export async function launchApp(
     ],
     env: {
       ...process.env,
-      RACHETARI_E2E: "1",
+      OPERATARI_E2E: "1",
+      // No kit unless the test names one, whatever this machine has installed.
+      OPERATARI_KIT_TARGET: join(userDataDir, "no-kit"),
       ...opts.env,
     },
   });

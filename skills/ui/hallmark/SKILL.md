@@ -7,7 +7,7 @@ metadata:
   opencode/slash: "true"
 ---
 
-> **Rachetari copy.** The scripts, the hook installer, the themes and the photo references
+> **Operatari copy.** The scripts, the hook installer, the themes and the photo references
 > were left out (`skills/INDEX.md` lists the changes). Skip every step that runs a `.mjs`
 > file, deals a theme or takes a screenshot, and design from the shapes in
 > `references/macrostructures.md` and `references/layout.md`. For an existing screen that a

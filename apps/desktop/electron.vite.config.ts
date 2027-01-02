@@ -20,8 +20,8 @@ export default defineConfig({
     plugins: [externalizeDepsPlugin()],
     resolve: {
       alias: {
-        "@arynbht/rachetari-runner": source("runner"),
-        "@arynbht/rachetari-card": source("card"),
+        "@arynbht/operatari-runner": source("runner"),
+        "@arynbht/operatari-card": source("card"),
       },
     },
   },

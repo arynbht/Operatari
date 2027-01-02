@@ -77,7 +77,7 @@ jobs:
           base: ${{ github.ref }}
           filters: |
             desktop:
-              - "{apps/desktop,packages/runtime}/**"
+              - "apps/desktop/**"
             full:
               - "{.github/**,scripts/**,package.json,pnpm-lock.yaml,pnpm-workspace.yaml,tsconfig*.json,eslint.config.*,vitest.config.*,.prettierrc*,prettier.config.*,.prettierignore,.dependency-cruiser*,.nvmrc}"
 
@@ -151,7 +151,7 @@ jobs:
             | sudo tee /etc/apt/apt.conf.d/99-ci-timeouts
           for attempt in 1 2 3; do
             echo "install attempt $attempt of 3"
-            if timeout 110 bash -c 'pnpm --filter @arynbht/rachetari-desktop exec playwright install-deps && sudo apt-get install -y xvfb'; then
+            if timeout 110 bash -c 'pnpm --filter @arynbht/operatari-desktop exec playwright install-deps && sudo apt-get install -y xvfb'; then
               echo "install succeeded on attempt $attempt"
               exit 0
             fi
@@ -170,7 +170,7 @@ jobs:
           SCREENSHOT_DIR: ${{ runner.temp }}/screenshots
       - name: Run desktop e2e (xvfb)
         # Chromium won't render on xvfb's 8-bit default, so force 24-bit.
-        run: xvfb-run -a --server-args="-screen 0 1280x1024x24" pnpm --filter @arynbht/rachetari-desktop e2e
+        run: xvfb-run -a --server-args="-screen 0 1280x1024x24" pnpm --filter @arynbht/operatari-desktop e2e
         env:
           SCREENSHOT_DIR: ${{ runner.temp }}/screenshots
       - name: Upload e2e screenshots
@@ -265,7 +265,7 @@ jobs:
       # The desktop app is built by electron-vite, outside the tsc --build graph.
       - name: Typecheck desktop
         if: steps.scope.outputs.desktop == 'true'
-        run: pnpm --filter @arynbht/rachetari-desktop typecheck
+        run: pnpm --filter @arynbht/operatari-desktop typecheck
       - name: Lint
         if: steps.scope.outputs.none != 'true'
         run: pnpm exec eslint ${{ steps.scope.outputs.all == 'true' && '.' || steps.scope.outputs.paths }}

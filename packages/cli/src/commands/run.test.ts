@@ -4,9 +4,9 @@ import {
   bugsPath,
   type CardRunInput,
   type GitResult,
-} from "@arynbht/rachetari-runner";
+} from "@arynbht/operatari-runner";
 
-import { parseCard, validateCard } from "@arynbht/rachetari-card";
+import { parseCard, validateCard } from "@arynbht/operatari-card";
 
 import { fastCard, runFast } from "./fast.js";
 import { card } from "./fixtures.js";
@@ -32,7 +32,7 @@ function setup(
   const mergedIds = new Set<string>();
   const files = new Map<string, string>(
     Object.entries({
-      "/r/app/rachetari.json": JSON.stringify(o.rj ?? RJ),
+      "/r/app/operatari.json": JSON.stringify(o.rj ?? RJ),
       "/r/app/package.json": JSON.stringify({
         scripts: { lint: "eslint .", typecheck: "tsc" },
         devDependencies: { vitest: "3" },
@@ -55,7 +55,9 @@ function setup(
       readText: (p) => {
         const t = files.get(norm(p));
         return t === undefined
-          ? Promise.reject(new Error("ENOENT"))
+          ? Promise.reject(
+              Object.assign(new Error("ENOENT"), { code: "ENOENT" }),
+            )
           : Promise.resolve(t);
       },
       listDir: (p) =>
@@ -139,7 +141,7 @@ const text = (t: string[]) => t.join("");
 /** A git call that writes: anything but the read-only queries the plan makes. */
 const changesSomething = (c: string) => !/^(log|cat-file|rev-parse) /.test(c);
 
-describe("rachetari run, dry run", () => {
+describe("operatari run, dry run", () => {
   it("prints the plan and runs nothing", async () => {
     const t = setup();
     expect(await t.run()).toBe(0);
@@ -154,7 +156,7 @@ describe("rachetari run, dry run", () => {
     expect(t.ran).toEqual([]);
     expect(t.gitCalls.filter(changesSomething)).toEqual([]);
     expect(t.procCalls).toEqual([]);
-    expect(t.files.has("/r/app/.rachetari/run.json")).toBe(false);
+    expect(t.files.has("/r/app/.operatari/run.json")).toBe(false);
   });
   it("shows which cards a card waits for, and nothing when it waits for none (trial F43b)", async () => {
     const t = setup({
@@ -238,15 +240,16 @@ describe("rachetari run, dry run", () => {
     expect(text(t.out).match(/not approved$/gm)).toEqual(["not approved"]);
     expect(text(t.out)).toContain("  every card  card: not approved");
   });
-  it("rejects bad numbers and a missing rachetari.json", async () => {
+  it("rejects bad numbers and a missing operatari.json", async () => {
     expect(await setup().run({ maxCards: "0" })).toBe(1);
     expect(await setup().run({ maxMinutes: "x" })).toBe(1);
     for (const lanes of ["0", "4", "1.5", "two"])
       expect(await setup().run({ lanes })).toBe(1);
     const t = setup();
-    t.files.delete("/r/app/rachetari.json");
+    t.files.delete("/r/app/operatari.json");
     expect(await t.run()).toBe(1);
-    expect(text(t.err)).toContain("cannot read");
+    expect(text(t.err)).toContain("isn't set up yet");
+    expect(text(t.err)).toContain("Type /setup");
   });
   it("shows what checks every card, and refuses checks that can't work here", async () => {
     const shown = setup();
@@ -271,7 +274,7 @@ describe("rachetari run, dry run", () => {
     expect(set.out.join("")).toContain("typecheck: skipped");
   });
 
-  it("refuses a bypass permission mode in rachetari.json", async () => {
+  it("refuses a bypass permission mode in operatari.json", async () => {
     const t = setup({
       rj: { ...RJ, agentPermissions: { mode: "bypassPermissions" } },
     });
@@ -281,7 +284,31 @@ describe("rachetari run, dry run", () => {
   });
 });
 
-describe("rachetari run, role files (trial F35, F40)", () => {
+describe("operatari run, a setup that no longer fits", () => {
+  const gap = {
+    part: "ci",
+    ids: ["checks:Rust, src-tauri"],
+    say: "No card checks the Rust code in src-tauri (lint, tests)",
+  };
+  it("says so in the plan and stops nothing", async () => {
+    const t = setup();
+    t.env.setupGaps = (repo) =>
+      Promise.resolve(norm(repo) === REPO ? [gap] : []);
+    expect(await t.run({ go: true })).toBe(0);
+    expect(text(t.out)).toContain(
+      "setup no longer fits the code (this stops nothing):\n  No card checks the Rust code in src-tauri (lint, tests) (/setup ci)",
+    );
+    expect(t.ran.length).toBeGreaterThan(0);
+  });
+  it("says nothing when it fits", async () => {
+    const t = setup();
+    t.env.setupGaps = () => Promise.resolve([]);
+    await t.run();
+    expect(text(t.out)).not.toContain("setup no longer");
+  });
+});
+
+describe("operatari run, role files (trial F35, F40)", () => {
   const planWith = async (names: string[], flags: RunFlags = {}) => {
     const t = setup({
       files: Object.fromEntries(
@@ -295,29 +322,29 @@ describe("rachetari run, role files (trial F35, F40)", () => {
 
   it("says nothing when both roles have the current file", async () => {
     const o = await planWith([
-      "rachetari-builder",
-      "rachetari-reviewer",
+      "operatari-builder",
+      "operatari-reviewer",
       "builder",
     ]);
     expect(o).not.toContain("role file");
   });
   it("names the old file a role falls back to, and the fix", async () => {
-    const o = await planWith(["rachetari-reviewer", "builder"]);
+    const o = await planWith(["operatari-reviewer", "builder"]);
     const lines = o.split("\n").filter((l) => l.includes(".claude/agents/"));
     expect(lines).toEqual([
-      "  builder: uses the old .claude/agents/builder.md, which may be out of date; copy ~/.claude/skills/setup/templates/agents/builder.md to .claude/agents/rachetari-builder.md and commit it",
+      "  builder: uses the old .claude/agents/builder.md, which may be out of date; copy ~/.claude/skills/setup/templates/agents/builder.md to .claude/agents/operatari-builder.md and commit it",
     ]);
   });
   it("says when a role has no file at all, and the fix", async () => {
-    const o = await planWith(["rachetari-builder"]);
+    const o = await planWith(["operatari-builder"]);
     const lines = o.split("\n").filter((l) => l.includes(".claude/agents/"));
     expect(lines).toEqual([
-      "  reviewer: no role file, so its agent cannot start; copy ~/.claude/skills/setup/templates/agents/reviewer.md to .claude/agents/rachetari-reviewer.md and commit it",
+      "  reviewer: no role file, so its agent cannot start; copy ~/.claude/skills/setup/templates/agents/reviewer.md to .claude/agents/operatari-reviewer.md and commit it",
     ]);
   });
   it("refuses to start when a role has no file at all (trial F46)", async () => {
     const t = setup({
-      files: { "/r/app/.claude/agents/rachetari-builder.md": "role" },
+      files: { "/r/app/.claude/agents/operatari-builder.md": "role" },
     });
     t.env.fs.exists = (p) => Promise.resolve(t.files.has(norm(p)));
     expect(await t.run({ go: true })).toBe(1);
@@ -335,7 +362,7 @@ describe("rachetari run, role files (trial F35, F40)", () => {
   });
 });
 
-describe("rachetari run, deliver and review", () => {
+describe("operatari run, deliver and review", () => {
   it("shows how cards are judged and delivered in the plan", async () => {
     const t = setup({ rj: { ...RJ, review: undefined, deliver: "pr" } });
     expect(await t.run()).toBe(0);
@@ -391,7 +418,7 @@ describe("rachetari run, deliver and review", () => {
   });
 });
 
-describe("rachetari run --go", () => {
+describe("operatari run --go", () => {
   it("runs the cards, fetches origin/develop first, and saves state", async () => {
     const t = setup();
     expect(await t.run({ go: true })).toBe(0);
@@ -403,11 +430,11 @@ describe("rachetari run --go", () => {
       filesInScope: ["src/a.ts"],
     });
     expect(t.gitCalls.indexOf("fetch origin develop")).toBeGreaterThan(-1);
-    expect(t.files.has("/r/app/.rachetari/run.json")).toBe(true);
-    expect(t.files.get("/r/app/.rachetari/run-report.md")).toContain("T-0001");
+    expect(t.files.has("/r/app/.operatari/run.json")).toBe(true);
+    expect(t.files.get("/r/app/.operatari/run-report.md")).toContain("T-0001");
     expect(text(t.out)).toContain("run complete");
   });
-  it("passes rachetari.json agentPermissions to every card", async () => {
+  it("passes operatari.json agentPermissions to every card", async () => {
     const ap = {
       mode: "default",
       builder: { disallowedTools: ["Bash(rm:*)"] },
@@ -452,7 +479,7 @@ describe("rachetari run --go", () => {
     expect(t.ran[0]?.base).toBe("hotfix/login");
     expect(t.gitCalls).not.toContain("fetch origin hotfix/login");
   });
-  it("builds on rachetari.json integration by default (trunk-based: main)", async () => {
+  it("builds on operatari.json integration by default (trunk-based: main)", async () => {
     const t = setup({ rj: { ...RJ, integration: "main" } });
     expect(await t.run({ go: true })).toBe(0);
     expect(t.ran[0]?.base).toBe("main");
@@ -475,7 +502,7 @@ describe("rachetari run --go", () => {
       expect(text(t.err)).toContain(msg);
     }
   });
-  it("passes rachetari.json agentEnv to every card", async () => {
+  it("passes operatari.json agentEnv to every card", async () => {
     const t = setup({
       rj: { ...RJ, agentEnv: { pass: ["DATABASE_URL_TEST"] } },
     });
@@ -485,7 +512,7 @@ describe("rachetari run --go", () => {
   it("takes up to three cards at once, or as many as --lanes says", async () => {
     const lanesOf = (t: ReturnType<typeof setup>) =>
       (
-        JSON.parse(t.files.get("/r/app/.rachetari/run.json") ?? "{}") as {
+        JSON.parse(t.files.get("/r/app/.operatari/run.json") ?? "{}") as {
           lanes?: number;
         }
       ).lanes;
@@ -516,7 +543,7 @@ describe("rachetari run --go", () => {
   it("refuses to start over a run that is still marked running", async () => {
     const t = setup({
       files: {
-        "/r/app/.rachetari/run.json": JSON.stringify({
+        "/r/app/.operatari/run.json": JSON.stringify({
           v: 1,
           runId: "x",
           startedAt: 0,
@@ -532,7 +559,7 @@ describe("rachetari run --go", () => {
   });
 });
 
-describe("rachetari run --resume", () => {
+describe("operatari run --resume", () => {
   const state = (pending: string[]) =>
     JSON.stringify({
       v: 1,
@@ -573,26 +600,26 @@ describe("rachetari run --resume", () => {
   });
   it("continues with the unfinished cards only", async () => {
     const t = setup({
-      files: { "/r/app/.rachetari/run.json": state(["T-0002"]) },
+      files: { "/r/app/.operatari/run.json": state(["T-0002"]) },
     });
     expect(await t.run({ resume: true, go: true })).toBe(0);
     expect(t.ran.map((i) => i.cardId)).toEqual(["T-0002"]);
   });
   it("keeps the run's own lanes, unless --lanes says otherwise", async () => {
     const saved = state(["T-0002"]).replace('"v":1', '"v":1,"lanes":2');
-    const t = setup({ files: { "/r/app/.rachetari/run.json": saved } });
+    const t = setup({ files: { "/r/app/.operatari/run.json": saved } });
     expect(await t.run({ resume: true })).toBe(0);
     expect(text(t.out)).toContain("up to 2 cards at once");
     expect(await t.run({ resume: true, lanes: "1" })).toBe(0);
     expect(text(t.out)).toContain("lanes: one card at a time");
     expect(await t.run({ resume: true, go: true })).toBe(0);
-    expect(t.files.get("/r/app/.rachetari/run.json")).toMatch(/"lanes": 2/);
+    expect(t.files.get("/r/app/.operatari/run.json")).toMatch(/"lanes": 2/);
   });
   it("refuses while the runner it would resume is alive, and clears its own record at the end (F45)", async () => {
-    const PROCS = "/r/app/.rachetari/run-procs.json";
+    const PROCS = "/r/app/.operatari/run-procs.json";
     const t = setup({
       files: {
-        "/r/app/.rachetari/run.json": state(["T-0002"]),
+        "/r/app/.operatari/run.json": state(["T-0002"]),
         [PROCS]: JSON.stringify({
           v: 1,
           runner: { pid: 77, at: 0 },
@@ -617,7 +644,7 @@ describe("rachetari run --resume", () => {
   });
   it("dry run of a resume shows the plan and runs nothing", async () => {
     const t = setup({
-      files: { "/r/app/.rachetari/run.json": state(["T-0002"]) },
+      files: { "/r/app/.operatari/run.json": state(["T-0002"]) },
     });
     expect(await t.run({ resume: true })).toBe(0);
     expect(text(t.out)).toContain("resuming");
@@ -625,7 +652,7 @@ describe("rachetari run --resume", () => {
   });
 });
 
-describe("rachetari fast (the fast lane)", () => {
+describe("operatari fast (the fast lane)", () => {
   it("writes a valid, approved low card with the request as its title", () => {
     const c = fastCard(
       "T-0042",
@@ -727,7 +754,7 @@ describe("rachetari fast (the fast lane)", () => {
   });
 });
 
-describe("rachetari run notifies (refit 4.20)", () => {
+describe("operatari run notifies (refit 4.20)", () => {
   it("hands every event to the notifier and flushes it before the summary", async () => {
     const t = setup();
     const seen: string[] = [];
@@ -753,13 +780,13 @@ describe("rachetari run notifies (refit 4.20)", () => {
   it("warns, and still runs, when no notice can reach the owner", async () => {
     const t = setup();
     t.env.notifier = {
-      start: () => Promise.resolve("rachetari.json has no notify.url"),
+      start: () => Promise.resolve("operatari.json has no notify.url"),
       event: () => undefined,
       flush: () => Promise.resolve(),
     };
     expect(await t.run({ go: true })).toBe(0);
     expect(text(t.err)).toContain(
-      "WARNING: no notice can reach you: rachetari.json has no notify.url",
+      "WARNING: no notice can reach you: operatari.json has no notify.url",
     );
   });
 

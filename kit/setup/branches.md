@@ -7,7 +7,7 @@ the owner's yes.
 
 ## Branches
 
-- `develop` and, when `rachetari.json` has `branches.staging: true` (the default),
+- `develop` and, when `operatari.json` has `branches.staging: true` (the default),
   `staging` are created from the production branch when they are missing.
 - The production branch is `main`, else `master`, else origin's default branch, as long
   as that isn't `develop` or `staging` (an owner may make `develop` the default).
@@ -22,8 +22,8 @@ Two rulesets, applied through `gh api` and found again by name on a re-run:
 
 | Name                                   | Branches                          | Rules                                                     |
 | -------------------------------------- | --------------------------------- | --------------------------------------------------------- |
-| `rachetari: no deletion or force-push` | `main`, `staging`, `develop`      | No deletion, no force-push                                |
-| `rachetari: PR and green ci`           | `main`, `staging`                 | Changes only by a PR (no approval needed), and a green `ci` |
+| `operatari: no deletion or force-push` | `main`, `staging`, `develop`      | No deletion, no force-push                                |
+| `operatari: PR and green ci`           | `main`, `staging`                 | Changes only by a PR (no approval needed), and a green `ci` |
 
 - `staging` is left out of both when the repo doesn't use it.
 - `ci` is the one aggregator job section 3's CI template (3.4) adds. Until the repo has
@@ -43,10 +43,9 @@ script applies nothing, and says why, when:
   `gh api orgs/<org>`; when the plan can't be read, it tries);
 - GitHub refuses a ruleset (for example HTTP 403).
 
-The fallback is section 3's: the local guard hook (refit 1.5) and the runner refusing to
-push to those branches. Neither is set up by `/setup` yet: the hook is only in
-Rachetari's own `.claude/`, and the runner is Phase 4. Until then the failing checklist
-line is the record of the gap.
+The fallback is section 3's: the local guard hook, which `/setup` installs (`guards.mjs`),
+and the runner refusing to push to those branches. The failing checklist line is the record
+of the gap.
 
 ## Output
 

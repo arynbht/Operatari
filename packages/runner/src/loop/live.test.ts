@@ -16,7 +16,7 @@ import type { LoopCard, LoopInput } from "./types.js";
 
 // The owner answers, adds cards and ends a run while it is going. No restart.
 
-const QUESTIONS = "/r/app/.rachetari/questions.md";
+const QUESTIONS = "/r/app/.operatari/questions.md";
 const asks: Outcome = {
   kind: "held",
   reason: "builder-question",

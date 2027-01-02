@@ -1,4 +1,4 @@
-import { FAST_LANE, type LoopCard } from "@arynbht/rachetari-runner";
+import { FAST_LANE, type LoopCard } from "@arynbht/operatari-runner";
 import { join } from "node:path";
 
 import { type RunEnv, type RunFlags, runRun } from "./run.js";
@@ -138,7 +138,7 @@ Build it.
   };
 }
 
-/** `rachetari fast "<request>"`: one fast-lane card through the run pipeline. */
+/** `operatari fast "<request>"`: one fast-lane card through the run pipeline. */
 export async function runFast(
   path: string,
   request: string,
@@ -147,7 +147,7 @@ export async function runFast(
 ): Promise<number> {
   if (request.trim() === "") {
     env.err(
-      'rachetari fast: say what to change, e.g. rachetari fast "fix the typo in the footer"\n',
+      'operatari fast: say what to change, e.g. operatari fast "fix the typo in the footer"\n',
     );
     return 1;
   }
@@ -157,7 +157,7 @@ export async function runFast(
     .filter(Boolean);
   if (files.length > FAST_LANE.files) {
     env.err(
-      `rachetari fast: ${files.length} files is past the fast lane (${FAST_LANE.files}); write a card with /card instead\n`,
+      `operatari fast: ${files.length} files is past the fast lane (${FAST_LANE.files}); write a card with /card instead\n`,
     );
     return 1;
   }

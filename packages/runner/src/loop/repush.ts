@@ -4,7 +4,7 @@ import type { GitRunner } from "../preflight/types.js";
 /**
  * Resume re-push (refit 4.9, owner decision 2026-12-08): a crash between the local
  * `merge --no-ff` into the integration branch and the push leaves a merge no remote has.
- * On resume the runner may push it, but ONLY the integration branch (rachetari.json
+ * On resume the runner may push it, but ONLY the integration branch (operatari.json
  * `integration`, default `develop`), ONLY as a fast-forward of its remote branch, with a
  * plain `git push origin <branch>` (never --force). The git runner supplies the timeout
  * and GIT_TERMINAL_PROMPT=0 (preflight/git.ts). Anything else is a hold: nothing is
@@ -34,7 +34,7 @@ export interface RepushInput {
   /** The `merge --no-ff` commit to be on the remote integration branch. */
   mergeSha: string;
   remote?: string;
-  /** rachetari.json `integration`; default `develop`. */
+  /** operatari.json `integration`; default `develop`. */
   integration?: string;
 }
 
@@ -123,6 +123,27 @@ export async function repushDevelop(
   };
 }
 
+/**
+ * Brings a base the runner never pushes (a repo with only `main`) up to what was merged on
+ * GitHub, when that is a plain fast-forward; otherwise it stays as it is. Without it a card
+ * whose parent's pull request was merged there waits for a parent that is long done.
+ */
+export async function catchUp(
+  git: GitRunner,
+  repoPath: string,
+  base: string,
+  remote = "origin",
+): Promise<void> {
+  const cur = await git.run(["rev-parse", "--abbrev-ref", "HEAD"], repoPath);
+  if (cur.stdout.trim() !== base) {
+    await git.run(["fetch", remote, `${base}:${base}`], repoPath);
+    return;
+  }
+  const fetched = await git.run(["fetch", remote, base], repoPath);
+  if (fetched.code === 0)
+    await git.run(["merge", "--ff-only", `${remote}/${base}`], repoPath);
+}
+
 export type DevelopSyncStatus =
   /** origin/develop is already contained in local develop (equal or local ahead). */
   | "up-to-date"
@@ -155,7 +176,7 @@ export async function syncDevelop(
     base: string;
     remote?: string;
     fastForward?: boolean;
-    /** rachetari.json `integration`; default `develop`. */
+    /** operatari.json `integration`; default `develop`. */
     integration?: string;
   },
 ): Promise<DevelopSync> {

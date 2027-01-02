@@ -19,10 +19,23 @@ export function stepIn(state: RunState, at: number, how: StepIn): void {
 
 /** Adds an agent's cost to the model that ran it. */
 export function countModel(state: RunState, e: RunEvent): void {
-  if ((e.type !== "agent-finished" && e.type !== "said") || !e.model) return;
+  if (!("costUsd" in e) || e.costUsd === undefined || !e.model) return;
   state.models ??= {};
   const was = state.models[e.model] ?? { runs: 0, usd: 0 };
   state.models[e.model] = { runs: was.runs + 1, usd: was.usd + e.costUsd };
+}
+
+const minutes = (ms: number) => `${Math.round(ms / 60_000)} min`;
+
+/** Nothing when every lane was full for as long as there were cards. */
+function emptyLanes({
+  busy = 0,
+  others = 0,
+}: RunState["emptyMs"] = {}): string[] {
+  if (busy + others < 60_000) return [];
+  return [
+    `- A lane stood empty with cards left: ${minutes(busy + others)} (this computer was busy ${minutes(busy)}, the cards left had to wait for others ${minutes(others)})`,
+  ];
 }
 
 const times = (n: number, what: string) => `${n} ${what}${n === 1 ? "" : "s"}`;
@@ -48,7 +61,8 @@ export function howItWent(state: RunState): string {
     `- Someone stepped in: ${times(steps.length, "time")}${kinds.length ? ` (${kinds.join(", ")})` : ""}`,
     ...(state.workedMs === undefined
       ? []
-      : [`- Working time: ${Math.round(state.workedMs / 60_000)} min`]),
+      : [`- Working time: ${minutes(state.workedMs)}`]),
+    ...emptyLanes(state.emptyMs),
     ...(models.length
       ? [
           `- By model: ${models.map(([m, { runs, usd }]) => `${m} $${usd.toFixed(2)} (${times(runs, "run")})`).join(", ")}`,

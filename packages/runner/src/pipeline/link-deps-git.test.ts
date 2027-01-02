@@ -31,7 +31,7 @@ describe("the worktree's node_modules link, against real git", () => {
   it.skipIf(process.platform === "win32")(
     "is left out of `git add -A` once excluded",
     async () => {
-      const root = await mkdtemp(join(tmpdir(), "rachetari-link-"));
+      const root = await mkdtemp(join(tmpdir(), "operatari-link-"));
       dirs.push(root);
       const repo = join(root, "app");
       await mkdir(join(repo, "node_modules"), { recursive: true });
@@ -72,7 +72,7 @@ describe("nested workspace links, against real git", () => {
   it.skipIf(process.platform === "win32")(
     "are left out of `git add -A` once excluded with nested",
     async () => {
-      const root = await mkdtemp(join(tmpdir(), "rachetari-link-"));
+      const root = await mkdtemp(join(tmpdir(), "operatari-link-"));
       dirs.push(root);
       const repo = join(root, "app");
       await mkdir(join(repo, "packages", "api", "node_modules"), {

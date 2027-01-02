@@ -32,5 +32,5 @@ export async function missingChecks(
     .map(([id]) => id);
   if (missing.length === 0) return null;
   const s = missing.length === 1 ? "" : "s";
-  return `rachetari.json sets no command for the ${missing.join(", ")} check${s}, and the default${s} (pnpm and vitest) can't work here, so every card would be held. Run /setup again to find the command${s}, or add ${missing.length === 1 ? "it" : "them"} to "commands", such as "${missing[0] ?? ""}": ["npm", "run", "${missing[0] ?? ""}"], or [] to skip`;
+  return `operatari.json sets no command for the ${missing.join(", ")} check${s}, and the default${s} (pnpm and vitest) can't work here, so every card would be held. Run /setup again to find the command${s}, or add ${missing.length === 1 ? "it" : "them"} to "commands", such as "${missing[0] ?? ""}": ["npm", "run", "${missing[0] ?? ""}"], or [] to skip`;
 }

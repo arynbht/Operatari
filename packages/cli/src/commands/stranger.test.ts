@@ -58,7 +58,7 @@ async function stranger(
 const findingsIn = (dir: string): Finding[] =>
   (
     JSON.parse(
-      readFileSync(join(dir, ".rachetari/stranger-report.json"), "utf8"),
+      readFileSync(join(dir, ".operatari/stranger-report.json"), "utf8"),
     ) as { findings: Finding[] }
   ).findings;
 
@@ -130,8 +130,8 @@ describe("an app with every hole", () => {
   it("prints and writes no secret and nobody's data", () => {
     const written = [
       ran.out,
-      readFileSync(join(ran.dir, ".rachetari/stranger-report.md"), "utf8"),
-      readFileSync(join(ran.dir, ".rachetari/stranger-report.json"), "utf8"),
+      readFileSync(join(ran.dir, ".operatari/stranger-report.md"), "utf8"),
+      readFileSync(join(ran.dir, ".operatari/stranger-report.json"), "utf8"),
     ].join("\n");
     for (const value of [
       ...Object.values(PRACTICE_ENV),
@@ -207,7 +207,7 @@ describe("with only an address", () => {
 
 describe("what it refuses", () => {
   it.each([
-    ["no file and no address", {}, {}, "rachetari stranger --init"],
+    ["no file and no address", {}, {}, "operatari stranger --init"],
     [
       "a public address nobody claimed",
       {},
@@ -456,7 +456,7 @@ app.post("/api/forgot-password", c); app.post("/api/contact", d);`,
     await app.stop();
     expect(code).toBe(0);
     expect(out).toContain("still has a <...> to fill in");
-    expect(existsSync(join(dir, ".rachetari/stranger-report.md"))).toBe(true);
+    expect(existsSync(join(dir, ".operatari/stranger-report.md"))).toBe(true);
   });
 });
 

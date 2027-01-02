@@ -2,10 +2,11 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { checklistLine, ignoreRunnerState, run, worktreePath, worktreeRoot } from "./worktrees.mjs";
+import { checklistLine, ignorePythonCaches, ignoreRunnerState, run, worktreePath, worktreeRoot } from "./worktrees.mjs";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -52,6 +53,10 @@ describe("ignore entries", () => {
     expect(readFileSync(join(dir, ".prettierignore"), "utf8")).toBe("dist\n.claude/worktrees/\n");
     expect(run(dir).wrote).toEqual([]);
   });
+  it("leaves a .prettierignore that already covers the folder", () => {
+    for (const line of [".claude", "/.claude/", ".claude/worktrees"])
+      expect(run(repo({ ".prettierignore": `${line}\n` })).wrote).toEqual([]);
+  });
   it("creates .prettierignore when prettier is configured", () => {
     const dir = repo({ ".prettierrc.json": "{}" });
     run(dir);
@@ -59,7 +64,24 @@ describe("ignore entries", () => {
   });
   it("skips prettier when the repo doesn't use it", () => {
     const dir = repo({});
-    expect(run(dir)).toEqual({ wrote: [], missing: [] });
+    expect(run(dir)).toEqual({ wrote: [], missing: [], checked: [] });
+  });
+  it("never passes the check in a repo with no tool to check", () => {
+    expect(checklistLine(run(repo({})))).toMatch(/^- \[ \] unchecked: .*stage: foundation/);
+  });
+  it("reads vitest's settings from the vite config, and names only the tools there are", () => {
+    const line = (test: string) => checklistLine(run(repo({ "vite.config.ts": `export default { ${test} };` })));
+    expect(line("test: {}")).toContain("the ignore list of vitest (vite.config.ts)");
+    expect(line('test: { exclude: [".claude/worktrees/**"] }')).toContain("check: vitest ignore");
+    expect(line('test: { include: ["src/**/*.test.ts"] }')).toContain("check: vitest ignore");
+    expect(line('test: { include: ["**/*.test.ts"] }')).toContain("the ignore list of vitest");
+    expect(line("plugins: []")).toContain("unchecked");
+  });
+  it("works on the folder it is given", () => {
+    const dir = repo({});
+    const script = fileURLToPath(new URL("./worktrees.mjs", import.meta.url));
+    const out = execFileSync(process.execPath, [script, dir, "--dry-run"], { encoding: "utf8" });
+    expect(out).toContain(`worktrees go in ${worktreeRoot(dir)}`);
   });
   it("dry run writes nothing", () => {
     const dir = repo({ ".prettierignore": "dist\n" });
@@ -75,7 +97,7 @@ describe("ignore entries", () => {
     expect(r.missing).toEqual(["eslint (eslint.config.js)"]);
     expect(readFileSync(join(dir, "eslint.config.js"), "utf8")).toBe("export default [];");
     expect(checklistLine(r)).toContain("- [ ] add `.claude/worktrees/` to the ignore list of eslint");
-    expect(checklistLine({ missing: [] })).toContain("- [x]");
+    expect(checklistLine({ missing: [], checked: ["eslint"] })).toContain("- [x]");
   });
   it("appends to a legacy .eslintignore", () => {
     const dir = repo({ ".eslintignore": "dist\n" });
@@ -84,17 +106,25 @@ describe("ignore entries", () => {
 });
 
 describe("runner state stays out of git (trial F7)", () => {
-  it("adds .rachetari/ to .gitignore once, keeping its lines", () => {
+  it("ignores what Python's checks leave behind, only in a repo with Python", () => {
+    const dir = repo({ "pyproject.toml": "" });
+    expect(ignorePythonCaches(dir)).toBe(true);
+    expect(readFileSync(join(dir, ".gitignore"), "utf8")).toBe("__pycache__/\n");
+    expect(ignorePythonCaches(dir)).toBe(false);
+    expect(ignorePythonCaches(repo({ "package.json": "{}" }))).toBe(false);
+  });
+
+  it("adds .operatari/ to .gitignore once, keeping its lines", () => {
     const dir = repo({ ".gitignore": "node_modules/" });
     expect(ignoreRunnerState(dir)).toBe(true);
-    expect(readFileSync(join(dir, ".gitignore"), "utf8")).toBe("node_modules/\n.rachetari/\n");
+    expect(readFileSync(join(dir, ".gitignore"), "utf8")).toBe("node_modules/\n.operatari/\n");
     expect(ignoreRunnerState(dir)).toBe(false);
   });
-  it("creates .gitignore when there is none, and accepts an existing /.rachetari line", () => {
+  it("creates .gitignore when there is none, and accepts an existing /.operatari line", () => {
     const dir = repo({});
     ignoreRunnerState(dir);
-    expect(readFileSync(join(dir, ".gitignore"), "utf8")).toBe(".rachetari/\n");
-    const other = repo({ ".gitignore": "/.rachetari\n" });
+    expect(readFileSync(join(dir, ".gitignore"), "utf8")).toBe(".operatari/\n");
+    const other = repo({ ".gitignore": "/.operatari\n" });
     expect(ignoreRunnerState(other)).toBe(false);
   });
   it("dry run writes nothing", () => {

@@ -172,7 +172,7 @@ describe("a card's sweep beside other cards", () => {
     );
     void w.clock.sleep(20 * MIN).then(() => {
       killedBy20 = [...m.killed];
-      const saved = w.files.get("/r/app/.rachetari/run.json") ?? "";
+      const saved = w.files.get("/r/app/.operatari/run.json") ?? "";
       sweptBy20 = parseRunState(saved)?.cards[0]?.sweep;
     });
     await w.clock.run(run);

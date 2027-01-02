@@ -43,7 +43,7 @@ async function open(path: string, theme: "light" | "dark") {
 }
 
 test("a repo with no cards says how to start", async () => {
-  scratch = mkdtempSync(join(tmpdir(), "rachetari-empty-"));
+  scratch = mkdtempSync(join(tmpdir(), "operatari-empty-"));
   git(scratch, "init", "-q", "-b", "main");
   git(scratch, "config", "user.email", "fixture@example.test");
   git(scratch, "config", "user.name", "Fixture");

@@ -15,8 +15,8 @@ const inOneFork = (glob: string): [string, "forks"] => [
 // still under the 30 s test timeout, so a real hang fails with git's own
 // message. The product keeps 10 s; source-timeout.test.ts sets its own 2 s.
 const gitReadLimit: Record<string, string> =
-  process.platform === "win32" && !process.env.RACHETARI_GIT_READ_LIMIT_MS
-    ? { RACHETARI_GIT_READ_LIMIT_MS: "20000" }
+  process.platform === "win32" && !process.env.OPERATARI_GIT_READ_LIMIT_MS
+    ? { OPERATARI_GIT_READ_LIMIT_MS: "20000" }
     : {};
 
 export default defineConfig({
@@ -39,9 +39,7 @@ export default defineConfig({
     // across two). Any test that spawns a child belongs in the fork.
     pool: "threads",
     poolMatchGlobs: [
-      inOneFork("packages/runtime/src/**"),
       inOneFork("packages/cli/src/commands/**"),
-      inOneFork("packages/engine/src/ai/call-limit.test.ts"),
       inOneFork("packages/runner/src/preflight/git.test.ts"),
       inOneFork("packages/runner/src/pipeline/process*.test.ts"),
       inOneFork("packages/runner/src/pipeline/link-deps-git.test.ts"),

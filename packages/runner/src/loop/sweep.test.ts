@@ -14,9 +14,9 @@ import {
   type SweepItem,
 } from "./sweep.js";
 
-// The real path, as `rachetari` hands it over: a CI Windows tmpdir is a short name.
+// The real path, as `operatari` hands it over: a CI Windows tmpdir is a short name.
 const root = mkdtempSync(
-  join(realpathSync.native(tmpdir()), "rachetari-sweep-"),
+  join(realpathSync.native(tmpdir()), "operatari-sweep-"),
 );
 const repo = join(root, "app");
 const wt = (name: string) => join(root, "app.wt", name);

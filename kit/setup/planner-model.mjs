@@ -1,4 +1,4 @@
-// Puts rachetari.json's `models.roles.planner` into the repo's own /plan. A command's
+// Puts operatari.json's `models.roles.planner` into the repo's own /plan. A command's
 // `model:` and `effort:` lines are the only thing Claude Code reads a command's model
 // from, so without them the setting changed nothing.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";

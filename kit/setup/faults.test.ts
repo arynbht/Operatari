@@ -53,6 +53,19 @@ describe("a plan checked against the repo", () => {
     ]);
   });
 
+  it("follows imports written from the root, in a workspace's package too", () => {
+    const files: Record<string, string> = {
+      "src/data/sent.ts": "",
+      "src/sample/sent.test.ts": 'import { sent } from "@/data/sent";',
+      "apps/web/src/data/day.ts": "",
+      "apps/web/src/pages/day.tsx": 'import { day } from "@/data/day";',
+    };
+    const at = (file: string) =>
+      (findFaults({ cards: [{ id: "T-1", files: [file] }] }, { files: Object.keys(files), read: (f: string) => files[f] ?? "" }) as { look: string[] }).look;
+    expect(at("src/data/sent.ts")).toEqual(["T-1 changes what these use. tests: src/sample/sent.test.ts"]);
+    expect(at("apps/web/src/data/day.ts")).toEqual(["T-1 changes what these use. code: apps/web/src/pages/day.tsx"]);
+  });
+
   it("shows a long chain with its share of the work, and a file several cards wait for", () => {
     const cards: Card[] = [1, 2, 3, 4, 5].map((n) => ({
       id: `T-${n}`,
@@ -96,7 +109,7 @@ describe("a plan checked against the repo", () => {
       writeFileSync(join(dir, f), text);
     };
     for (const [f, text] of Object.entries(repo)) put(f, text);
-    put("rachetari.json", JSON.stringify({ riskPaths: { dependencies: ["**/package.json"] } }));
+    put("operatari.json", JSON.stringify({ riskPaths: { dependencies: ["**/package.json"] } }));
     put("cards/T-1.md", renderCard({ id: "T-1", title: "t", why: "w", files: ["old"] }, { date: "d" }) as string);
     put("cards/T-2.md", renderCard({ id: "T-2", title: "t", why: "w", files: ["src/a.ts"] }, { date: "d" }) as string);
     for (const args of [["init", "-q"], ["add", "-A"]]) spawnSync("git", args, { cwd: dir });

@@ -1,5 +1,5 @@
 // The runner's current or last run, as Now and Tasks show it. Read from
-// .rachetari/run.json and .rachetari/events.ndjson (see main/kit/run.ts).
+// .operatari/run.json and .operatari/events.ndjson (see main/kit/run.ts).
 import { z } from "zod";
 
 export const RunStep = z.enum([

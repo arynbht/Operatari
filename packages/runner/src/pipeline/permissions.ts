@@ -4,7 +4,7 @@ import { agentDenyRules } from "../preflight/agent-env.js";
  * `claude -p` cannot ask, so an unlisted Bash command is refused and the card stalls.
  * `--permission-mode acceptEdits` is the owner's decision of 2026-12-08 (refit 4.9).
  *
- * Override from rachetari.json `agentPermissions` (all keys optional):
+ * Override from operatari.json `agentPermissions` (all keys optional):
  *   { "mode": "acceptEdits",
  *     "builder":  { "allowedTools": [...], "disallowedTools": [...] },
  *     "reviewer": { "allowedTools": [...], "disallowedTools": [...] } }
@@ -141,9 +141,11 @@ export function assertSafeMode(mode: string): string {
   return mode;
 }
 
-/** rachetari.json `commands`, as far as the rules need it (types.ts imports this file). */
+/** operatari.json `commands`, as far as the rules need it (types.ts imports this file). */
 type Commands = Partial<
-  Record<"lint" | "typecheck" | "tests" | "e2e", readonly string[]>
+  Record<"lint" | "typecheck" | "tests" | "e2e", readonly string[]> & {
+    also: readonly { run: readonly string[] }[];
+  }
 >;
 
 /** What an agent types: `npm`, not Windows' `npm.cmd`, which no rule would match. */
@@ -154,13 +156,19 @@ export const shellForm = (argv: readonly string[]): string =>
 const PLAIN_WORD = /^[A-Za-z0-9@._/:=+-]+$/;
 
 /**
- * Allow rules for the repo's own check commands (rachetari.json `commands`), which the
+ * Allow rules for the repo's own check commands (operatari.json `commands`), which the
  * brief tells agents to run: exactly those commands, not the tool behind them. One with
  * a word a shell would read differently gets no rule.
  */
 export function checkRules(commands: Commands | undefined): string[] {
-  const { lint = [], typecheck = [], tests = [], e2e = [] } = commands ?? {};
-  return [lint, typecheck, tests, e2e]
+  const {
+    lint = [],
+    typecheck = [],
+    tests = [],
+    e2e = [],
+    also = [],
+  } = commands ?? {};
+  return [lint, typecheck, tests, ...also.map((a) => a.run), e2e]
     .filter((argv) => argv.length > 0 && argv.every((w) => PLAIN_WORD.test(w)))
     .map((argv) => `Bash(${shellForm(argv)}:*)`);
 }

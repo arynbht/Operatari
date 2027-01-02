@@ -24,8 +24,8 @@ type Notices = { repoPath: string; id: string; title: string }[];
 const notices = () =>
   launched.app.evaluate(
     () =>
-      (globalThis as unknown as { rachetariE2E: { notices: Notices } })
-        .rachetariE2E.notices,
+      (globalThis as unknown as { operatariE2E: { notices: Notices } })
+        .operatariE2E.notices,
   );
 
 test("Home shows each repo's live cards, what needs you, its stage and last night", async () => {
@@ -80,8 +80,8 @@ test("the list of repos counts what waits, and a new item raises a notification 
   // Clicking it opens the repo on Now with the item in view.
   await launched.app.evaluate(() =>
     (
-      globalThis as unknown as { rachetariE2E: { click: (i: number) => void } }
-    ).rachetariE2E.click(0),
+      globalThis as unknown as { operatariE2E: { click: (i: number) => void } }
+    ).operatariE2E.click(0),
   );
   const top = page.getByRole("region", { name: "The card on show" });
   await expect(top.getByText(/^T-0013 From the laptop/)).toBeVisible();

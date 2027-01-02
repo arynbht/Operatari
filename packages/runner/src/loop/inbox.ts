@@ -3,6 +3,7 @@ import { dependents } from "./report.js";
 import { newRequests, requestsPath, type RunRequest } from "./requests.js";
 import type { RunContext } from "./run-context.js";
 import type { News } from "./lanes.js";
+import type { createWaiting } from "./waiting.js";
 import type { CardState } from "./types.js";
 
 /** How often a run looks for answers and requests. */
@@ -22,7 +23,10 @@ export const unanswered = (cards: readonly CardState[]): string[] =>
   );
 
 /** Reads the owner's answers and requests while the run is going, and acts on them. */
-export function createInbox(ctx: RunContext) {
+export function createInbox(
+  ctx: RunContext,
+  waiting: ReturnType<typeof createWaiting>,
+) {
   const { deps, input, state, paths, now, note, steppedIn, save } = ctx;
   const { questionsPath } = paths;
   const seen = new Map<string, { answer: string; at: number }>();
@@ -113,7 +117,9 @@ export function createInbox(ctx: RunContext) {
         whole,
       );
       news.first.push(...answered);
-      if (asked.length > 0 || answered.length > 0) await save();
+      const freed = news.stop ? [] : await waiting.freed();
+      news.last.push(...freed);
+      if (asked.length + answered.length + freed.length > 0) await save();
       // Off the list, so none is read as the answer to a later question.
       if (answered.length > 0) await ctx.writeQuestions();
       return news;

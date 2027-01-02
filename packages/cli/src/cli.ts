@@ -1,3 +1,4 @@
+import { adoptOldState } from "@arynbht/operatari-runner";
 import { Command } from "commander";
 import { readFile } from "node:fs/promises";
 
@@ -7,8 +8,6 @@ import { type FastFlags, runFast } from "./commands/fast.js";
 import { hookMessage, realNotifier } from "./commands/notify.js";
 import { type StatusFlags, runStatus } from "./commands/status.js";
 import { runClean } from "./commands/clean.js";
-import { type ReleaseFlags, runReleaseCommand } from "./commands/release.js";
-import { type ReviewFlags, runReview } from "./commands/review.js";
 import { type RunFlags, runRun } from "./commands/run.js";
 import { createRealRunEnv } from "./commands/run-real.js";
 import { runStranger, type StrangerFlags } from "./commands/stranger.js";
@@ -111,58 +110,19 @@ function addStrangerCommand(program: Command): void {
     });
 }
 
-function addReviewCommand(program: Command): void {
-  program
-    .command("review")
-    .description(
-      "Judge tier 2: an AI review where only defects, contract breaches and unmet acceptance criteria block",
-    )
-    .argument("[path]", "path to the repo", ".")
-    .option("--pr <number>", "review this pull request and post one review")
-    .option("--dry-run", "with --pr: print the review instead of posting it")
-    .option(
-      "--fresh",
-      "with --pr: review the head even when an earlier verdict on the same tree could carry",
-    )
-    .option(
-      "--base <ref>",
-      "local mode: the base the change targets",
-      "origin/main",
-    )
-    .option("--head <ref>", "local mode: the change (default HEAD)")
-    .option("--model <model>", "judge model")
-    .option(
-      "--token <token>",
-      "GitHub token for --pr (else GITHUB_TOKEN or gh auth)",
-    )
-    .option("--json", "output JSON")
-    .action(async (path: string, flags: ReviewFlags) => {
-      process.exitCode = await runReview(path, flags);
-    });
-}
-
 export function buildProgram(): Command {
   const program = new Command();
 
   program
-    .name("rachetari")
-    .description("Builds approved cards and shows how they stand");
-
-  addReviewCommand(program);
-
-  program
-    .command("release")
-    .description(
-      "Open a develop -> staging PR with a changelog (dry run unless --open); never merges",
-    )
-    .argument("[path]", "path to the repo", ".")
-    .option("--open", "open the PR (default: print what would be opened)")
-    .option(
-      "--tag",
-      "print the next vYYYY.MM.DD tag and the commands to run after staging -> main; creates nothing",
-    )
-    .action(async (path: string, flags: ReleaseFlags) => {
-      process.exitCode = await runReleaseCommand(path, flags);
+    .name("operatari")
+    .description("Builds approved cards and shows how they stand")
+    .hook("preAction", (_program, command) => {
+      const at = command.registeredArguments.findIndex(
+        (a) => a.name() === "path" && a.defaultValue === ".",
+      );
+      if (at < 0) return;
+      const problem = adoptOldState(repoDir(String(command.processedArgs[at])));
+      if (problem) command.error(problem);
     });
 
   program
@@ -185,12 +145,16 @@ export function buildProgram(): Command {
     .option("--go", "actually run (default: print the plan)")
     .option(
       "--resume",
-      "pick up .rachetari/run.json where it stopped, with the cards whose questions you answered in .rachetari/questions.md",
+      "pick up .operatari/run.json where it stopped, with the cards whose questions you answered in .operatari/questions.md",
     )
     .option("--cards <ids>", "run only these card ids, in order (T-1,T-2)")
     .option(
       "--no-wait",
       "end the run when only a question is left, instead of staying open for your answer",
+    )
+    .option(
+      "--even-if-failing",
+      "go on although GitHub's checks fail on the branch cards merge into: for the card that repairs them",
     )
     .option("--max-cards <n>", "stop after this many cards")
     .option("--max-minutes <n>", "stop after this many minutes")
@@ -202,7 +166,7 @@ export function buildProgram(): Command {
     .option("--lanes <n>", "cards at once, at most 3 (a resume keeps its own)")
     .option(
       "--base <branch>",
-      "the branch cards are built on (default: rachetari.json integration, else develop; any other base gets PRs only)",
+      "the branch cards are built on (default: operatari.json integration, else develop; any other base gets PRs only)",
     )
     .option("--json", "output JSON")
     .action(async (path: string, flags: RunFlags) => {

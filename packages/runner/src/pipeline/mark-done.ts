@@ -1,6 +1,6 @@
 import { join } from "node:path";
 
-import { parseCard } from "@arynbht/rachetari-card";
+import { parseCard } from "@arynbht/operatari-card";
 
 import type { CardRunInput, PipelineDeps } from "./types.js";
 

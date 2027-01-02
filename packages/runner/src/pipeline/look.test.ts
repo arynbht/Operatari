@@ -6,9 +6,12 @@ import type { AgentResult, CardRunInput, RunEvent } from "./types.js";
 
 // The reviewer gets pictures of the commit, and what someone who saw only them found.
 
-const DIR = "/r/app/.rachetari/shots/T-1/review-abc123";
+const DIR = "/r/app/.operatari/shots/T-1/review-abc123";
 const BIG =
   "- BIG | today.png | the drawing shows two legs, the screen one body";
+
+const ERROR_PAGE =
+  '- BROKEN | home.png | "500 Internal Server Error" on a white page';
 
 const answer = (
   text: string,
@@ -30,11 +33,16 @@ async function look(o: {
   said?: AgentResult;
   shots?: string[];
   code?: number;
+  changed?: string;
+  toMatch?: boolean;
 }) {
   const events: RunEvent[] = [];
   const asked: Array<{ brief: string; roleText: string; cwd: string }> = [];
   const p = fakeProc(() => ({ code: o.code ?? 0 }));
-  const deps = fakePipelineDeps(fakeGit([]).git, p.proc);
+  const deps = fakePipelineDeps(
+    fakeGit([[(a) => a[0] === "diff", { stdout: o.changed ?? "" }]]).git,
+    p.proc,
+  );
   deps.emit = (e) => void events.push(e);
   deps.fs = {
     readText: (path) =>
@@ -49,15 +57,17 @@ async function look(o: {
     cardId: "T-1",
     config: { riskPaths: {}, commands: { screenshots: o.shots ?? ["shots"] } },
   } as unknown as CardRunInput;
-  const brief = await lookAt(deps, input, {
+  const seen = await lookAt(deps, input, {
     cwd: "/wt",
     sha: "abc123",
+    against: "develop",
+    toMatch: o.toMatch ?? true,
     agent: (_role, text, _sized, over) => {
       asked.push({ brief: text, ...over });
       return Promise.resolve(o.said ?? answer(BIG));
     },
   });
-  return { brief, asked, events, ran: p.specs };
+  return { ...seen, asked, events, ran: p.specs };
 }
 
 const drawn = {
@@ -68,7 +78,7 @@ const drawn = {
 describe("pictures for the review", () => {
   it("compares them with the drawing by an agent that is not shown the card", async () => {
     const r = await look(drawn);
-    expect(r.ran[0]?.env?.RACHETARI_SHOTS_DIR).toBe(DIR);
+    expect(r.ran[0]?.env?.OPERATARI_SHOTS_DIR).toBe(DIR);
     expect(r.asked).toHaveLength(1);
     expect(r.asked[0]?.cwd).toBe(DIR);
     expect(r.asked[0]?.brief).toContain("/wt/design/look.png");
@@ -82,14 +92,15 @@ describe("pictures for the review", () => {
     expect(brief).toContain("The builder's reason for it does not count");
   });
 
-  it("leaves the comparison to the reviewer when there is no drawing as a picture", async () => {
+  it("has the screens checked, and the comparison left to the reviewer, when no drawing is a picture", async () => {
     for (const o of [
       { design: "Look: design/look.html" },
       { ...drawn, there: [] },
       {},
     ]) {
       const r = await look(o);
-      expect(r.asked).toEqual([]);
+      expect(r.asked[0]?.brief).not.toContain("approved drawing");
+      expect(r.asked[0]?.brief).toContain("- BROKEN |");
       expect(r.brief).toContain(DIR);
     }
   });
@@ -100,7 +111,7 @@ describe("pictures for the review", () => {
       design,
       there: ["/wt/../secret.png", "/wt//etc/x.png"],
     });
-    expect(r.asked).toEqual([]);
+    expect(r.asked[0]?.brief).not.toMatch(/secret|etc/);
   });
 
   it("says so and goes on when the comparison fails", async () => {
@@ -113,9 +124,38 @@ describe("pictures for the review", () => {
     expect(JSON.stringify(r.events)).toContain("could not be compared");
   });
 
-  it("adds nothing when the repo takes no pictures or taking them failed", async () => {
+  it("adds nothing when the repo takes no pictures, and says so when taking them failed", async () => {
     expect((await look({ ...drawn, shots: [] })).brief).toBe("");
-    expect((await look({ ...drawn, code: 1 })).brief).toBe("");
+    const failed = await look({ ...drawn, code: 1 });
+    expect(failed.asked).toEqual([]);
+    expect(failed.brief).toContain("Find out whether the app still starts");
+  });
+
+  it("refuses a commit whose picture shows an error page, whatever else matches", async () => {
+    const r = await look({
+      ...drawn,
+      said: answer(`${ERROR_PAGE}\n${BIG}`),
+    });
+    expect(r.broken).toEqual([ERROR_PAGE]);
+    expect(r.brief).toContain(BIG);
+    expect(r.brief).not.toContain("BROKEN");
+  });
+
+  it("looks at the screens of a card with no look to match, when it changes one", async () => {
+    const plain = { toMatch: false, said: answer(ERROR_PAGE) };
+    for (const file of ["src/App.tsx", "app/views/home.erb", "a/b.css"])
+      expect((await look({ ...plain, changed: file })).broken, file).toEqual([
+        ERROR_PAGE,
+      ]);
+    const r = await look({ ...plain, changed: "src/api.ts\nsrc/db.sql" });
+    expect(r.ran).toEqual([]);
+    expect(r.asked).toEqual([]);
+    const fine = await look({
+      ...plain,
+      changed: "a.vue",
+      said: answer("none"),
+    });
+    expect(fine).toMatchObject({ broken: [], brief: "" });
   });
 });
 

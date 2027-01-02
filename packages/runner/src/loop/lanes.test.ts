@@ -24,7 +24,7 @@ const held = (reason: string): Outcome => ({
 });
 const go = (w: ReturnType<typeof laneWorld>, i: LoopInput) =>
   w.clock.run(runLoop(w.deps, i));
-const RUN_JSON = "/r/app/.rachetari/run.json";
+const RUN_JSON = "/r/app/.operatari/run.json";
 
 describe("scopesOverlap", () => {
   it.each([
@@ -100,6 +100,38 @@ describe("cards side by side", () => {
     expect(w.order()).toEqual(["a", "d", "b", "c"]);
     expect(w.span("b")?.from).toBeGreaterThanOrEqual(w.span("a")!.to);
     expect(w.span("c")?.from).toBeGreaterThanOrEqual(w.span("b")!.to);
+  });
+
+  describe("with a chain of cards at the end of the plan", () => {
+    const plan = [
+      ...["a", "b", "c", "d"].map((i) => card(i)),
+      card("x"),
+      card("y", { dependsOn: ["x"] }),
+      card("z", { dependsOn: ["y"] }),
+    ];
+    const minutes = Object.fromEntries(
+      plan.map(({ cardId }) => [cardId, 10] as const),
+    );
+
+    it("the chain starts first, so the run ends as soon as it can", async () => {
+      const w = laneWorld({ minutes });
+      await go(w, input(plan));
+      expect(w.order()).toEqual(["x", "a", "b", "y", "c", "d", "z"]);
+      expect(w.clock.now()).toBe(30 * MIN);
+    });
+
+    it("a run with a cap keeps the plan's order, because what comes last may not run", async () => {
+      const w = laneWorld({ minutes });
+      await go(w, input(plan, { limits: { maxCards: 4 } }));
+      expect(w.order()).toEqual(["a", "b", "c", "d"]);
+    });
+
+    it("so does one with a card the owner reads, because their reading has a cap", async () => {
+      const w = laneWorld({ minutes });
+      const [first, ...rest] = plan;
+      await go(w, input([{ ...first!, gate: "needs-you" }, ...rest]));
+      expect(w.order().slice(0, 3)).toEqual(["a", "b", "c"]);
+    });
   });
 
   it("a held card holds only the cards that depend on it", async () => {
@@ -284,7 +316,7 @@ describe("room on the machine", () => {
     expect(sum.state.cards[2]?.recovered).toBeUndefined();
   });
 
-  it("looks again each minute, since a busy CPU may only be a spike", async () => {
+  it("looks again soon, since a busy CPU may only be another card's checks", async () => {
     const w = laneWorld({
       preflight: (i) =>
         i.usage.runningAgents === 1 && w.clock.now() < 90_000
@@ -292,7 +324,37 @@ describe("room on the machine", () => {
           : { ok: true, results: [] },
     });
     await go(w, input([card("a"), card("b")]));
-    expect(w.span("b")?.from).toBe(2 * MIN);
+    expect(w.span("b")?.from).toBe(90_000);
+  });
+
+  it("says once why a card waits, and the report how long a lane stood empty", async () => {
+    const w = laneWorld({
+      preflight: (i) =>
+        i.usage.runningAgents === 1 && w.clock.now() < 3 * MIN
+          ? noSlot
+          : { ok: true, results: [] },
+    });
+    // No room for b in the first 3 minutes. From then on both lanes are full until a ends.
+    const sum = await go(
+      w,
+      input([card("a"), card("b"), card("c", { dependsOn: ["a"] })], {
+        lanes: 2,
+      }),
+    );
+    const notes = w.events.filter((e) => e.type === "note");
+    expect(notes).toEqual([
+      { type: "note", cardId: "b", detail: "waits to start: no RAM" },
+    ]);
+    expect(sum.state.emptyMs).toEqual({ busy: 3 * MIN });
+  });
+
+  it("time a lane is empty because the cards left need the one going is told apart", async () => {
+    const w = laneWorld();
+    const sum = await go(
+      w,
+      input([card("a"), card("b", { dependsOn: ["a"] })]),
+    );
+    expect(sum.state.emptyMs).toEqual({ others: 10 * MIN });
   });
 });
 

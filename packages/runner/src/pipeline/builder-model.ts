@@ -2,14 +2,14 @@ import picomatch from "picomatch";
 
 import type { CardRunInput, RoleModel } from "./types.js";
 
-/** The risk paths where a builder's mistake costs most. */
-const HARD_RISKS = ["auth", "personalData", "migrations"];
+/** The risk paths where a builder's mistake costs most; `custom` is where the owner says so. */
+const HARD_RISKS = ["auth", "money", "personalData", "migrations", "custom"];
 /** Builds and fix rounds the everyday builder gets before the stronger one takes over. */
 const TRIES = 2;
 
 /**
  * `models.roles.builderHard`, for a card that needs it: a redesign, one that names files of
- * sign-in, personal data or a migration, or one the everyday builder didn't finish in two
+ * sign-in, money, personal data, a migration or the owner's own risk paths, or one the everyday builder didn't finish in two
  * tries. Undefined for any other card, and when the repo names no such model.
  */
 export function hardBuilder(

@@ -7,6 +7,7 @@ import { fakeGit, fakePipelineDeps, fakeProc } from "../pipeline/fakes.js";
 import type { CardRunResult, Outcome, RunEvent } from "../pipeline/types.js";
 import { worktreePath } from "../pipeline/worktree.js";
 import type { PreflightReport } from "../preflight/types.js";
+import { cleanGit } from "./lane-fakes.js";
 import { renderReport } from "./report.js";
 import { resume, runLoop } from "./run-loop.js";
 import { createFileStore, parseRunState } from "./store.js";
@@ -23,7 +24,7 @@ const card = (id: string, gate: "low" | "needs-you" = "low"): LoopCard => ({
 });
 const input = (ids: string[], over: Partial<LoopInput> = {}): LoopInput => ({
   repoPath: repo,
-  rachetariJsonPath: "/r/app/rachetari.json",
+  operatariJsonPath: "/r/app/operatari.json",
   cards: ids.map((i) => card(i)),
   config: { riskPaths: {}, review: "per-card" },
   ...over,
@@ -48,16 +49,6 @@ function memStore() {
   };
   return { store, files, writes };
 }
-
-/** Git where a merged card cleans up fully (clean, pushed, no worktree registered). */
-const cleanGit = () =>
-  fakeGit([
-    // No card branch is left over from an earlier run.
-    [(a) => has(a, "rev-parse", "--verify", "--quiet"), { code: 1 }],
-    [(a) => has(a, "rev-parse"), { stdout: "tip\n" }],
-    [(a) => has(a, "rev-list"), { stdout: "0\n" }],
-    [(a) => has(a, "diff", "--numstat"), { stdout: "3\t1\tsrc/a.ts\n" }],
-  ]);
 
 function setup(
   outcomes: Record<string, Outcome | Outcome[]>,
@@ -180,7 +171,7 @@ describe("runLoop", () => {
     expect(sum.state.cards[1]?.status).toBe("pending");
   });
 
-  it("holds the card, not a clean budget stop, when rachetari.json can't be read", async () => {
+  it("holds the card, not a clean budget stop, when operatari.json can't be read", async () => {
     const s = setup({}, { pf: () => fail("review-budget") });
     const sum = await runLoop(s.deps, input(["a"]));
     expect(sum.stopReason).not.toBe("review-budget");
@@ -296,9 +287,9 @@ describe("local records (refit 4.19)", () => {
         .trim()
         .split("\n")
         .map((l) => JSON.parse(l) as { id?: string; type?: string });
-    const cards = parse(join(repo, ".rachetari/metrics/cards.ndjson"));
+    const cards = parse(join(repo, ".operatari/metrics/cards.ndjson"));
     expect(cards.map((c) => c.id)).toEqual(["a", "b"]);
-    const events = parse(join(repo, ".rachetari/events.ndjson"));
+    const events = parse(join(repo, ".operatari/events.ndjson"));
     expect(events.at(-1)?.type).toBe("run-stopped");
     expect(events.filter((e) => e.type === "merged")).toHaveLength(2);
   });
@@ -308,7 +299,7 @@ describe("crash safety", () => {
   it("writes state before the card runs and the report before cleanup", async () => {
     const s = setup({});
     const snapshots: Array<{ step?: string | undefined; status: string }> = [];
-    const statePath = `${repo}/.rachetari/run.json`;
+    const statePath = `${repo}/.operatari/run.json`;
     const store: StateStore = {
       writeAtomic(p, t) {
         if (p === statePath) {
@@ -331,7 +322,7 @@ describe("crash safety", () => {
       "done",
       "done", // final
     ]);
-    expect(s.mem.files.get(`${repo}/.rachetari/run-report.md`)).toContain(
+    expect(s.mem.files.get(`${repo}/.operatari/run-report.md`)).toContain(
       "merged (m1)",
     );
   });
@@ -348,10 +339,10 @@ describe("crash safety", () => {
       },
     };
     await expect(runLoop(s.deps, input(["a"]))).rejects.toThrow("killed");
-    expect(s.mem.files.get(`${repo}/.rachetari/run-report.md`)).toContain(
+    expect(s.mem.files.get(`${repo}/.operatari/run-report.md`)).toContain(
       "merged (m1)",
     );
-    const st = parseRunState(s.mem.files.get(`${repo}/.rachetari/run.json`))!;
+    const st = parseRunState(s.mem.files.get(`${repo}/.operatari/run.json`))!;
     expect(st.cards[0]).toMatchObject({ status: "running", step: "cleanup" });
   });
 
@@ -649,7 +640,7 @@ describe("runLoop outcome classes (dinner test)", () => {
       { reason: "parent-held" },
       { kind: "merged" },
     ]);
-    const q = s.mem.files.get("/r/app/.rachetari/questions.md") ?? "";
+    const q = s.mem.files.get("/r/app/.operatari/questions.md") ?? "";
     expect(q).toContain("## a · stop-and-ask");
     expect(q).toContain("Unblocks: a, b, c");
     expect(q).not.toContain("## d");
@@ -717,13 +708,13 @@ describe("runLoop outcome classes (dinner test)", () => {
     const sum = await runLoop(s.deps, input(["a"]));
     expect(s.ran).toEqual(["a"]);
     const stash = s.git.calls.find((c) => c.args[0] === "stash");
-    expect(stash?.args).toContain(`rachetari ${sum.state.runId} before a`);
-    expect(stash?.args).toContain(":(exclude).rachetari");
+    expect(stash?.args).toContain(`operatari ${sum.state.runId} before a`);
+    expect(stash?.args).toContain(":(exclude).operatari");
     expect(sum.state.cards[0]?.recovered?.join(" ")).toContain("stashed");
     // Owner decision (PR #128, Q1): the stash is listed in the question list.
-    const q = s.mem.files.get("/r/app/.rachetari/questions.md") ?? "";
+    const q = s.mem.files.get("/r/app/.operatari/questions.md") ?? "";
     expect(q).toContain("## Stashed for you");
-    expect(q).toContain(`rachetari ${sum.state.runId} before a`);
+    expect(q).toContain(`operatari ${sum.state.runId} before a`);
   });
 
   it("stops what a card left running, by pid, and checks its port is free", async () => {
@@ -798,7 +789,7 @@ describe("runLoop outcome classes (dinner test)", () => {
   it("the report counts holds by class, zeros included", async () => {
     const s = setup({ a: held("stop-and-ask"), b: held("review-blocked") });
     await run(s, [card("a"), dep("x", "a"), card("b"), card("c")]);
-    const report = s.mem.files.get("/r/app/.rachetari/run-report.md") ?? "";
+    const report = s.mem.files.get("/r/app/.operatari/run-report.md") ?? "";
     expect(report).toContain(
       "Holds by class: infra 0 · check 0 · review 1 · scope 0 · question 1 · blocked 1",
     );

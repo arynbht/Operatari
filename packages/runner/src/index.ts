@@ -1,3 +1,4 @@
+export { withSharedBuilds } from "./preflight/shared-builds.js";
 export {
   AGENT_ENV_ALLOWLIST,
   AGENT_ENV_FIXED,
@@ -36,7 +37,7 @@ export type {
   PreflightDeps,
   PreflightInput,
   PreflightReport,
-  RachetariJson,
+  OperatariJson,
   RunUsage,
 } from "./preflight/types.js";
 export {
@@ -70,6 +71,8 @@ export {
   parseNameStatus,
 } from "./pipeline/diff.js";
 export { createGhPrOpener, GH_TIMEOUT_MS } from "./pipeline/pr.js";
+export { createGhChecks } from "./pipeline/remote-checks.js";
+export { loopCard } from "./loop/waiting.js";
 export { HOLD_CLASSES, holdClass } from "./pipeline/hold-class.js";
 export { createProcessRunner } from "./pipeline/process.js";
 export { normalizeFinding, parseVerdict } from "./pipeline/review.js";
@@ -147,6 +150,13 @@ export {
   orderByDependencies,
   waitsOnOrigin,
 } from "./loop/dependencies.js";
+export { adoptOldState, configPath } from "./old-name.js";
+export {
+  readSetup,
+  type SetupGap,
+  type SetupRead,
+  type SetupReader,
+} from "./setup-gaps.js";
 export { MAX_LANES, scopesOverlap } from "./loop/lanes.js";
 export { askRun, type RunRequest } from "./loop/requests.js";
 export { resume, runLoop } from "./loop/run-loop.js";

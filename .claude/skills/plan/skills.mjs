@@ -4,9 +4,11 @@
 //        node skills.mjs pick <CARD.md>              print what fits one card; writes nothing
 //        node skills.mjs add <plan.json | CARD.md>   copy the named skills into ./skills
 //
-// The library is skills/ in Rachetari, installed as kit-skills/ beside the kit's commands.
-// Its map.json says when a skill fits: `files` (globs), `words` (in the title, why and
-// criteria) or `when` (`screen`, `redesign`). Its order is what comes first.
+// The library is skills/ in Operatari, installed as kit-skills/ beside the kit's commands.
+// Its map.json says when a skill fits: `files` (globs of the files the card changes), `words`
+// (in its title only: a word in the why or a criterion is often about something else) or
+// `when` (`screen`, `redesign`). A skill that fits by a file comes before one that fits by a
+// word; after that the map's order is what comes first.
 //
 // In plan.json a card may have "disciplines": ["security"] to ask for one, and
 // "skipSkills": ["docs/native-writing"] to turn one down. What is in "skills" stays.
@@ -35,7 +37,7 @@ export function findLibrary(repo, env = process.env) {
   const here = dirname(fileURLToPath(import.meta.url));
   return [
     join(here, "..", "..", "kit-skills"),
-    join(env.RACHETARI_KIT_TARGET || env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "kit-skills"),
+    join(env.OPERATARI_KIT_TARGET || env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "kit-skills"),
     join(repo, "skills"),
   ].find((dir) => existsSync(join(dir, "map.json")));
 }
@@ -49,12 +51,13 @@ export const skillName = (bullet) => {
 const phrase = (word) =>
   new RegExp(`(?<![a-z0-9])${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:s|es)?(?![a-z0-9])`);
 
-const wordsOf = (card) =>
-  [card.title, card.why, ...(card.criteria ?? []).map((c) => c.text)].join("\n").toLowerCase();
+/** Proof a card saves, such as a screenshot under docs/: not what it is about. */
+const PICTURE = /\.(?:png|jpe?g|gif|webp)$/i;
 
 /** What the repo's own risk paths say a card is about. */
 const RISKS = {
   auth: "security",
+  money: "security",
   payments: "security",
   billing: "security",
   personalData: "legal",
@@ -62,16 +65,18 @@ const RISKS = {
   ciAgentConfig: "cicd",
 };
 
-/** Why a skill fits a card, or undefined. */
+/** Why a skill fits a card, and whether by what the card changes; undefined when it doesn't. */
 function reason(skill, card) {
-  if (skill.when === "redesign") return card.redesign ? "a redesign" : undefined;
-  if (skill.when === "screen" && card.ui) return "a screen";
+  if (skill.when === "redesign") return card.redesign ? { because: "a redesign" } : undefined;
+  if (skill.when === "screen" && card.ui) return { because: "a screen", byFile: true };
+  // A refactor keeps the screen as it is, whatever its files are called.
+  if (skill.when === "screen" && /^refactor\b/.test(card.title ?? "")) return undefined;
   const globs = (skill.files ?? []).map(globToRegExp);
-  const file = (card.files ?? []).find((f) => globs.some((g) => g.test(f)));
-  if (file) return file;
-  const text = wordsOf(card);
-  const word = (skill.words ?? []).find((w) => phrase(w).test(text));
-  return word && `"${word}"`;
+  const file = (card.files ?? []).find((f) => !PICTURE.test(f) && globs.some((g) => g.test(f)));
+  if (file) return { because: file, byFile: true };
+  const title = (card.title ?? "").toLowerCase();
+  const word = (skill.words ?? []).find((w) => phrase(w).test(title));
+  return word && { because: `"${word}"` };
 }
 
 /**
@@ -86,8 +91,9 @@ export function pickFor(card, map, riskPaths = {}) {
   const named = new Set(own.map(skillName));
   const skip = new Set(card.skipSkills ?? []);
   const fits = map.skills
-    .map((s) => ({ ...s, because: reason(s, card) }))
-    .filter((s) => s.because && !named.has(s.name) && !skip.has(s.name));
+    .map((s) => ({ ...s, ...reason(s, card) }))
+    .filter((s) => s.because && !named.has(s.name) && !skip.has(s.name))
+    .sort((a, b) => Number(b.byFile ?? false) - Number(a.byFile ?? false));
   const set = fits.filter((s) => s.when === "redesign");
   const covered = new Set(map.skills.filter((s) => named.has(s.name)).map((s) => s.discipline));
   for (const discipline of asked) {
@@ -111,6 +117,9 @@ const bulletOf = (s) => `\`${s.name}\`: ${s.why}`;
 /** Names skills on every card of a plan. Returns what was added, card by card. */
 export function pickAll(plan, map) {
   return plan.cards.map((card) => {
+    // What an earlier run of this put there and was turned down since.
+    const skip = new Set(card.skipSkills ?? []);
+    if (card.skills) card.skills = card.skills.filter((s) => !skip.has(skillName(s)));
     const added = pickFor(card, map, plan.riskPaths);
     card.skills = [...(card.skills ?? []), ...added.map(bulletOf)];
     return { id: card.id, added, skills: card.skills.map(skillName).filter(Boolean) };
@@ -154,7 +163,7 @@ function sharedPages(library, folder) {
 
 const INDEX = `# Skills
 
-Copied from the Rachetari library by \`/plan\`, for the cards that name them. A card names at
+Copied from the Operatari library by \`/plan\`, for the cards that name them. A card names at
 most three under "Skills" (a redesign, four); the builder and the reviewer get their text.
 `;
 
@@ -237,7 +246,7 @@ function main([cmd, file]) {
   const repo = resolve(".");
   const library = findLibrary(repo);
   if (!library) {
-    console.error("no skills library on this machine: run `node install.mjs` in the Rachetari checkout");
+    console.error("no skills library on this machine: run `node install.mjs` in the Operatari checkout");
     return 2;
   }
   const map = JSON.parse(read(join(library, "map.json")));

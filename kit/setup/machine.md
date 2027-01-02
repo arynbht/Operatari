@@ -6,15 +6,15 @@ that: a run never takes more than three.
 
 Per-device settings: how many agents this machine runs while CPU and RAM stay under
 80%, and how many Vitest workers each test run gets (refit plan section 3, work
-package 3.6). The file is `~/.rachetari/machine.json`, never committed; the repo's
-committed settings are in `rachetari.json` instead. `RACHETARI_HOME` moves the
-`~/.rachetari` folder.
+package 3.6). The file is `~/.operatari/machine.json`, never committed; the repo's
+committed settings are in `operatari.json` instead. `OPERATARI_HOME` moves the
+`~/.operatari` folder.
 
 The baseline writes that file **outside the repo**, in the user's home folder. `/setup`
 must say so in its report (the path and that nothing of it is committed). `--help` prints
 the options.
 
-## `rachetari baseline`
+## `operatari baseline`
 
 ```sh
 node ${CLAUDE_SKILL_DIR}/baseline.mjs [--if-missing] [--workload "<command>"] [--idle-ms <n>] [--dry-run]
@@ -72,7 +72,7 @@ arguments or a newer format (left alone); 3 the heavy lock wasn't free.
 ## The heavy lock
 
 Heavy commands, a test run or a build, take one lock per machine,
-`~/.rachetari/heavy.lock`, so only one runs at a time across every session, worktree
+`~/.operatari/heavy.lock`, so only one runs at a time across every session, worktree
 and builder (the one-test-run rule). Run them through the wrapper:
 
 ```sh
@@ -86,6 +86,6 @@ node ${CLAUDE_SKILL_DIR}/heavy.mjs [--wait <minutes>] -- pnpm test
   minimums to 1, so Vitest's worker count comes from `machine.json` without any change
   to the repo's Vitest config. If any of those is already set, it leaves all four alone.
 - A lock whose process has exited is stale and taken over. A command run under the
-  lock gets `RACHETARI_HEAVY_LOCK` set, so a heavy command it starts runs at once
+  lock gets `OPERATARI_HEAVY_LOCK` set, so a heavy command it starts runs at once
   instead of waiting on its own parent.
 - The baseline's `--workload` runs under the same lock.

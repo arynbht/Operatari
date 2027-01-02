@@ -8,7 +8,7 @@
 // Scratch only: no GitHub repo is created. The "remote" is a local `git clone --bare`
 // fixture, so real GitHub rulesets and real CI minutes are NOT exercised: the branches
 // script reports its ruleset gap, and CI minutes come from ci-template.mjs's estimator.
-// RACHETARI_HOME points into the scratch folder: the real ~/.rachetari and ~/.claude are
+// OPERATARI_HOME points into the scratch folder: the real ~/.operatari and ~/.claude are
 // never written.
 //
 // Usage: node smoke.mjs [--keep]
@@ -72,7 +72,7 @@ export function seed(kind, dir) {
   write(dir, "BACKLOG.md", "# Their backlog\n- fix the thing\n");
   write(dir, "CHECKLIST.md", "# Their checklist\n");
   const cfg = { version: 1, branches: { staging: false }, custom: "mine" };
-  write(dir, "rachetari.json", `${JSON.stringify(cfg, null, 2)}\n`);
+  write(dir, "operatari.json", `${JSON.stringify(cfg, null, 2)}\n`);
   write(dir, ".prettierignore", "dist/\n");
   write(dir, ".gitattributes", "* text=auto\n");
   write(dir, ".github/workflows/build.yml", "name: build\non: push\njobs:\n  b:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n");
@@ -104,8 +104,8 @@ export function writeKit(repo) {
   place(join(TEMPLATES, "CARD.md"), join(repo, "cards", "TEMPLATE.md"));
   write(repo, "cards/done/.gitkeep", "");
   placeDir(join(TEMPLATES, "skills"), join(repo, ".claude", "skills"));
-  for (const role of ["builder", "reviewer"])
-    place(join(TEMPLATES, "agents", `${role}.md`), join(repo, ".claude", "agents", `rachetari-${role}.md`));
+  for (const role of ["builder", "reviewer", "tester", "attacker", "plan-checker"])
+    place(join(TEMPLATES, "agents", `${role}.md`), join(repo, ".claude", "agents", `operatari-${role}.md`));
   const ga = join(repo, ".gitattributes");
   const line = "BACKLOG.md merge=union";
   const have = existsSync(ga) ? readFileSync(ga, "utf8") : "";
@@ -118,9 +118,9 @@ export function writeOptIns(repo) {
   write(repo, "nights/.gitkeep", "");
 }
 
-/** The trunk branch flow: the two keys SKILL.md step 2 adds to rachetari.json by hand. */
+/** The trunk branch flow: the two keys SKILL.md step 2 adds to operatari.json by hand. */
 export function chooseTrunk(repo) {
-  const file = join(repo, "rachetari.json");
+  const file = join(repo, "operatari.json");
   const config = JSON.parse(readFileSync(file, "utf8"));
   config.integration = "main";
   config.branches = { ...config.branches, staging: false };
@@ -129,7 +129,7 @@ export function chooseTrunk(repo) {
 
 /** The default install's scripts (SKILL.md step 2). */
 export const STEPS = [
-  ["rachetari-json.mjs", [], [0]],
+  ["operatari-json.mjs", [], [0]],
   ["worktrees.mjs", [], [0, 1]],
 ];
 
@@ -158,7 +158,7 @@ function setupRepo(kind, root, home) {
   };
   const repo = join(root, kind);
   const remote = join(root, `${kind}-remote.git`);
-  const env = { RACHETARI_HOME: home };
+  const env = { OPERATARI_HOME: home };
   const node = (script, ...args) => sh(process.execPath, [join(HERE, script), ...args], repo, env);
   const apply = () => sh(process.execPath, [join(HERE, "..", "install.mjs"), "--apply", repo], repo, env);
 
@@ -181,7 +181,7 @@ function setupRepo(kind, root, home) {
     for (const [script, args, okCodes] of steps) {
       const r = node(script, ...args);
       // Only on the first pass: the re-run checks that the script keeps the two keys.
-      if (script === "rachetari-json.mjs" && trunk && report) chooseTrunk(repo);
+      if (script === "operatari-json.mjs" && trunk && report) chooseTrunk(repo);
       if (!report) continue;
       check(okCodes.includes(r.code), `${script} exit ${r.code}`);
       for (const l of r.out.split(/\r?\n/).slice(0, 3)) lines.push(`       ${l.slice(0, 150)}`);
@@ -202,8 +202,8 @@ function setupRepo(kind, root, home) {
   const heads = sh("git", ["ls-remote", "--heads", remote], repo).out;
   if (trunk) {
     check(!/refs\/heads\/(develop|staging)$/m.test(heads), "trunk: no develop or staging on the local remote");
-    const j = JSON.parse(readFileSync(join(repo, "rachetari.json"), "utf8"));
-    check(j.integration === "main" && j.branches?.staging === false, "trunk: rachetari.json has integration main, staging false");
+    const j = JSON.parse(readFileSync(join(repo, "operatari.json"), "utf8"));
+    check(j.integration === "main" && j.branches?.staging === false, "trunk: operatari.json has integration main, staging false");
   } else check(/refs\/heads\/develop$/m.test(heads), "develop exists on the local remote");
   check(existsSync(join(repo, "CHECKLIST.md")), "the safety floor's checklist is there");
   if (kind !== "empty") check(existsSync(join(repo, ".github/semgrep.yml")), "the code scan's rules are there");
@@ -217,15 +217,15 @@ function setupRepo(kind, root, home) {
   // Nothing pre-existing was overwritten.
   const after = snapshot(repo);
   const changed = Object.keys(before).filter((f) => after[f] !== before[f]);
-  const bad = changed.filter((f) => !APPEND_ONLY.includes(f) && f !== "rachetari.json");
+  const bad = changed.filter((f) => !APPEND_ONLY.includes(f) && f !== "operatari.json");
   check(bad.length === 0, `no pre-existing file overwritten (${Object.keys(before).length} hashed; changed: ${bad.join(", ") || "none"})`);
   for (const f of APPEND_ONLY.filter((x) => before[x])) {
     const was = sh("git", ["show", `main:${f}`], repo).out;
     check(readFileSync(join(repo, f), "utf8").startsWith(was), `${f} only appended to`);
   }
-  if (before["rachetari.json"]) {
-    const j = JSON.parse(readFileSync(join(repo, "rachetari.json"), "utf8"));
-    check(j.custom === "mine" && j.branches?.staging === false, "rachetari.json kept the owner's values");
+  if (before["operatari.json"]) {
+    const j = JSON.parse(readFileSync(join(repo, "operatari.json"), "utf8"));
+    check(j.custom === "mine" && j.branches?.staging === false, "operatari.json kept the owner's values");
   }
   const beside = Object.keys(after).filter((f) => !before[f] && /\.kit(\.|$)/.test(f));
   lines.push(`  kit copies placed beside theirs: ${beside.join(", ") || "none"}`);
@@ -239,10 +239,11 @@ function setupRepo(kind, root, home) {
   check(drift.length === 0, `re-run changes nothing (drift: ${drift.join(", ") || "none"})`);
 
   // CI: the first PR is one run of the generated job.
-  const wf = existsSync(join(repo, ".github/workflows/ci.yml")) ? "ci.yml" : "ci.kit.yml";
-  const wrote = existsSync(join(repo, ".github/workflows", wf));
+  const live = ".github/workflows/ci.yml";
+  const wf = existsSync(join(repo, live)) ? live : ".github/ci.kit.yml";
+  const wrote = existsSync(join(repo, wf));
   // An empty repo has no stack, so no CI template: it runs 0 minutes until it has code.
-  check(wrote === optIns, wrote ? `.github/workflows/${wf} written` : "no CI template: not picked (the default install)");
+  check(wrote === optIns, wrote ? `${wf} written` : "no CI template: not picked (the default install)");
   const e = estimateMinutes();
   check(
     DEFAULT_MINUTES_PER_RUN <= MAX_CI_MINUTES,
@@ -277,7 +278,7 @@ function checklistLines(root) {
 /** Runs the whole smoke test. Returns { ok, ms, lines, root }. */
 export function smoke({ keep = false } = {}) {
   const started = Date.now();
-  const root = mkdtempSync(join(tmpdir(), "rachetari-smoke-"));
+  const root = mkdtempSync(join(tmpdir(), "operatari-smoke-"));
   const home = join(root, "home");
   mkdirSync(home);
   const lines = [`scratch root: ${root}`];

@@ -37,12 +37,12 @@ export async function runPreflight(
     const installed = await checkInstalled(deps, input.repoPath);
     if (installed) results.push(installed);
     results.push(
-      await checkReviewBudget(deps, input.rachetariJsonPath, input.usage),
+      await checkReviewBudget(deps, input.operatariJsonPath, input.usage),
     );
     results.push(
       await checkCard(
         deps,
-        input.rachetariJsonPath,
+        input.operatariJsonPath,
         input.cardText,
         input.validator,
       ),

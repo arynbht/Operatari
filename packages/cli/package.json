@@ -1,17 +1,17 @@
 {
   "private": true,
-  "name": "@arynbht/rachetari",
+  "name": "@arynbht/operatari",
   "version": "2.0.0",
-  "description": "Rachetari CLI: run, check-card, review --pr, release.",
+  "description": "Operatari CLI: run, check-card, stranger.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/arynbht/Rachetari.git",
+    "url": "git+https://github.com/arynbht/Operatari.git",
     "directory": "packages/cli"
   },
   "type": "module",
   "bin": {
-    "rachetari": "./dist/bin.js"
+    "operatari": "./dist/bin.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -26,10 +26,8 @@
   ],
   "scripts": {},
   "dependencies": {
-    "@arynbht/rachetari-card": "workspace:*",
-    "@arynbht/rachetari-runner": "workspace:*",
-    "@arynbht/rachetari-engine": "workspace:*",
-    "@arynbht/rachetari-runtime": "workspace:*",
+    "@arynbht/operatari-card": "workspace:*",
+    "@arynbht/operatari-runner": "workspace:*",
     "commander": "^15.0.0"
   }
 }

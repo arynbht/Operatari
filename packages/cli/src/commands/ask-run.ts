@@ -7,7 +7,8 @@ import {
   type RunState,
   scopesOverlap,
   type StateStore,
-} from "@arynbht/rachetari-runner";
+  configPath,
+} from "@arynbht/operatari-runner";
 import { join } from "node:path";
 
 import { repoDir } from "../repo-dir.js";
@@ -15,7 +16,7 @@ import { discover, pickNamed } from "./pick-cards.js";
 import { Refusal } from "./refusal.js";
 import { loadConfig } from "./run-config.js";
 
-/** What `rachetari add` and `rachetari finish` need: they only ask the run that is going. */
+/** What `operatari add` and `operatari finish` need: they only ask the run that is going. */
 export interface AskEnv {
   fs: {
     listDir(path: string): Promise<string[]>;
@@ -40,14 +41,14 @@ export interface AddFlags {
 /** The run going in this repo, or a refusal that says what to do instead. */
 async function goingRun(env: AskEnv, repo: string): Promise<RunState> {
   const read = (name: string) =>
-    env.store.readText(join(repo, ".rachetari", name));
+    env.store.readText(join(repo, ".operatari", name));
   const state = parseRunState(await read("run.json"));
   const runner = parseRunProcs(await read("run-procs.json"))?.runner;
   if (state?.status !== "running")
-    throw new Refusal("no run is going here; start one with `rachetari run`");
+    throw new Refusal("no run is going here; start one with `operatari run`");
   if (!runner || !env.alive(runner.pid))
     throw new Refusal(
-      "the run here ended without saying so; pick it up with `rachetari run --resume --go` first",
+      "the run here ended without saying so; pick it up with `operatari run --resume --go` first",
     );
   return state;
 }
@@ -121,13 +122,13 @@ async function asked(env: AskEnv, act: () => Promise<void>): Promise<number> {
     return 0;
   } catch (e) {
     if (!(e instanceof Refusal)) throw e;
-    env.err(`rachetari: ${e.message}\n`);
+    env.err(`operatari: ${e.message}\n`);
     return e.code;
   }
 }
 
 /**
- * `rachetari add <ids> [path] [--now] [--go]`: puts approved cards into the run that is
+ * `operatari add <ids> [path] [--now] [--go]`: puts approved cards into the run that is
  * going, or tries a held one again from its card as it is now. Prints what they would
  * delay; only `--go` asks the run for them.
  */
@@ -142,7 +143,7 @@ export const runAdd = (
     const state = await goingRun(env, repo);
     const { integration = "develop" } = await loadConfig(
       env.fs,
-      join(repo, "rachetari.json"),
+      configPath(repo),
     ).catch((e: unknown) => {
       throw new Refusal((e as Error).message);
     });
@@ -172,7 +173,7 @@ export const runAdd = (
     env.out("asked: the run takes it within a few seconds\n");
   });
 
-/** `rachetari finish [path]`: the run ends once the cards being worked on have. */
+/** `operatari finish [path]`: the run ends once the cards being worked on have. */
 export const runFinish = (path: string, env: AskEnv): Promise<number> =>
   asked(env, async () => {
     const repo = repoDir(path);
@@ -182,6 +183,6 @@ export const runFinish = (path: string, env: AskEnv): Promise<number> =>
       .filter((c) => c.status === "running")
       .map((c) => c.card.cardId);
     env.out(
-      `asked: ${going.length > 0 ? `the run finishes ${names(going)}, then stops` : "nothing is being worked on, so the run stops in a few seconds"}. Carry on later with \`rachetari run --resume --go\`\n`,
+      `asked: ${going.length > 0 ? `the run finishes ${names(going)}, then stops` : "nothing is being worked on, so the run stops in a few seconds"}. Carry on later with \`operatari run --resume --go\`\n`,
     );
   });

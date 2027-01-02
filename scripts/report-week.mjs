@@ -175,7 +175,7 @@ async function averageContext(week, skip) {
     total.cache_read_input_tokens;
   return {
     value: total.messages ? context / total.messages : null,
-    note: `${total.messages} requests in Rachetari transcripts on this machine`,
+    note: `${total.messages} requests in Operatari transcripts on this machine`,
   };
 }
 

@@ -1,5 +1,5 @@
-// The shell was called Rivetari, and Electron keeps userData in a folder named
-// after the app, so the rename to Rachetari starts it in a new, empty folder.
+// The shell was called Rachetari, and Electron keeps userData in a folder named
+// after the app, so the rename to Operatari starts it in a new, empty folder.
 // On startup main copies the person's registered repos and settings across
 // from the old folder, once, while the new one has neither. The old folder is
 // never changed: a copy, not a move. Kept free of any electron import so it
@@ -12,15 +12,15 @@ export const USER_DATA_FILES = ["repos.json", "settings.json"] as const;
 
 /**
  * The userData folder the shell used before the rename: beside `newDir`, with
- * Rachetari spelled Rivetari in its name (`Rachetari` → `Rivetari` packaged,
- * `rachetari-desktop` → `rivetari-desktop` unpackaged). Null when the name
+ * Operatari spelled Rachetari in its name (`Operatari` → `Rachetari` packaged,
+ * `operatari-desktop` → `rachetari-desktop` unpackaged). Null when the name
  * doesn't carry the app's name, so there is no old folder to find.
  */
 export function oldUserDataDir(newDir: string): string | null {
   const name = basename(newDir);
   const old = name
-    .replace(/Rachetari/g, "Rivetari")
-    .replace(/rachetari/g, "rivetari");
+    .replace(/Operatari/g, "Rachetari")
+    .replace(/operatari/g, "rachetari");
   return old === name ? null : join(dirname(newDir), old);
 }
 
@@ -47,22 +47,22 @@ export function copyOldUserData(newDir: string, oldDir: string): string[] {
 }
 
 /**
- * Main's startup step: copy the Rivetari folder's repos and settings into
+ * Main's startup step: copy the Rachetari folder's repos and settings into
  * `newDir` (the userData folder) and log what was copied. A failure is said,
  * not thrown, so the shell still starts.
  */
-export function copyRivetariUserData(newDir: string): void {
+export function copyRachetariUserData(newDir: string): void {
   const oldDir = oldUserDataDir(newDir);
   if (!oldDir) return;
   try {
     const copied = copyOldUserData(newDir, oldDir);
     if (copied.length > 0)
       console.info(
-        `[main] copied ${copied.join(", ")} from ${oldDir} to ${newDir} (the Rivetari → Rachetari rename)`,
+        `[main] copied ${copied.join(", ")} from ${oldDir} to ${newDir} (the Rachetari → Operatari rename)`,
       );
   } catch (err) {
     console.error(
-      `[main] couldn't copy the Rivetari userData from ${oldDir}: ${String(err)}`,
+      `[main] couldn't copy the Rachetari userData from ${oldDir}: ${String(err)}`,
     );
   }
 }

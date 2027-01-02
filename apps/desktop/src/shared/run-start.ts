@@ -1,7 +1,9 @@
 // Starting a run from the shell: a plan first, then a second click that starts
-// exactly that plan. The shell runs Rachetari's own command for both, so a run
-// started here is the one `rachetari run` starts in a terminal.
+// exactly that plan. The shell runs Operatari's own command for both, so a run
+// started here is the one `operatari run` starts in a terminal.
 import { z } from "zod";
+
+import { SetupGap } from "./ipc";
 
 export const RunPlanRequest = z.object({
   repoPath: z.string().min(1),
@@ -38,6 +40,8 @@ export const RunPlan = z.object({
   drops: z.array(z.string()),
   /** Other things to know, such as an out-of-date role file. */
   notes: z.array(z.string()),
+  /** What in the setup no longer fits the code. It stops nothing. */
+  setup: z.array(SetupGap),
   /** Why nothing can start just now, or null. */
   blocked: z.string().nullable(),
 });

@@ -10,10 +10,11 @@
 //       2 stopped (not a git repo, or git refused).
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { currentDefaults } from "./rachetari-defaults.mjs";
+import { configPath } from "./old-name.mjs";
+import { currentDefaults } from "./operatari-defaults.mjs";
 
 const SECTION = "hygiene";
 const ID = "repo.branch-protection";
@@ -36,11 +37,11 @@ export function exec(cmd, args, { cwd, input } = {}) {
 
 const firstLine = (text) => text.split(/\r?\n/).find((l) => l.trim()) ?? "";
 
-/** Whether rachetari.json asks for a `staging` branch (the kit default when unset). */
+/** Whether operatari.json asks for a `staging` branch (the kit default when unset). */
 export function wantsStaging(dir) {
   const fallback = currentDefaults().branches.staging;
   try {
-    const value = JSON.parse(readFileSync(join(dir, "rachetari.json"), "utf8"))
+    const value = JSON.parse(readFileSync(configPath(dir), "utf8"))
       ?.branches?.staging;
     return typeof value === "boolean" ? value : fallback;
   } catch {
@@ -60,7 +61,7 @@ export function rulesets(main, staging) {
   const release = [main, ...(staging ? ["staging"] : [])];
   return [
     {
-      name: "rachetari: no deletion or force-push",
+      name: "operatari: no deletion or force-push",
       target: "branch",
       enforcement: "active",
       conditions: {
@@ -69,7 +70,7 @@ export function rulesets(main, staging) {
       rules: [{ type: "deletion" }, { type: "non_fast_forward" }],
     },
     {
-      name: "rachetari: PR and green ci",
+      name: "operatari: PR and green ci",
       target: "branch",
       enforcement: "active",
       conditions: { ref_name: { include: release.map(ref), exclude: [] } },
@@ -214,7 +215,7 @@ export function run(dir, { dryRun = false, run: runner = exec } = {}) {
 
   const lines = [
     ...branches.lines,
-    ...(staging ? [] : ["staging: not used (rachetari.json branches.staging is false)"]),
+    ...(staging ? [] : ["staging: not used (operatari.json branches.staging is false)"]),
     ...ruleLines,
     ...(gap ? [`rulesets not in place: ${gap}`] : []),
     `checklist (${SECTION}): ${checklistLine(branches.main, staging, repo, gap, dryRun)}`,

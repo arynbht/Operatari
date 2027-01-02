@@ -29,7 +29,7 @@ Request: $ARGUMENTS
    "Out of scope" with the two or three adjacent things most likely to tempt a session.
    For "Skills", run `node <plan skill>/skills.mjs pick CARD.md` (`<plan skill>` is
    `.claude/skills/plan`, or `~/.claude/skills/plan`). It prints up to three that fit the
-   card's files and words. Put in those that do, then run it with `add` in place of `pick`:
+   card's files and title. Put in those that do, then run it with `add` in place of `pick`:
    it copies them into the repo's `skills/`. Commit that with the card.
    When the request is a redesign or an overhaul of a screen, stop and say to use `/plan`,
    which shows me three designs to pick from first.
@@ -37,14 +37,15 @@ Request: $ARGUMENTS
    that doesn't exist (write `(new)` after one the card makes), or a protected file inside a
    folder the card names. Read what it lists under "Look at".
 6. A card may be a vertical slice (a migration, schema, route, component and their
-   tests). If the work needs more than about ten files, five criteria or 300 lines,
+   tests). If the work needs more than about ten files, five criteria or 600 lines with
+   its tests,
    propose splitting it and put the remainder in "Next up".
 7. Leave `status: draft` and `held_by: nobody`, commit and push the card, and
    show it to me. I change it to `ready`.
 
 ## Bugs from a run
 
-`.rachetari/bugs.md` lists what the agents noticed and left alone, on this machine only.
+`.operatari/bugs.md` lists what the agents noticed and left alone, on this machine only.
 I write `fix`, `keep` or `drop` after each "Decision:".
 
 1. If nothing on the list is decided, show me what is there, crashes and lost data first,
@@ -58,5 +59,5 @@ I write `fix`, `keep` or `drop` after each "Decision:".
 3. On the card's branch, make sure each `keep` has its line under "Parked" in
    `BACKLOG.md`, and take the line of each `fix` and `drop` out of there. The runner may
    have put it there already. With nothing to fix, do this on a branch of its own.
-4. Once that is pushed, take the decided ones out of `.rachetari/bugs.md`. Leave the rest
+4. Once that is pushed, take the decided ones out of `.operatari/bugs.md`. Leave the rest
    as they are.

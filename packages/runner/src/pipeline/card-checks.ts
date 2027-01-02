@@ -1,5 +1,6 @@
 import type { GitRunner } from "../preflight/types.js";
 import { runChecks, skippedChecks } from "./checks.js";
+import { detectDiffFindings, parseNameStatus } from "./diff.js";
 import { diffBase } from "./diff-base.js";
 import { emitSafely } from "./emit.js";
 import { checkRedesign, REDESIGN_CHECK } from "./recolor/check.js";
@@ -22,6 +23,31 @@ export const CHECKS_FOR: Record<Role, string> = {
     "The runner ran these on this commit and they passed. Don't run them, or the whole test suite, again: a criterion that asks for them is met. When a criterion asks for something else too, such as a build, run only that part. Run a single test file when it settles a doubt about the code:",
 };
 
+/** The ordinary files the card's commits change without the card naming them. */
+export async function unnamedFiles(
+  git: GitRunner,
+  { filesInScope, cardPath }: Pick<CardRunInput, "filesInScope" | "cardPath">,
+  cwd: string,
+  base: string,
+): Promise<string[]> {
+  const d = await git.run(
+    ["diff", "--name-status", "-M", `${base}...HEAD`],
+    cwd,
+  );
+  return detectDiffFindings(
+    parseNameStatus(d.stdout),
+    {},
+    filesInScope,
+    cardPath,
+  ).flatMap((f) => (f.kind === "unnamed" ? [f.path] : []));
+}
+
+/** What the reviewer is told of files the card didn't name; nothing when there are none. */
+export const unnamedBrief = (paths: readonly string[]): string =>
+  paths.length === 0
+    ? ""
+    : `\nFiles this card changed without naming them: ${paths.join(", ")}. That is allowed when the card's goal needs it. For each, find the criterion or the line in a named file that needs the change. A change nothing in the card needs is blocking: say to put it back.`;
+
 const MINUTE = 60_000;
 
 /**
@@ -36,6 +62,7 @@ export function createCardChecks(
 ) {
   const { cwd, base } = at;
   let older: string[] = [];
+  let unnamed: string[] = [];
   let passed: { tree: string | undefined; report: ChecksReport } | undefined;
 
   const withRedesign = async (report: ChecksReport): Promise<ChecksReport> => {
@@ -68,6 +95,7 @@ export function createCardChecks(
     });
     const report = await withRedesign(own);
     older = report.olderTests.map((f) => f.path);
+    unnamed = report.unnamed.map((f) => f.path);
     const skipped = skippedChecks(report);
     emitSafely(deps.emit, {
       type: "check-finished",
@@ -99,13 +127,15 @@ export function createCardChecks(
     return passed.report;
   };
 
-  /** One line per older test the card updated, for the report and the pull request. */
-  const olderTests = (): string[] =>
-    older.map(
+  /** One line per file the card changed without naming it, for the report and the PR. */
+  const outside = (): string[] => [
+    ...older.map(
       (path) => `Updated an older test this card doesn't name: ${path}`,
-    );
+    ),
+    ...unnamed.map((path) => `Changed a file this card doesn't name: ${path}`),
+  ];
 
-  return { checks, checksOnce, olderTests };
+  return { checks, checksOnce, outside };
 }
 
 /**

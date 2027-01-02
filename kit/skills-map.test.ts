@@ -33,6 +33,7 @@ const WITH_SCRIPTS = [
 /** Skills whose links to the parts we left out are dead; each says so under its frontmatter. */
 const TRIMMED = [
   "accessibility/accessibility-engineering",
+  "development/diagnosing-bugs",
   "development/error-handling",
   "performance/react-best-practices",
   "ui/hallmark",
@@ -74,7 +75,7 @@ describe("skills/map.json", () => {
 });
 
 describe("the skills a card can name", () => {
-  it.each([...names, "ui/hallmark"].filter((n) => !WITH_SCRIPTS.includes(n)))("%s is text only", (name) => {
+  it.each([...names, "product/grilling", "testing/playwright-cli", "ui/hallmark"].filter((n) => !WITH_SCRIPTS.includes(n)))("%s is text only", (name) => {
     const dir = join(library, name);
     expect(filesUnder(dir).filter((f) => !/(\.md|(^|\/)LICENSE(\.txt)?)$/.test(f))).toEqual([]);
     const front = /^---\n([\s\S]*?)\n---\n/.exec(read(dir, "SKILL.md"))?.[1] ?? "";
@@ -83,7 +84,7 @@ describe("the skills a card can name", () => {
   });
 
   it.each(TRIMMED)("%s says what was left out", (name) => {
-    expect(read(library, name, "SKILL.md")).toMatch(/^---\n[\s\S]*?\n---\n\n> \*\*Rachetari copy\.\*\*/);
+    expect(read(library, name, "SKILL.md")).toMatch(/^---\n[\s\S]*?\n---\n\n> \*\*Operatari copy\.\*\*/);
   });
 
   it("link only to files that are here, apart from the trimmed ones", () => {

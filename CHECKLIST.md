@@ -43,7 +43,7 @@ rather than deleting it, so a re-run doesn't add it back.
 - [x] `ci.docs-skip-build` Docs-only PRs skip build and test · stage: building · check: `scripts/ci-scope.mjs` answers `none` for a docs-only diff and every `ci` step after gitleaks is gated on it; pushes use `paths-ignore` in `.github/workflows/ci.yml`
 - [x] `ci.job-timeouts` Every CI job has a timeout · stage: building · check: `timeout-minutes` on all four jobs (`changes`, `windows`, `desktop-e2e`, `ci`) in `.github/workflows/ci.yml`
 - [x] `ci.pr-linux-only` Windows and macOS stay off PRs on private repos · stage: building · check: `windows` needs `changes`, which is skipped on PRs, in `.github/workflows/ci.yml`
-- [x] `ci.required-aggregator` One required `ci` check aggregates the jobs · stage: building · check: `ci` needs `changes`, `windows` and `desktop-e2e` and fails if any failed; `gh api repos/arynbht/Rachetari/branches/main/protection` requires `ci` (last checked on PR 44)
+- [x] `ci.required-aggregator` One required `ci` check aggregates the jobs · stage: building · check: `ci` needs `changes`, `windows` and `desktop-e2e` and fails if any failed; `gh api repos/arynbht/Operatari/branches/main/protection` requires `ci` (last checked on PR 44)
 - [x] `ci.actions-pinned-sha` GitHub Actions pinned by commit SHA · stage: hardening · check: every `uses:` in `.github/workflows/ci.yml` names a 40-character SHA
 - [x] `ci.secret-scan-on-pr` CI scans each PR's commits for secrets · stage: hardening · check: the `Secret scan (gitleaks)` step, first in `ci`, in `.github/workflows/ci.yml`
 - [x] `ci.workflow-permissions` Workflow token permissions declared · stage: hardening · check: top-level `permissions: contents: read` and per-job permissions in `.github/workflows/ci.yml`
@@ -65,7 +65,7 @@ rather than deleting it, so a re-run doesn't add it back.
 - [ ] `dev.conventional-commits` Conventional commits enforced · stage: foundation · check: look for commitlint or a commit-msg hook (none; commits follow the style but nothing enforces it)
 - [ ] `dev.precommit-hooks` Pre-commit hooks installed · stage: foundation · check: look for `.husky/`, `lefthook.yml` or `.pre-commit-config.yaml` (none)
 - [x] `dev.linter.in-ci` Linter runs in CI · stage: building · check: the `Lint` step in `ci` in `.github/workflows/ci.yml`
-- [ ] `dev.code-review-required` Code review required before merge · stage: building · check: `gh api repos/arynbht/Rachetari/branches/main/protection` (`required_approving_review_count: 0`)
+- [ ] `dev.code-review-required` Code review required before merge · stage: building · check: `gh api repos/arynbht/Operatari/branches/main/protection` (`required_approving_review_count: 0`)
 - [ ] The kit is installed on each machine · stage: building · check: `diff -r kit/setup ~/.claude/skills/setup` (not re-run on T-0039, whose `/setup` was told not to read `~/.claude/skills`; on T-0033 this machine showed no difference and the second machine was unchecked)
 
 ## documentation
@@ -80,7 +80,7 @@ rather than deleting it, so a re-run doesn't add it back.
 
 - [x] `repo.lockfile.present` Dependencies are locked · stage: foundation · check: `pnpm install --frozen-lockfile` ("Lockfile is up to date")
 - [x] LF line endings in every tracked text file · stage: foundation · check: `git ls-files --eol | grep -v "i/lf" | grep -v "i/-text"` prints nothing (it prints only `nights/.gitkeep`, which is empty: `i/none`)
-- [x] `repo.branch-protection` Default branch is protected · stage: foundation · check: `gh api repos/arynbht/Rachetari/branches/main/protection` (protected; force-push and deletion off)
+- [x] `repo.branch-protection` Default branch is protected · stage: foundation · check: `gh api repos/arynbht/Operatari/branches/main/protection` (protected; force-push and deletion off)
 - [x] `repo.editorconfig.present` .editorconfig present · stage: foundation · check: `.editorconfig` exists
 - [x] `repo.readme.present` README present · stage: foundation · check: `README.md` exists
 - [x] `repo.toolchain-pinned` Toolchain version pinned · stage: foundation · check: `.nvmrc`, `.node-version` and `"packageManager": "pnpm@10.32.1"` in `package.json`
@@ -110,13 +110,12 @@ rather than deleting it, so a re-run doesn't add it back.
 
 ## quality
 
-- [x] `quality.typecheck.clean` Typecheck is clean · stage: foundation · check: `pnpm typecheck` and `pnpm --filter @arynbht/rachetari-desktop typecheck`
+- [x] `quality.typecheck.clean` Typecheck is clean · stage: foundation · check: `pnpm typecheck` and `pnpm --filter @arynbht/operatari-desktop typecheck`
 - [x] `quality.lint.clean` Lint is clean · stage: foundation · check: `pnpm lint`
 - [x] Format is clean · stage: foundation · check: `pnpm format`
 - [x] `quality.boundaries.clean` Module boundaries hold · stage: foundation · check: `pnpm boundaries` (no violations, 154 modules)
 - [x] `quality.tests.pass` Tests exist and pass · stage: foundation · check: `pnpm test` (38 files, 207 tests passed)
-- [x] `quality.required-checks.named` `ci` is required before a merge to main · stage: foundation · check: `gh api repos/arynbht/Rachetari/branches/main/protection` (`required_status_checks.contexts: ["ci"]`)
-- [x] `review --pr` posts COMMENT or REQUEST_CHANGES and never APPROVE · stage: building · check: the never-APPROVE test (`review-never-approve.test.ts` passes), and one real review on a PR here (PR #4: `COMMENTED`)
+- [x] `quality.required-checks.named` `ci` is required before a merge to main · stage: foundation · check: `gh api repos/arynbht/Operatari/branches/main/protection` (`required_status_checks.contexts: ["ci"]`)
 - [x] The shell's views read only the kit files, through one module · stage: building · check: the shell's unit tests on a fixture repo (`pnpm test`: `apps/desktop/src/main/kit/source.test.ts` and the engine tests on `test/kit-fixture.ts` pass)
 - [x] `quality.coverage.floor` A coverage floor is set and met · stage: hardening · check: `pnpm test` with `coverage.thresholds` in `vitest.config.ts` (floors: lines and statements 42%, branches 79%, functions 73%; on 2026-12-02: 46.83% lines and statements, 84.59% branches, 78.42% functions)
 - [x] Lint fails on unused code · stage: foundation · check: `pnpm exec eslint --print-config packages/cli/src/cli.ts` (`@typescript-eslint/no-unused-vars` at 2, error) new
@@ -129,11 +128,11 @@ rather than deleting it, so a re-run doesn't add it back.
 - [x] No secrets in the repo · stage: foundation · check: `gitleaks git --redact .` and `gitleaks dir --redact .` (343 commits, no leaks)
 - [ ] `sec.secret-scanning.pre-commit` Secret scanning runs before commit · stage: foundation · check: look for a pre-commit hook running gitleaks (none)
 - [x] `sec.secret-scanning.ci` Secret scanning runs in CI · stage: hardening · check: the `secret-scan` job (gitleaks-action) in `.github/workflows/ci.yml`
-- [ ] `sec.dependabot-security-updates` Dependabot security updates enabled · stage: hardening · check: `gh api repos/arynbht/Rachetari/automated-security-fixes` (`enabled: false`)
-- [ ] `sec.vulnerability-alerts` Dependency vulnerability alerts enabled · stage: hardening · check: `gh api repos/arynbht/Rachetari/vulnerability-alerts` (404, disabled)
+- [ ] `sec.dependabot-security-updates` Dependabot security updates enabled · stage: hardening · check: `gh api repos/arynbht/Operatari/automated-security-fixes` (`enabled: false`)
+- [ ] `sec.vulnerability-alerts` Dependency vulnerability alerts enabled · stage: hardening · check: `gh api repos/arynbht/Operatari/vulnerability-alerts` (404, disabled)
 - [ ] `sec.dependency-scan.ci` Dependency vulnerability scan in CI · stage: hardening · check: look for `pnpm audit` or dependency-review in `.github/workflows/ci.yml` (none)
 - [ ] `sec.sast.ci` SAST runs in CI · stage: hardening · check: look for CodeQL or Semgrep in `.github/workflows/` (none)
-- [ ] `sec.push-protection` Secret scanning push protection enabled · stage: hardening · check: `gh api repos/arynbht/Rachetari --jq .security_and_analysis` (null: not enabled on this private repo)
+- [ ] `sec.push-protection` Secret scanning push protection enabled · stage: hardening · check: `gh api repos/arynbht/Operatari --jq .security_and_analysis` (null: not enabled on this private repo)
 - [ ] unchecked: `sec.threat-model` Threat model documented and current · stage: hardening · check: a person looks for a threat model covering the shell's IPC, the repos it opens and the review's tokens
 - [ ] The shell keeps context isolation, sandbox, the CSP and zod on every IPC request and reply · stage: hardening · check: the shell's tests (they pass, but `docs:read` replies aren't zod-checked, parked on T-0011)
 

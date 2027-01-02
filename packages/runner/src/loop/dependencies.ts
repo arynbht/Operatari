@@ -1,4 +1,4 @@
-import { parseCard } from "@arynbht/rachetari-card";
+import { parseCard } from "@arynbht/operatari-card";
 
 import { holdClass } from "../pipeline/hold-class.js";
 import type { StackedOn } from "../pipeline/types.js";
@@ -23,6 +23,21 @@ export function orderByDependencies(cards: LoopCard[]): LoopCard[] {
   };
   for (const c of cards) visit(c, new Set());
   return out;
+}
+
+/**
+ * The card with the most cards still to follow it, one after another, comes first, so a long
+ * chain never starts last and keeps the run going with lanes empty. Ties keep the order.
+ */
+export function longestChainFirst(cards: LoopCard[]): LoopCard[] {
+  const followers = new Map<string, number>();
+  for (const c of cards.toReversed()) {
+    const mine = followers.get(c.cardId) ?? 0;
+    for (const d of c.dependsOn ?? [])
+      followers.set(d, Math.max(followers.get(d) ?? 0, mine + 1));
+  }
+  const behind = (c: LoopCard) => followers.get(c.cardId) ?? 0;
+  return cards.toSorted((a, b) => behind(b) - behind(a));
 }
 
 /** A merge subject as git or GitHub writes it: what was merged, and into which branch. */
@@ -96,22 +111,27 @@ export async function waitsOnOrigin(
 /**
  * Why a card may not run yet: a card it depends on is held, has not run, or is outside the
  * run and not on the base. A card is never built without its parent; one whose pull request
- * is open is built on (`stackOn`).
+ * is open is built on (`stackOn`). Someone may have merged it since, here or on GitHub.
  */
 export async function dependencyProblem(
   git: GitRunner,
   at: { repoPath: string; base: string; cards: CardState[] },
   cs: CardState,
+  /** `may-wait`: a card still to run, or running, is no problem either. */
+  how: "now" | "may-wait" = "now",
 ): Promise<string | undefined> {
+  const isMerged = (id: string) => mergedOnBase(git, at.repoPath, at.base, id);
   for (const dep of cs.card.dependsOn ?? []) {
     const inRun = at.cards.find((c) => c.card.cardId === dep);
     if (inRun) {
       const o = inRun.outcome;
       if (o?.kind === "merged" || o?.kind === "pr-opened") continue;
+      if (how === "may-wait" && inRun.status !== "done") continue;
+      if (await isMerged(dep)) continue;
       const why = !o ? "has not run" : `is held (${holdClass(o) ?? o.kind})`;
       return `depends on ${dep}, which ${why}`;
     }
-    if (!(await mergedOnBase(git, at.repoPath, at.base, dep)))
+    if (!(await isMerged(dep)))
       return `depends on ${dep}, which is not in this run and not merged into ${at.base}`;
   }
   return undefined;

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// `rachetari baseline` (refit work package 3.6): measures this machine into
-// ~/.rachetari/machine.json, which says how many agents it runs while CPU and RAM
+// `operatari baseline` (refit work package 3.6): measures this machine into
+// ~/.operatari/machine.json, which says how many agents it runs while CPU and RAM
 // stay under 80%, and how many Vitest workers each test run gets.
 // CPU is read by sampling os.cpus() twice, on every platform: on Windows
 // os.loadavg() is always 0.
@@ -16,7 +16,7 @@ import { clearInterval, setInterval } from "node:timers";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 
-import { describeHolder, rachetariHome, runLocked } from "./lock.mjs";
+import { describeHolder, operatariHome, runLocked } from "./lock.mjs";
 
 export const FORMAT_VERSION = 1;
 export const LIMIT_PERCENT = 80;
@@ -25,7 +25,7 @@ export const LIMIT_PERCENT = 80;
 export const ASSUMED_AGENT = { cores: 2, ramGb: 3 };
 const GB = 1024 ** 3;
 
-export const HELP = `baseline.mjs: measures this machine into ~/.rachetari/machine.json.
+export const HELP = `baseline.mjs: measures this machine into ~/.operatari/machine.json.
 That file is OUTSIDE the repo (per device, never committed); say so when you report it.
 
 Usage: node baseline.mjs [--if-missing] [--workload "<command>"] [--idle-ms <n>] [--dry-run] [--help]
@@ -37,7 +37,7 @@ Usage: node baseline.mjs [--if-missing] [--workload "<command>"] [--idle-ms <n>]
 Exit: 0 written or left as it is; 1 the workload failed; 2 bad arguments or a newer
 format; 3 the heavy lock wasn't free.`;
 
-export const machinePath = () => join(rachetariHome(), "machine.json");
+export const machinePath = () => join(operatariHome(), "machine.json");
 
 const round1 = (n) => Math.round(n * 10) / 10;
 
@@ -166,11 +166,14 @@ function existing(file, ifMissing) {
 }
 
 /** The CLI: measures, then writes machine.json unless dryRun. Returns `{ status, lines, machine }`. */
-export async function run({ ifMissing = false, workload, idleMs = 3000, dryRun = false, waitMs = 30 * 60_000 } = {}) {
+export async function run({ ifMissing = false, workload, idleMs = 3000, dryRun = false, waitMs = 30 * 60_000, busyAbove = 30 } = {}) {
   const file = machinePath();
   const kept = existing(file, ifMissing);
   if (kept) return kept;
   const idleCpu = await sampleCpu(idleMs);
+  // `--if-missing` would keep a busy machine's figures for good, and hold runs to one card.
+  if (ifMissing && idleCpu > busyAbove)
+    return { status: 0, lines: [`nothing written: this machine is busy (CPU ${Math.round(idleCpu)}%). Run it again with nothing else open; until then runs use the kit's default`] };
   const idleFreeGb = freemem() / GB;
   let agent = null;
   if (workload) {

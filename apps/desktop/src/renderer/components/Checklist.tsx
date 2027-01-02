@@ -12,6 +12,7 @@ import { ChecklistBody, count, Subtitle, Totals } from "./ChecklistParts";
 import { DisplayBranchLine } from "./DisplayBranch";
 import { HealthFacts } from "./HealthFacts";
 import { Page } from "./Page";
+import { SetupGaps } from "./SetupGaps";
 import { Ticks } from "./Ticks";
 
 // Health: the repo checklist on the display branch — the stage and what
@@ -19,7 +20,7 @@ import { Ticks } from "./Ticks";
 // /setup last recorded them. From CHECKLIST.md it shows one row per section,
 // gaps first; from BACKLOG.md's "Repo checklist" (a repo not moved yet) it
 // shows the lines by stage. It changes nothing and runs no check; Reload reads
-// the file again.
+// the file again, and compares the setup with the code again (SetupGaps).
 
 const ORDER: ChecklistStatus[] = ["fail", "unchecked", "pass", "n/a"];
 
@@ -54,6 +55,7 @@ export function Checklist({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [alphabetical, setAlphabetical] = useState(false);
+  const [reloads, setReloads] = useState(0);
 
   // Counts reads, so only the latest one (a Reload, or the first read) lands.
   const loadSeq = useRef(0);
@@ -62,7 +64,7 @@ export function Checklist({
     const seq = ++loadSeq.current;
     const active = () => seq === loadSeq.current;
     setLoading(true);
-    window.rachetari.checklist.get(repoPath).then(
+    window.operatari.checklist.get(repoPath).then(
       (next) => {
         if (!active()) return;
         setView(next);
@@ -106,7 +108,14 @@ export function Checklist({
       about={<DisplayBranchLine display={view?.display} />}
       detail={view && <Score view={view} />}
       aside={
-        <Button variant="secondary" onClick={() => load()} disabled={loading}>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            load();
+            setReloads((n) => n + 1);
+          }}
+          disabled={loading}
+        >
           <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
           Reload
         </Button>
@@ -126,6 +135,8 @@ export function Checklist({
             {error}
           </p>
         )}
+
+        <SetupGaps repoPath={repoPath} reload={reloads} />
 
         <ChecklistBody
           view={view}

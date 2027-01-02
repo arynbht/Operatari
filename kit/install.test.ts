@@ -23,6 +23,8 @@ import {
   installLibrary,
 } from "./install.mjs";
 
+import { fingerprint } from "./setup/apply-templates.mjs";
+
 const script = fileURLToPath(new URL("./install.mjs", import.meta.url));
 let tmp: string;
 let source: string;
@@ -66,8 +68,8 @@ describe("install and check", () => {
     expect(check({ target, source }).state).toBe("stale");
   });
 
-  it("takes the target from RACHETARI_KIT_TARGET", () => {
-    expect(defaultTarget({ RACHETARI_KIT_TARGET: "/x" })).toBe("/x");
+  it("takes the target from OPERATARI_KIT_TARGET", () => {
+    expect(defaultTarget({ OPERATARI_KIT_TARGET: "/x" })).toBe("/x");
   });
 
   it("CLI: --check exits 1 when missing, 0 after install, using the temp target", () => {
@@ -85,12 +87,12 @@ describe("applyTemplates", () => {
     mkdirSync(repo);
     const r = applyTemplates({ repo, source: SOURCE, target: join(tmp, "no-user-level") });
     expect(r.written).toEqual(
-      expect.arrayContaining([".claude/agents/rachetari-builder.md", ".claude/agents/rachetari-reviewer.md"]),
+      expect.arrayContaining([".claude/agents/operatari-builder.md", ".claude/agents/operatari-reviewer.md"]),
     );
-    const builder = readFileSync(join(repo, ".claude", "agents", "rachetari-builder.md"), "utf8");
+    const builder = readFileSync(join(repo, ".claude", "agents", "operatari-builder.md"), "utf8");
     expect(builder).toContain("STOPPED:");
     expect(builder).not.toMatch(/\bpnpm\b|\bnpm run\b/);
-    expect(readFileSync(join(repo, ".claude", "agents", "rachetari-reviewer.md"), "utf8")).toContain('"approved"');
+    expect(readFileSync(join(repo, ".claude", "agents", "operatari-reviewer.md"), "utf8")).toContain('"approved"');
   });
 
   it("writes missing files, leaves identical ones, puts name.kit.ext beside differing ones", () => {
@@ -99,9 +101,14 @@ describe("applyTemplates", () => {
     expect(applyTemplates({ repo, source }).written).toEqual(["BACKLOG.md", "cards/TEMPLATE.md"]);
     expect(applyTemplates({ repo, source }).same).toEqual(["BACKLOG.md", "cards/TEMPLATE.md"]);
     writeFileSync(join(repo, "BACKLOG.md"), "mine");
-    expect(applyTemplates({ repo, source }).kit).toEqual(["BACKLOG.kit.md"]);
+    writeFileSync(join(repo, "cards", "TEMPLATE.md"), "mine");
+    const r = applyTemplates({ repo, source });
+    expect(r.kit).toEqual(["cards/TEMPLATE.kit.md"]);
+    expect(readFileSync(join(repo, "cards", "TEMPLATE.md"), "utf8")).toBe("mine");
+    expect(readFileSync(join(repo, "cards", "TEMPLATE.kit.md"), "utf8")).toBe("card");
+    expect(r.yours).toEqual(["BACKLOG.md"]);
     expect(readFileSync(join(repo, "BACKLOG.md"), "utf8")).toBe("mine");
-    expect(readFileSync(join(repo, "BACKLOG.kit.md"), "utf8")).toBe("backlog");
+    expect(existsSync(join(repo, "BACKLOG.kit.md"))).toBe(false);
   });
 
   it("puts the card template at cards/TEMPLATE.md, never a root CARD.md, and its .kit copy beside it", () => {
@@ -270,6 +277,48 @@ describe("command skills at user level", () => {
   });
 });
 
+describe("applyTemplates and an older kit", () => {
+  it("replaces the kit's own older file, and keeps one the owner edited", () => {
+    const repo = join(tmp, "older");
+    mkdirSync(join(source, "templates", "agents"));
+    writeFileSync(join(source, "templates", "CARD.md"), "card v2\n");
+    writeFileSync(join(source, "templates", "agents", "builder.md"), "builder v2\n");
+    writeFileSync(
+      join(source, "template-history.json"),
+      JSON.stringify({ "CARD.md": [fingerprint("cards/TEMPLATE.md", "card v1\n")], "agents/builder.md": [] }),
+    );
+    mkdirSync(join(repo, "cards"), { recursive: true });
+    mkdirSync(join(repo, ".claude", "agents"), { recursive: true });
+    writeFileSync(join(repo, "cards", "TEMPLATE.md"), "card v1\r\n");
+    writeFileSync(join(repo, ".claude", "agents", "operatari-builder.md"), "mine\n");
+    const r = applyTemplates({ repo, source });
+    expect(r.refreshed).toEqual(["cards/TEMPLATE.md"]);
+    expect(readFileSync(join(repo, "cards", "TEMPLATE.md"), "utf8")).toContain("card v2");
+    expect(r.kit).toEqual([".claude/agents/operatari-builder.kit.md"]);
+    expect(readFileSync(join(repo, ".claude", "agents", "operatari-builder.md"), "utf8")).toBe("mine\n");
+  });
+
+  it("replaces a command's files together, or none of them, and says so on a dry run", () => {
+    const repo = join(tmp, "together");
+    const [theirs, kits] = [join(repo, ".claude", "skills", "plan"), join(source, "templates", "skills", "plan")];
+    for (const dir of [theirs, kits]) mkdirSync(dir, { recursive: true });
+    writeFileSync(join(kits, "SKILL.md"), "runs plan.mjs setup\n");
+    writeFileSync(join(kits, "plan.mjs"), "has setup\n");
+    writeFileSync(
+      join(source, "template-history.json"),
+      JSON.stringify({ "skills/plan/SKILL.md": [fingerprint(".claude/skills/plan/SKILL.md", "older\n")] }),
+    );
+    writeFileSync(join(theirs, "SKILL.md"), "older\n");
+    writeFileSync(join(theirs, "plan.mjs"), "mine\n");
+    const copies = [".claude/skills/plan/SKILL.kit.md", ".claude/skills/plan/plan.kit.mjs"];
+    expect(applyTemplates({ repo, source, dryRun: true }).kit).toEqual(copies);
+    expect(existsSync(join(theirs, "SKILL.kit.md"))).toBe(false);
+    const r = applyTemplates({ repo, source });
+    expect([r.kit, r.refreshed]).toEqual([copies, []]);
+    expect(readFileSync(join(theirs, "SKILL.md"), "utf8")).toBe("older\n");
+  });
+});
+
 describe("applyTemplates and /setup's opt-ins", () => {
   it("leaves CHECKLIST.md and days/DAY.md out of a repo that didn't opt in, and refreshes them in one that did", () => {
     writeFileSync(join(source, "templates", "CHECKLIST.md"), "checklist");
@@ -285,7 +334,8 @@ describe("applyTemplates and /setup's opt-ins", () => {
     mkdirSync(join(repo, "days"));
     const again = applyTemplates({ repo, source });
     expect(again.notOptedIn).toEqual([]);
-    expect(again.kit).toEqual(["CHECKLIST.kit.md"]);
+    expect(again.yours).toEqual(["CHECKLIST.md"]);
+    expect(again.kit).toEqual([]);
     expect(again.written).toContain("days/DAY.md");
   });
 });
@@ -315,5 +365,23 @@ describe("applyTemplates and user-level commands", () => {
     const repo = join(tmp, "r3");
     mkdirSync(repo);
     expect(applyTemplates({ repo, source, target }).skipped).toEqual([".claude/skills/plan/SKILL.md"]);
+  });
+  it("is refreshed in a repo that has an older one, whatever this machine has", () => {
+    const target = join(tmp, "claude");
+    installCommands({ target, source });
+    const repo = join(tmp, "r4");
+    mkdirSync(join(repo, ".claude", "skills", "plan"), { recursive: true });
+    writeFileSync(join(repo, ".claude", "skills", "plan", "SKILL.md"), "older");
+    expect(applyTemplates({ repo, source, target }).kit).toEqual([".claude/skills/plan/SKILL.kit.md"]);
+  });
+  it("runs from the installed skill alone, without this checkout", () => {
+    const target = join(tmp, "machine");
+    install({ target });
+    const repo = join(tmp, "r5");
+    mkdirSync(repo);
+    const r = spawnSync(process.execPath, [join(installDir(target), "apply-templates.mjs"), repo, "--target", target], { encoding: "utf8" });
+    expect(r.stderr).toBe("");
+    expect(existsSync(join(repo, "cards", "TEMPLATE.md"))).toBe(true);
+    expect(existsSync(join(repo, ".claude", "skills", "done", "comment-report.mjs"))).toBe(true);
   });
 });

@@ -1,5 +1,5 @@
-// The runner's live state: .rachetari/run.json (each card's step and outcome)
-// and .rachetari/events.ndjson (what happened, and when). The runner may be
+// The runner's live state: .operatari/run.json (each card's step and outcome)
+// and .operatari/events.ndjson (what happened, and when). The runner may be
 // writing either as it's read, and an older runner may have written them, so
 // everything here takes what it can read and leaves the rest.
 import { open, readFile } from "node:fs/promises";
@@ -12,7 +12,7 @@ import {
   readLive,
   RETRIED_ON_RESUME,
   undecidedBugs,
-} from "@arynbht/rachetari-runner";
+} from "@arynbht/operatari-runner";
 import { z } from "zod";
 
 import type { RunCard, RunMoment, RunStep, RunView } from "../../shared/run";
@@ -464,7 +464,7 @@ export async function readRun(
   last: RunView | null = null,
   alive?: RunAlive,
 ): Promise<RunView | null> {
-  const dir = join(repo, ".rachetari");
+  const dir = join(repo, ".operatari");
   let source: string;
   try {
     source = await readFile(join(dir, "run.json"), "utf8");

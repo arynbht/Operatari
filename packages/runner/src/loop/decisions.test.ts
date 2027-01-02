@@ -18,7 +18,7 @@ it("gives the owner's decisions to every card, and a resume keeps and adds to th
   });
   await w.clock.run(runLoop(w.deps, input));
   expect(told).toEqual([["no new names"]]);
-  const saved = parseRunState(w.files.get("/r/app/.rachetari/run.json"))!;
+  const saved = parseRunState(w.files.get("/r/app/.operatari/run.json"))!;
   await w.clock.run(
     resume(
       w.deps,

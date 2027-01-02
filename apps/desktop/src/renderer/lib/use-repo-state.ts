@@ -38,8 +38,8 @@ function useRepoState<T extends { repoPath: string }>(
   return { state, error };
 }
 
-const nowSource = () => window.rachetari.now;
-const tasksSource = () => window.rachetari.tasks;
+const nowSource = () => window.operatari.now;
+const tasksSource = () => window.operatari.tasks;
 
 export const useNowState = (repoPath: string) =>
   useRepoState<NowState>(repoPath, nowSource);

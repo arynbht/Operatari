@@ -131,7 +131,7 @@ export function createClient(
         redirect: "manual",
         signal: AbortSignal.timeout(TIMEOUT_MS),
         headers: {
-          "user-agent": "rachetari-stranger",
+          "user-agent": "operatari-stranger",
           // A browser sends this with every change; frameworks refuse one without it.
           ...(method === "GET" ? {} : { origin: req.url.origin }),
           ...req.as?.headersFor(req.url),

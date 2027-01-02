@@ -1,13 +1,13 @@
-/** Small readers for rachetari.json values `rachetari run` takes. */
+/** Small readers for operatari.json values `operatari run` takes. */
 
 import {
   agentEnvProblems,
   type CardRunInput,
   DEFAULT_ROLE_MODELS,
-} from "@arynbht/rachetari-runner";
+} from "@arynbht/operatari-runner";
 
 /**
- * rachetari.json `models.roles`, without a reviewer that is only the kit's default:
+ * operatari.json `models.roles`, without a reviewer that is only the kit's default:
  * `/setup` writes one into every repo, and a named reviewer turns off the lighter one a
  * small diff gets. The owner keeps the default for every diff by listing
  * `models.roles.reviewer` in `userOwned`.
@@ -26,7 +26,7 @@ function chosenRoles(
   return rest;
 }
 
-/** rachetari.json `budget.cardUsd` (refit 4.19): absent, or dollars above 0. */
+/** operatari.json `budget.cardUsd` (refit 4.19): absent, or dollars above 0. */
 function cardBudget(
   path: string,
   budget: unknown,
@@ -39,7 +39,7 @@ function cardBudget(
   return { budget: { cardUsd: usd } };
 }
 
-/** An optional whole number of rachetari.json: absent, or from 1 to `most`. */
+/** An optional whole number of operatari.json: absent, or from 1 to `most`. */
 function wholeNumber<K extends string>(
   path: string,
   j: Record<string, unknown>,
@@ -53,6 +53,22 @@ function wholeNumber<K extends string>(
   return { [key]: v } as Partial<Record<K, number>>;
 }
 
+const LOOKS = ["tester", "attacker"] as const;
+
+/** operatari.json `lastLook`: who looks at the whole run; `[]` is nobody. */
+function lastLook(
+  path: string,
+  v: unknown,
+): { lastLook?: (typeof LOOKS)[number][] } {
+  if (v === undefined) return {};
+  const ok = Array.isArray(v) && v.every((r) => LOOKS.includes(r as "tester"));
+  if (!ok)
+    throw new Error(
+      `${path}: lastLook must be a list of "tester" and "attacker"`,
+    );
+  return { lastLook: v as (typeof LOOKS)[number][] };
+}
+
 /** A plausible git branch name: no spaces, no leading `-`, no `..`. */
 export function isBranchName(v: unknown): v is string {
   return (
@@ -63,7 +79,7 @@ export function isBranchName(v: unknown): v is string {
   );
 }
 
-/** An optional rachetari.json choice: absent is fine, anything outside `allowed` refuses. */
+/** An optional operatari.json choice: absent is fine, anything outside `allowed` refuses. */
 function oneOf<K extends string, V extends string>(
   path: string,
   j: Record<string, unknown>,
@@ -79,7 +95,20 @@ function oneOf<K extends string, V extends string>(
   return { [key]: v } as Partial<Record<K, V>>;
 }
 
-/** rachetari.json `commands`, refused when an optional one isn't a list of strings. */
+/** An entry of `commands.also`; its folder can't lead out of the repo. */
+function isPartCheck(v: unknown): boolean {
+  const p = v as { name?: unknown; dir?: unknown; run?: unknown } | null;
+  return (
+    typeof p?.name === "string" &&
+    typeof p.dir === "string" &&
+    !/^([/\\]|[A-Za-z]:)/.test(p.dir) &&
+    !p.dir.split(/[/\\]/).includes("..") &&
+    Array.isArray(p.run) &&
+    p.run.every((a) => typeof a === "string")
+  );
+}
+
+/** operatari.json `commands`, refused when an optional one isn't a list of strings. */
 function checkOptional(path: string, commands: object): object {
   for (const name of ["screenshots", "full"] as const) {
     const v = (commands as Record<typeof name, unknown>)[name];
@@ -87,17 +116,32 @@ function checkOptional(path: string, commands: object): object {
     if (v !== undefined && !isArgv)
       throw new Error(`${path}: commands.${name} must be a list of strings`);
   }
+  const also = (commands as { also?: unknown }).also;
+  if (also !== undefined && !(Array.isArray(also) && also.every(isPartCheck)))
+    throw new Error(
+      `${path}: commands.also must be a list of { "name", "dir", "run" }, "dir" a folder in the repo and "run" a list of strings`,
+    );
   return commands;
 }
 
-/** rachetari.json as a run needs it; throws a message that names the file. */
+/** operatari.json as a run needs it; throws a message that names the file. */
 export async function loadConfig(
   fs: { readText(path: string): Promise<string> },
   path: string,
 ): Promise<CardRunInput["config"]> {
   let raw: unknown;
+  let text: string;
   try {
-    raw = JSON.parse(await fs.readText(path));
+    text = await fs.readText(path);
+  } catch (e) {
+    if ((e as { code?: unknown }).code !== "ENOENT")
+      throw new Error(`cannot read ${path}: ${(e as Error).message}`);
+    throw new Error(
+      "this project isn't set up yet (it has no operatari.json). Type /setup in Claude Code in this folder first",
+    );
+  }
+  try {
+    raw = JSON.parse(text);
   } catch (e) {
     throw new Error(`cannot read ${path}: ${(e as Error).message}`);
   }
@@ -136,6 +180,7 @@ export async function loadConfig(
     ...(j.agentPermissions && typeof j.agentPermissions === "object"
       ? { agentPermissions: j.agentPermissions as never }
       : {}),
+    ...lastLook(path, j.lastLook),
     ...oneOf(path, j, "deliver", ["merge", "pr"] as const),
     ...oneOf(path, j, "review", ["end", "per-card"] as const),
   };

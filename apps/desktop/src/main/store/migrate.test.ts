@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
   copyOldUserData,
-  copyRivetariUserData,
+  copyRachetariUserData,
   oldUserDataDir,
 } from "./migrate";
 
@@ -25,9 +25,9 @@ let oldDir = "";
 let newDir = "";
 
 beforeEach(() => {
-  parent = mkdtempSync(join(tmpdir(), "rachetari-migrate-"));
-  oldDir = join(parent, "rivetari-desktop");
-  newDir = join(parent, "rachetari-desktop");
+  parent = mkdtempSync(join(tmpdir(), "operatari-migrate-"));
+  oldDir = join(parent, "rachetari-desktop");
+  newDir = join(parent, "operatari-desktop");
 });
 
 afterEach(() => {
@@ -90,12 +90,12 @@ describe("copyOldUserData", () => {
 });
 
 describe("oldUserDataDir", () => {
-  it("is the folder beside, with Rachetari spelled Rivetari", () => {
-    expect(oldUserDataDir(join(parent, "Rachetari"))).toBe(
-      join(parent, "Rivetari"),
+  it("is the folder beside, with Operatari spelled Rachetari", () => {
+    expect(oldUserDataDir(join(parent, "Operatari"))).toBe(
+      join(parent, "Rachetari"),
     );
-    expect(oldUserDataDir(join(parent, "rachetari-desktop"))).toBe(
-      join(parent, "rivetari-desktop"),
+    expect(oldUserDataDir(join(parent, "operatari-desktop"))).toBe(
+      join(parent, "rachetari-desktop"),
     );
   });
 
@@ -104,10 +104,10 @@ describe("oldUserDataDir", () => {
   });
 });
 
-describe("copyRivetariUserData", () => {
-  it("copies from the Rivetari folder beside the userData folder", () => {
+describe("copyRachetariUserData", () => {
+  it("copies from the Rachetari folder beside the userData folder", () => {
     write(oldDir, "repos.json", "[]");
-    copyRivetariUserData(newDir);
+    copyRachetariUserData(newDir);
     expect(read(newDir, "repos.json")).toBe("[]");
   });
 });

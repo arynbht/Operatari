@@ -201,8 +201,8 @@ async function run(
   const files = {
     ...FILES,
     "CARD.md": text,
-    "rachetari-builder.md": "Build.",
-    "rachetari-reviewer.md": "Review.",
+    "operatari-builder.md": "Build.",
+    "operatari-reviewer.md": "Review.",
   };
   const result = await runCard(
     fakePipelineDeps(git, proc, {

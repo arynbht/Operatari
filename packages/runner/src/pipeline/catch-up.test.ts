@@ -29,7 +29,7 @@ async function commit(cwd: string, file: string, text: string) {
 
 /** T-1 stopped with `a.ts` changed, and develop has since changed `moved`. */
 async function heldBehind(moved: string) {
-  const root = await mkdtemp(join(tmpdir(), "rachetari-catch-"));
+  const root = await mkdtemp(join(tmpdir(), "operatari-catch-"));
   dirs.push(root);
   git(root, "init", "-q", "--bare", "-b", "develop", "hub.git");
   git(root, "clone", "-q", "hub.git", "app");

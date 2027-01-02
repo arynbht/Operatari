@@ -19,7 +19,7 @@ shelved skill questions (#5–#19) if you want skills beyond the 13 I took.
 | 1     | T-0001 | Workspace skeleton and the CI pattern (Ubuntu and Windows on PRs; CI runs on drafts) | **TESTED**: CI green                                                                                                                                                                               |
 | 1     | T-0002 | The kit's nine appendix files, `SCOPE.md`, the README                                | **TESTED**: CI green; written from the appendices, checked by reading                                                                                                                              |
 | 1     | T-0003 | Kit installed on this machine; `/setup` run on this repo (stage Foundation)          | **PROVEN**: `/setup` ran here, and a fresh session lists the commands                                                                                                                              |
-| 2     | T-0004 | PR review transplanted; never posts APPROVE                                          | **PROVEN**: real review posted as COMMENT on PR #4 ([review](https://github.com/arynbht/Rachetari/pull/4#pullrequestreview-6052705842)); the never-APPROVE test fails against the source's mapping |
+| 2     | T-0004 | PR review transplanted; never posts APPROVE                                          | **PROVEN**: real review posted as COMMENT on PR #4 ([review](https://github.com/arynbht/Operatari/pull/4#pullrequestreview-6052705842)); the never-APPROVE test fails against the source's mapping |
 | 3     | T-0005 | 13 area skills, hash-checked against their pins, each body read                      | **TESTED**: hashes match; 15 skills shelved                                                                                                                                                        |
 | 4     | T-0006 | Shell frame (window, sidebar, fence, tab bar, theme-only Settings)                   | **TESTED**: e2e on the built app, Windows and Ubuntu; screenshots                                                                                                                                  |
 | 4     | T-0007 | The file source and the fetch action                                                 | **TESTED**: unit tests on a fixture repo                                                                                                                                                           |
@@ -39,20 +39,20 @@ Playwright, on Windows locally and on Ubuntu in CI. Screenshots are in `docs/scr
 
 | PR                                                  | Card   | Base   | CI (`ci` aggregator)                       |
 | --------------------------------------------------- | ------ | ------ | ------------------------------------------ |
-| [#1](https://github.com/arynbht/Rachetari/pull/1)   | T-0001 | `main` | green                                      |
-| [#2](https://github.com/arynbht/Rachetari/pull/2)   | T-0002 | #1     | green                                      |
-| [#3](https://github.com/arynbht/Rachetari/pull/3)   | T-0003 | #2     | green                                      |
-| [#4](https://github.com/arynbht/Rachetari/pull/4)   | T-0004 | #3     | green                                      |
-| [#20](https://github.com/arynbht/Rachetari/pull/20) | T-0005 | #4     | green                                      |
-| [#23](https://github.com/arynbht/Rachetari/pull/23) | T-0006 | #20    | green                                      |
-| [#24](https://github.com/arynbht/Rachetari/pull/24) | T-0007 | #23    | green                                      |
-| [#25](https://github.com/arynbht/Rachetari/pull/25) | T-0008 | #24    | green                                      |
-| [#26](https://github.com/arynbht/Rachetari/pull/26) | T-0009 | #25    | green                                      |
-| [#27](https://github.com/arynbht/Rachetari/pull/27) | T-0010 | #26    | green                                      |
-| [#29](https://github.com/arynbht/Rachetari/pull/29) | T-0011 | #27    | green                                      |
-| [#30](https://github.com/arynbht/Rachetari/pull/30) | T-0012 | #29    | green                                      |
-| [#31](https://github.com/arynbht/Rachetari/pull/31) | T-0013 | #30    | green                                      |
-| [#32](https://github.com/arynbht/Rachetari/pull/32) | T-0015 | #31    | see its checks: the last push is this file |
+| [#1](https://github.com/arynbht/Operatari/pull/1)   | T-0001 | `main` | green                                      |
+| [#2](https://github.com/arynbht/Operatari/pull/2)   | T-0002 | #1     | green                                      |
+| [#3](https://github.com/arynbht/Operatari/pull/3)   | T-0003 | #2     | green                                      |
+| [#4](https://github.com/arynbht/Operatari/pull/4)   | T-0004 | #3     | green                                      |
+| [#20](https://github.com/arynbht/Operatari/pull/20) | T-0005 | #4     | green                                      |
+| [#23](https://github.com/arynbht/Operatari/pull/23) | T-0006 | #20    | green                                      |
+| [#24](https://github.com/arynbht/Operatari/pull/24) | T-0007 | #23    | green                                      |
+| [#25](https://github.com/arynbht/Operatari/pull/25) | T-0008 | #24    | green                                      |
+| [#26](https://github.com/arynbht/Operatari/pull/26) | T-0009 | #25    | green                                      |
+| [#27](https://github.com/arynbht/Operatari/pull/27) | T-0010 | #26    | green                                      |
+| [#29](https://github.com/arynbht/Operatari/pull/29) | T-0011 | #27    | green                                      |
+| [#30](https://github.com/arynbht/Operatari/pull/30) | T-0012 | #29    | green                                      |
+| [#31](https://github.com/arynbht/Operatari/pull/31) | T-0013 | #30    | green                                      |
+| [#32](https://github.com/arynbht/Operatari/pull/32) | T-0015 | #31    | see its checks: the last push is this file |
 
 Each PR's body has its card's criteria (PASS/FAIL/UNTESTED), the evidence and what was
 shelved. `build-test` (main and nightly, both OSes) has never run: it runs on the first
@@ -97,24 +97,24 @@ All in `SHELVED.md`, each with options, a recommendation and its placeholder.
 
 | Item | What                                                                          | Issue                                                 |
 | ---- | ----------------------------------------------------------------------------- | ----------------------------------------------------- |
-| S-01 | Installing the skills library into `~/.claude/kit-skills/` (outside the repo) | [#5](https://github.com/arynbht/Rachetari/issues/5)   |
-| S-02 | constraint-driven-development (allowed line)                                  | [#6](https://github.com/arynbht/Rachetari/issues/6)   |
-| S-03 | playwright-cli (allowed line)                                                 | [#7](https://github.com/arynbht/Rachetari/issues/7)   |
-| S-04 | improve-animations (allowed line)                                             | [#8](https://github.com/arynbht/Rachetari/issues/8)   |
-| S-05 | floorplan (allowed lines; the generator)                                      | [#9](https://github.com/arynbht/Rachetari/issues/9)   |
-| S-06 | terraform-skill (allowed lines; license unclear)                              | [#10](https://github.com/arynbht/Rachetari/issues/10) |
-| S-07 | differential-review (CC-BY-SA-4.0)                                            | [#11](https://github.com/arynbht/Rachetari/issues/11) |
-| S-08 | fp-check (CC-BY-SA-4.0)                                                       | [#12](https://github.com/arynbht/Rachetari/issues/12) |
-| S-09 | insecure-defaults (CC-BY-SA-4.0)                                              | [#13](https://github.com/arynbht/Rachetari/issues/13) |
-| S-10 | impeccable (blocked upstream; your trimmed fork)                              | [#14](https://github.com/arynbht/Rachetari/issues/14) |
-| S-11 | taste-skill (blocked)                                                         | [#15](https://github.com/arynbht/Rachetari/issues/15) |
-| S-12 | hallmark (ships a hook installer)                                             | [#16](https://github.com/arynbht/Rachetari/issues/16) |
-| S-13 | skill-creator (loads a remote script)                                         | [#17](https://github.com/arynbht/Rachetari/issues/17) |
-| S-14 | accessibility-lead and a11y-core                                              | [#18](https://github.com/arynbht/Rachetari/issues/18) |
-| S-15 | webapp-testing (run before reading)                                           | [#19](https://github.com/arynbht/Rachetari/issues/19) |
-| S-16 | The shell's GitHub sign-in card                                               | [#21](https://github.com/arynbht/Rachetari/issues/21) |
-| S-17 | Salvaging copied shell tests that would need edits                            | [#22](https://github.com/arynbht/Rachetari/issues/22) |
-| S-18 | Docs viewer's task-list checkboxes have no label (axe critical)               | [#28](https://github.com/arynbht/Rachetari/issues/28) |
+| S-01 | Installing the skills library into `~/.claude/kit-skills/` (outside the repo) | [#5](https://github.com/arynbht/Operatari/issues/5)   |
+| S-02 | constraint-driven-development (allowed line)                                  | [#6](https://github.com/arynbht/Operatari/issues/6)   |
+| S-03 | playwright-cli (allowed line)                                                 | [#7](https://github.com/arynbht/Operatari/issues/7)   |
+| S-04 | improve-animations (allowed line)                                             | [#8](https://github.com/arynbht/Operatari/issues/8)   |
+| S-05 | floorplan (allowed lines; the generator)                                      | [#9](https://github.com/arynbht/Operatari/issues/9)   |
+| S-06 | terraform-skill (allowed lines; license unclear)                              | [#10](https://github.com/arynbht/Operatari/issues/10) |
+| S-07 | differential-review (CC-BY-SA-4.0)                                            | [#11](https://github.com/arynbht/Operatari/issues/11) |
+| S-08 | fp-check (CC-BY-SA-4.0)                                                       | [#12](https://github.com/arynbht/Operatari/issues/12) |
+| S-09 | insecure-defaults (CC-BY-SA-4.0)                                              | [#13](https://github.com/arynbht/Operatari/issues/13) |
+| S-10 | impeccable (blocked upstream; your trimmed fork)                              | [#14](https://github.com/arynbht/Operatari/issues/14) |
+| S-11 | taste-skill (blocked)                                                         | [#15](https://github.com/arynbht/Operatari/issues/15) |
+| S-12 | hallmark (ships a hook installer)                                             | [#16](https://github.com/arynbht/Operatari/issues/16) |
+| S-13 | skill-creator (loads a remote script)                                         | [#17](https://github.com/arynbht/Operatari/issues/17) |
+| S-14 | accessibility-lead and a11y-core                                              | [#18](https://github.com/arynbht/Operatari/issues/18) |
+| S-15 | webapp-testing (run before reading)                                           | [#19](https://github.com/arynbht/Operatari/issues/19) |
+| S-16 | The shell's GitHub sign-in card                                               | [#21](https://github.com/arynbht/Operatari/issues/21) |
+| S-17 | Salvaging copied shell tests that would need edits                            | [#22](https://github.com/arynbht/Operatari/issues/22) |
+| S-18 | Docs viewer's task-list checkboxes have no label (axe critical)               | [#28](https://github.com/arynbht/Operatari/issues/28) |
 
 ## Worth knowing
 

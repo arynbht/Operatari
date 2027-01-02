@@ -7,6 +7,7 @@ import { plainTitle } from "@/lib/now-cards";
 
 import type { PlannedRunCard, RunPlan } from "../../../shared/run-start";
 import { Inline } from "../Inline";
+import { NO_LONGER_FITS, SetupGapList } from "../SetupGaps";
 import { Frame } from "./Frame";
 
 // The plan for a run, at the top of Now. The first click only brings this up; the
@@ -103,6 +104,26 @@ function Notes({ plan }: { plan: RunPlan }) {
   );
 }
 
+/** Scrolls inside itself, so a long list never pushes the start button away. */
+function SetupNote({ gaps }: { gaps: RunPlan["setup"] }) {
+  if (gaps.length === 0) return null;
+  return (
+    <div className="space-y-1.5">
+      <p className="text-[15px] font-semibold">
+        {NO_LONGER_FITS}. This stops nothing.
+      </p>
+      <div
+        role="group"
+        aria-label={NO_LONGER_FITS}
+        tabIndex={0}
+        className="max-h-32 overflow-y-auto rounded-lg bg-quiet focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <SetupGapList gaps={gaps} />
+      </div>
+    </div>
+  );
+}
+
 function PlanBody({ plan }: { plan: RunPlan }) {
   if (plan.blocked)
     return (
@@ -122,6 +143,7 @@ function PlanBody({ plan }: { plan: RunPlan }) {
         can stop it under Running.
       </p>
       <Notes plan={plan} />
+      <SetupNote gaps={plan.setup} />
     </>
   );
 }
@@ -140,7 +162,7 @@ function usePlan(repoPath: string, resume: boolean, onStarted: () => void) {
   const read = useCallback(async () => {
     set({ at: "reading" });
     try {
-      const r = await window.rachetari.run.plan(repoPath, resume);
+      const r = await window.operatari.run.plan(repoPath, resume);
       set(
         r.ok
           ? { at: "plan", plan: r.plan, starting: false, problem: null }
@@ -163,7 +185,7 @@ function usePlan(repoPath: string, resume: boolean, onStarted: () => void) {
     const stay = (next: RunPlan, problem: string) =>
       set({ at: "plan", plan: next, starting: false, problem });
     try {
-      const r = await window.rachetari.run.start(repoPath, plan);
+      const r = await window.operatari.run.start(repoPath, plan);
       if (!r.ok) stay(r.plan ?? plan, r.reason);
       else if (open.current) onStarted();
     } catch (err) {

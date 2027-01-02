@@ -17,7 +17,7 @@ const oneLine = (s: string): string => {
 
 /**
  * Puts what an agent reported into one plain sentence for the board, with the cheap model
- * rachetari.json `models.roles.narrator` names; without one, says nothing. It has no tools
+ * operatari.json `models.roles.narrator` names; without one, says nothing. It has no tools
  * and nothing reads the sentence but the owner, so a wrong one changes no card. Never
  * throws, and the card never waits for it.
  */

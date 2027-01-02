@@ -1,7 +1,7 @@
 # Independent evaluation: efficiency, weight, and fit for a full-stack developer
 
 An agent with no access to the earlier review (`docs/review-2026-12-21.md`) read the repo
-on 2026-12-21 and answered one question: is Rachetari worth its weight for a solo
+on 2026-12-21 and answered one question: is Operatari worth its weight for a solo
 full-stack developer (frontend, API, database, ships often, uses Claude Code daily)? It
 read files only and ran nothing. Three of its claims were then checked against the code
 (the `*auth*` glob, the develop-only base, the root-only `node_modules` link); all three
@@ -35,7 +35,7 @@ server, e2e).
 ## 2. Weight
 
 - `node_modules` 519 MB, 804 packages: Electron, electron-builder and Playwright sit in
-  the one workspace. The CLI is private, so there is no install path for `rachetari`.
+  the one workspace. The CLI is private, so there is no install path for `operatari`.
 - Two AI paths: the runner uses `claude -p`, the judge the SDK or the CLI.
 - About 21k source lines: desktop 10.7k, runner 4.8k, runtime 2.5k, cli 1.3k, engine
   1.1k, card 0.7k.
@@ -57,10 +57,10 @@ server, e2e).
 - **Workspaces:** only the root `node_modules` is linked into a card worktree
   (`pipeline/link-deps.ts`); per-package folders in a pnpm workspace would be missing.
   Not run, read only.
-- **Hotfixes:** `SCOPE.md` names `hotfix/`, but `rachetari run` refuses any base but
+- **Hotfixes:** `SCOPE.md` names `hotfix/`, but `operatari run` refuses any base but
   `develop` (`commands/run.ts:272`).
 - **Risk paths too wide:** `**/*auth*` matches `author` and `oauth`; any `package.json`
-  edit makes a card needs-you (`kit/setup/rachetari-defaults.mjs:37,54`).
+  edit makes a card needs-you (`kit/setup/operatari-defaults.mjs:37,54`).
 - **Teammates:** `held_by` is a hostname; the model is one person on several machines.
 - Would make them drop it: the first migration feature becoming four PRs and a stop, and
   the runner unable to reach the test database.
@@ -73,13 +73,13 @@ server, e2e).
    test database), a test-only env allowlist, an optional e2e check, per-package
    dependencies in worktrees, a configurable base (allow `main` for hotfixes); then one
    real run with metrics. `agent-env.ts`, `checks.ts`, `link-deps.ts`, `run.ts`,
-   `rachetari-json.mjs`.
+   `operatari-json.mjs`.
 3. **Retune the rules, S.** A migration ends as a PR for the owner instead of a stop;
    test edits the behaviour needs are allowed and named in the commit; vertical-slice cards
-   of about 10 files; narrow `*auth*`. `CLAUDE-section.md`, `rachetari-defaults.mjs`,
+   of about 10 files; narrow `*auth*`. `CLAUDE-section.md`, `operatari-defaults.mjs`,
    `plan/SKILL.md`, `card/SKILL.md`.
 4. **Minimal `/setup` by default, M.** The CLAUDE section, card template, commands and
-   `rachetari.json`; everything else opt-in, and trunk-based allowed. `kit/setup/SKILL.md`
+   `operatari.json`; everything else opt-in, and trunk-based allowed. `kit/setup/SKILL.md`
    (215 lines to about 60), `branches.mjs`, `baseline.mjs`, `sections.md`.
 5. **Packaging and one model, M.** Electron and Playwright out of the root install, a
-   published or bundled `rachetari`, one card store, the judge on `claude -p`.
+   published or bundled `operatari`, one card store, the judge on `claude -p`.

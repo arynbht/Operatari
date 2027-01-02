@@ -9,10 +9,9 @@ What the code and config already do. Everything here is read from the repo as it
 ## Workspace and dependencies
 
 - One pnpm workspace (`pnpm@10.32.1`, Node 22 per `.nvmrc`): `packages/*` and `apps/*`.
-- Package names are `@arynbht/rachetari` (packages/cli, bin `rachetari`), `-engine`,
-  `-runtime`, `-card`, `-runner` and `-desktop` (apps/desktop). The last Rivetari names
-  were renamed at the owner's request on 2026-12-21 (D-22); the judge still reads the
-  old PR-comment marker and `.rivetari/` state.
+- Package names are `@arynbht/operatari` (packages/cli, bin `operatari`), `-card`,
+  `-runner` and `-desktop` (apps/desktop). The names from before 2026-12-30 (D-31) for the
+  settings file, state folder and role files are still read, and never written.
 - The lockfile is committed and CI installs with `--frozen-lockfile`. Dependency versions
   come from Rivetari's lockfile at `32f4b88`; a dependency arrives only with the code that
   needs it, at the version Rivetari used.
@@ -20,8 +19,6 @@ What the code and config already do. Everything here is read from the repo as it
 
 ## Layering (`.dependency-cruiser.mjs`, run by `pnpm boundaries`)
 
-- `packages/engine` never imports `packages/runtime` or `packages/cli`.
-- Only `packages/runtime`, `packages/cli` and `apps/desktop/src/main` import the runtime.
 - No circular imports.
 
 ## TypeScript
@@ -80,7 +77,7 @@ What the code and config already do. Everything here is read from the repo as it
 - The files transplanted from Rivetari: each is copied verbatim, then cut in a separate
   commit, and listed in `docs/archive/EXTRACTED.md`.
 - The kit files and `SCOPE.md` (exactly as the owner wrote them).
-- Package names and internal names such as `window.rachetari`.
+- Package names and internal names such as `window.operatari`.
 
 ## Structure
 

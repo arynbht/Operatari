@@ -78,8 +78,12 @@ for (const theme of ["light", "dark"] as const)
     await says(page, "History", "ok", /^2 cards have finished\.$/);
     await tab("Map");
     await says(page, "Map", "ok", /^The map is drawn\.$/);
+    await tab("Disciplines");
+    await says(page, "Disciplines", "next", /^\d+ jobs, from first client/);
 
     await page.setViewportSize({ width: 860, height: 560 });
+    await says(page, "Disciplines", "next", /^\d+ jobs, from first client/);
+    await tab("Map");
     await says(page, "Map", "ok", /^The map is drawn\.$/);
     await tab("History");
     await says(page, "History", "ok", /finished\.$/);
@@ -91,7 +95,7 @@ for (const theme of ["light", "dark"] as const)
   });
 
 test("an empty repo's screens are grey and say so", async () => {
-  scratch = mkdtempSync(join(tmpdir(), "rachetari-empty-"));
+  scratch = mkdtempSync(join(tmpdir(), "operatari-empty-"));
   git(scratch, "init", "-q", "-b", "main");
   git(scratch, "config", "user.email", "fixture@example.test");
   git(scratch, "config", "user.name", "Fixture");

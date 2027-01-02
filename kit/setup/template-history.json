@@ -1,0 +1,233 @@
+{
+  "BACKLOG.md": [
+    "2bfb6846cf184ae7",
+    "df83921276f0d7d4",
+    "00bd9c92fd13698b",
+    "6d949ad0a6180ab9"
+  ],
+  "CARD.md": [
+    "db3439c3e7ce65f6",
+    "f2fc7a548d54f354",
+    "122f62c6dec1f7d3",
+    "4223469c20a3ee57",
+    "9e742963a2be6ad4",
+    "ccb2afa08118e1f9",
+    "2974ecff5d3c23fd"
+  ],
+  "CHECKLIST.md": [
+    "9feca3f1cdb5c64e",
+    "339e95703e516ef3"
+  ],
+  "days/DAY.md": [
+    "231d70eb915f2323",
+    "e162f34405eeab71",
+    "3b52af89dd875cd0",
+    "a20cf0293ff91a71"
+  ],
+  "agents/builder.md": [
+    "76c194729cdc58e2",
+    "11195a5b874795a5",
+    "7070f5667043f506",
+    "8385fd5a2f80bac1",
+    "cd618088a74c628f",
+    "fa55ff05f87fc5af",
+    "5d0c626ff424eebe",
+    "d340218a25c0a82a",
+    "b7159271c598e0a8",
+    "a85fddb8fc04fd8c",
+    "556d947da3a6b0db"
+  ],
+  "agents/reviewer.md": [
+    "004ba5c344faaa42",
+    "3941aea76ee8e31a",
+    "1d43bd546105711d",
+    "8f8b09343e03c588",
+    "e24caa63fc555e35",
+    "d4d574de5e62c8b5",
+    "10eb5c706c72e8ee",
+    "56821c8c51251dc6",
+    "15e0d56ac2f5aa5f",
+    "f1cfa3422344d82a"
+  ],
+  "hooks/guard-commands.mjs": [
+    "64a78a0cdb51b0a1",
+    "972e15703343e440",
+    "6409f6f9feed30b7",
+    "7c01fc0b59dd2acc"
+  ],
+  "skills/card/SKILL.md": [
+    "c5eac06665a8059d",
+    "6847f1bb187b1014",
+    "9bb340a99f185675",
+    "3f77409a86a2b971",
+    "3b24f62dba3509db",
+    "ebace4f422b2a108",
+    "f983e7b7c979d154",
+    "48b5c2087d061e97",
+    "40d62be5d9b97dcd",
+    "a9fab28df5381bf1",
+    "584ec725b2138ec2",
+    "55dc894856310b28"
+  ],
+  "skills/park/SKILL.md": [
+    "6998ee5aef7639f8",
+    "29220be0154e1c3a",
+    "6ec590627c72181f",
+    "e1921f83406ccaa5",
+    "84f8e710ff82c45e",
+    "06b5c9bdb77e34ec",
+    "34c04b80ec495b2a"
+  ],
+  "skills/done/SKILL.md": [
+    "7ab2ea4efb2c7946",
+    "8e60a009f195aecf",
+    "bd9385f6793c21fb",
+    "d4ab566e9ba13da9",
+    "b71db5579473ff38",
+    "89a9803f22b1a339",
+    "828f3351fc3b4232",
+    "c1482aa7cba62d22",
+    "f397316f911bb86d",
+    "85070f0d30139329",
+    "c7a3333b6ecdffc5"
+  ],
+  "skills/done/comment-report.mjs": [
+    "23657c0fca104165",
+    "0e38352c2a7cfda7",
+    "10e88e1d33dc61be"
+  ],
+  "skills/handoff/SKILL.md": [
+    "43c3677fce06b1e1",
+    "dcae54d316bd3212",
+    "c65c0fe50242e9e3",
+    "e3d8d8172772f989",
+    "23fe9d8ab486817c",
+    "5b5c8d7a971617da",
+    "385176b835b3429d",
+    "f5373dd230788ed5",
+    "ec97fe16749a6cee"
+  ],
+  "skills/pickup/SKILL.md": [
+    "d6295a7528d8b68a",
+    "b7c3029a4eb7b396"
+  ],
+  "skills/pickup/branch-age.mjs": [
+    "1c29e95c46078c67",
+    "c56d57c12dcfcfcc",
+    "445adef55f49c0c1"
+  ],
+  "skills/pickup/latest-now.mjs": [
+    "584be32b663fdfb5",
+    "943bf7f4883c366b"
+  ],
+  "skills/no-comments/SKILL.md": [
+    "b04eef2e1c6ca462"
+  ],
+  "skills/plan/SKILL.md": [
+    "095051c39a4a6f33",
+    "ce0c41aa54cf01d9",
+    "bc5004f40c45370d",
+    "9c067fd520bfdfaf",
+    "010e8781af35da70",
+    "a29c539dc05f099b",
+    "10d0d2680d2e091c",
+    "b22c1e4fdff74a2e",
+    "56fcdce4e268d4e1",
+    "27263ed0bdbb1199",
+    "43b75743bd326a23",
+    "6f2ba151975aeb8d",
+    "562e06df61c73a00",
+    "0303cc2146bf2eca",
+    "a8a6f5b2d28fbf36",
+    "c89dbdfa8f0a83a2",
+    "fd14532fe924e4f7",
+    "9c23bd17bcabff83",
+    "d1b8bea66f3be3a2",
+    "082a25ee74a0c4ff",
+    "859e94ec08aa4fba",
+    "c682ea911c4c903f",
+    "c62b64215158d9cd",
+    "c62ad91ce0c4b3c0",
+    "cdaa653b3cfa9780",
+    "7f601aa5569d3c6d"
+  ],
+  "skills/plan/faults.mjs": [
+    "9b377f894e995558",
+    "12a4bd3687320a66",
+    "398abbb799b146cd",
+    "9c368f16226251e7"
+  ],
+  "skills/plan/looks.mjs": [
+    "47bad3046b6d4e7c"
+  ],
+  "skills/plan/plan.mjs": [
+    "d9861d6bb6f6699c",
+    "c5819bd5ce2f9df6",
+    "682689476c21ff34",
+    "d81e749469d804ab",
+    "63db328dd42f15ae",
+    "5a51f3972da2fc37",
+    "6e6847b96317b3c9",
+    "e8f0c9b89be6c9cb",
+    "fc8309656c9f9afc",
+    "5a77b4185866e299",
+    "56dc3f0cc704e7a8",
+    "f52d8f5aa0a971f8",
+    "d60008b8eb269193",
+    "1e63ce8afcc1a248",
+    "4bcaf9fb90daf435",
+    "8b040955473de42b",
+    "acc995e63ed0f90c",
+    "80bd0c7c0fb37453"
+  ],
+  "skills/plan/skills.mjs": [
+    "30f010eafb68e65f",
+    "6cb1ff92a3aaa837",
+    "26eb23f79933c75e",
+    "601fe9d2e61d9c05",
+    "ebb06d1bd5c02ef2",
+    "c044dc3b284ef31e",
+    "2ca24e279dc11804",
+    "0014a9533a3505ea"
+  ],
+  "skills/plan/BRIEF.md": [
+    "692144df1145507a"
+  ],
+  "skills/plan/brief.mjs": [
+    "14f48093c994229e"
+  ],
+  "skills/plan/repo.mjs": [
+    "401f8a4283460328"
+  ],
+  "agents/tester.md": [
+    "42dd33eab0eedfd9"
+  ],
+  "agents/attacker.md": [
+    "c2d377e3beebca1e"
+  ],
+  "agents/plan-checker.md": [
+    "932695c0621335b2"
+  ],
+  "skills/plan/lessons.mjs": [
+    "facc690f9b8ea61e"
+  ],
+  "CLAUDE-section.md": [
+    "5e30f9c764b5f9da",
+    "90d9b6bf1210e72d",
+    "7e912d6167684625",
+    "502a90ea083ee8ec",
+    "579209fb61f9158d",
+    "7c0053e26678a5cc",
+    "2a4f83f35f22866b",
+    "0259943206efebec",
+    "de811493ee9437ca",
+    "81a6c10497f50747",
+    "2fcf8e434af81532",
+    "bc84172b2566d884",
+    "3820f6360ee26db3",
+    "2924337f72b9da45",
+    "bdd1b5231418e76a",
+    "037ec735459d7cb5",
+    "09e247a864a2fb43"
+  ]
+}

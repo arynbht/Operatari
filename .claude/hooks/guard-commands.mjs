@@ -4,7 +4,8 @@
 // `git push` that lands on `main` or `staging`. It also enforces the machine
 // rules in .claude/rules/: no recursive grep and no huge regex repeat counts
 // (search.md), and no second vitest run while one is going (test-runs.md).
-// Everything else passes.
+// Everything else passes, a command that only mentions one of these included: text in
+// quotes, a commit message or a file written from a heredoc runs nothing.
 //
 // It reads the hook input (JSON) on stdin and, to deny, prints a PreToolUse
 // decision on stdout. It fails open on input it can't parse, because the
@@ -33,10 +34,12 @@ const WRAPPERS = new Set([
   "nohup",
   "xargs",
   "&",
-  "invoke-expression",
-  "iex",
   "start-process",
+  // What a loop or a condition runs.
+  ..."if then elif else while until do !".split(" "),
 ]);
+/** They run the text they are given. */
+const EVALUATORS = new Set(["eval", "invoke-expression", "iex"]);
 // git options that take a separate value before the subcommand.
 const GIT_VALUE_OPTS = new Set(["-c", "-C", "--git-dir", "--work-tree"]);
 // `git push` options that take a separate value.
@@ -57,10 +60,9 @@ const program = (word) =>
     .toLowerCase();
 
 /**
- * Splits a command line into simple commands, each a list of words. Quotes are
- * dropped rather than honoured, so `bash -c "git push origin main"` is still
- * read as a push. That can over-match an echoed string, which is the safe way
- * to be wrong here.
+ * Splits a command line into simple commands by its separators alone, with quotes dropped.
+ * That reads quoted text as commands too, so it is used only for a line `readLine` can't
+ * follow: there it is safer to refuse too much.
  */
 export function simpleCommands(line) {
   return line
@@ -70,29 +72,229 @@ export function simpleCommands(line) {
     .filter((words) => words.length > 0);
 }
 
-/** Drops leading env assignments, wrappers and `<shell> -c`, recursively. */
+/** A separator. A brace is one around commands, not inside a word: `a{2,9}`, `${x}`. */
+const endsCommand = (c, word) =>
+  /[;&|)]/.test(c) || (c === "{" && word === undefined) || (c === "}" && !word?.includes("{"));
+
+/** Thrown when a line can't be followed to its end, such as at a quote that never closes. */
+class Unclear extends Error {}
+
+/**
+ * Reads a command line as a shell would: quoted text is part of one word, what `$(...)` and
+ * backticks run counts as commands (in double quotes too), and a heredoc's body or a comment
+ * is text. Each simple command ends up in `commands` as its list of words.
+ */
+class Reader {
+  commands = [];
+  /** Heredocs whose bodies start at the next line end. */
+  bodies = [];
+
+  constructor(line) {
+    this.line = line;
+  }
+
+  /** `$(` or a backtick, which runs what follows. */
+  runsSomething(at) {
+    return this.line.startsWith("$(", at) || this.line[at] === "`";
+  }
+
+  substitution(at) {
+    return this.line[at] === "`" ? this.read(at + 1, "`") : this.read(at + 2, ")");
+  }
+
+  /** Text in single quotes, where nothing is special. */
+  single(at) {
+    const close = this.line.indexOf("'", at);
+    if (close === -1) throw new Unclear();
+    return { text: this.line.slice(at, close), next: close + 1 };
+  }
+
+  double(at) {
+    const { line } = this;
+    let text = "";
+    for (let i = at; i < line.length; ) {
+      if (line[i] === '"') return { text, next: i + 1 };
+      if (line[i] === "\\" && /["\\$`\n]/.test(line[i + 1] ?? "")) {
+        text += line[i + 1];
+        i += 2;
+      } else if (this.runsSomething(i)) i = this.substitution(i);
+      else text += line[i++];
+    }
+    throw new Unclear();
+  }
+
+  /** `<<EOF` or `<<-'EOF'`: notes the body to skip. Returns where the operator ends. */
+  heredoc(at) {
+    const m = /^<<-?[ \t]*(["'\\]?)([\w.-]+)["']?/.exec(this.line.slice(at, at + 80));
+    if (!m) throw new Unclear();
+    this.bodies.push({ end: m[2], runs: m[1] === "" });
+    return at + m[0].length;
+  }
+
+  /** Skips the bodies that start at `at`; what an unquoted one runs still counts. */
+  skipBodies(at) {
+    const { line } = this;
+    let i = at;
+    for (const { end, runs } of this.bodies.splice(0)) {
+      for (;;) {
+        if (i >= line.length) throw new Unclear();
+        const stop = line.indexOf("\n", i);
+        const row = line.slice(i, stop === -1 ? line.length : stop);
+        i += row.length + 1;
+        if (row.trim() === end) break;
+        const inner = runs ? /\$\(|`/.exec(row) : null;
+        if (inner) this.commands.push(...simpleCommands(row.slice(inner.index + 1)));
+      }
+    }
+    return i;
+  }
+
+  /** Text that joins the word it is in, and where it ends; undefined for anything else. */
+  text(at, word) {
+    const { line } = this;
+    const c = line[at];
+    const after = line[at + 1] ?? "";
+    if (c === "'") return this.single(at + 1);
+    if (c === '"') return this.double(at + 1);
+    if (this.runsSomething(at)) return { text: " ", next: this.substitution(at) };
+    if (c === "\\" && /[\s"'$`\\;&|()]/.test(after)) return { text: after, next: at + 2 };
+    // Part of a redirection: `2>&1`, `&>file`.
+    if (c === "&" && (/[<>]$/.test(word ?? "") || after === ">"))
+      return { text: c, next: at + 1 };
+    return undefined;
+  }
+
+  /** What says nothing by itself: a comment, a heredoc's start, a line that goes on. */
+  skipped(at, word) {
+    const { line } = this;
+    if (line[at] === "#" && word === undefined) {
+      const end = line.indexOf("\n", at);
+      return end === -1 ? line.length : end;
+    }
+    // The command goes on with the next line: after a backslash, or PowerShell's backtick.
+    if (/^[\\`]\r?\n/.test(line.slice(at, at + 3))) return line.indexOf("\n", at) + 1;
+    if (line.startsWith("<<<", at)) return at + 3;
+    return line.startsWith("<<", at) ? this.heredoc(at) : undefined;
+  }
+
+  /** Commands from `from` up to `until`, or to the end. Returns where it stopped. */
+  read(from, until) {
+    const { line } = this;
+    let words = [];
+    let word;
+    const endWord = () => {
+      if (word !== undefined) words.push(word);
+      word = undefined;
+    };
+    const endCommand = () => {
+      endWord();
+      if (words.length > 0) this.commands.push(words);
+      words = [];
+    };
+    for (let i = from; i < line.length; ) {
+      const c = line[i];
+      if (c === until) {
+        endCommand();
+        return i + 1;
+      }
+      const past = this.skipped(i, word);
+      const said = past === undefined ? this.text(i, word) : undefined;
+      if (past !== undefined) {
+        if (c === "<") endWord();
+        i = past;
+      } else if (said) {
+        word = (word ?? "") + said.text;
+        i = said.next;
+      } else if (c === "\n" || c === "(" || endsCommand(c, word)) {
+        endCommand();
+        if (c === "\n") i = this.skipBodies(i + 1);
+        else i = c === "(" ? this.read(i + 1, ")") : i + 1;
+      } else {
+        if (/\s/.test(c)) endWord();
+        else word = (word ?? "") + c;
+        i += 1;
+      }
+    }
+    if (until) throw new Unclear();
+    endCommand();
+    return line.length;
+  }
+}
+
+/** Each simple command a line runs itself, as its words; throws `Unclear`. */
+export function readLine(line) {
+  const reader = new Reader(line);
+  reader.read(0);
+  if (reader.bodies.length > 0) throw new Unclear();
+  return reader.commands;
+}
+
+/** What a shell with no command of its own runs: whatever is fed to it. */
+const FED = Symbol("fed");
+
+/**
+ * Drops leading env assignments and wrappers. Returns the words of the command that runs,
+ * the text a shell is told to run (`bash -c "..."`), or `FED`.
+ */
 function unwrap(words) {
   let rest = words;
   for (;;) {
     while (rest.length && /^\w+=/.test(rest[0])) rest = rest.slice(1);
     if (!rest.length) return rest;
     const head = program(rest[0]);
+    if (EVALUATORS.has(head)) return rest.length > 1 ? rest.slice(1).join(" ") : FED;
     if (WRAPPERS.has(head)) {
       rest = rest.slice(1);
       continue;
     }
-    if (SHELLS.has(head)) {
-      const at = rest.findIndex((w, i) => i > 0 && !w.startsWith("-"));
-      const flag = rest.findIndex(
-        (w, i) => i > 0 && /^(-c|-command|\/c|-encodedcommand)$/i.test(w),
-      );
-      if (flag > 0) rest = rest.slice(flag + 1);
-      else if (at > 0) rest = rest.slice(at);
-      else return [];
-      continue;
-    }
-    return rest;
+    if (!SHELLS.has(head)) return rest;
+    const flag = rest.findIndex(
+      (w, i) => i > 0 && /^(-\w*c|-command|\/c|-encodedcommand)$/i.test(w),
+    );
+    if (flag > 0) return rest.slice(flag + 1).join(" ");
+    const at = rest.findIndex((w, i) => i > 0 && !w.startsWith("-"));
+    if (at < 0) return FED;
+    rest = rest.slice(at);
   }
+}
+
+/** Every command in a line that can't be followed, quoted text included. */
+const anyCommand = (line) =>
+  simpleCommands(line).flatMap((words) => {
+    const run = unwrap(words);
+    if (run === FED) return [];
+    if (typeof run === "string") return anyCommand(run);
+    return run.length > 0 ? [run] : [];
+  });
+
+/** What a command's own words come to when they are fed to a shell: `echo "..." | bash`. */
+const said = ([, ...args]) =>
+  [...args, args.filter((a) => !a.startsWith("-")).join(" ")].flatMap(anyCommand);
+
+const LANGUAGES = /^(?:node|deno|bun|python\d*|py|perl|ruby|php)$/;
+/** What code given on the line may run: `node -e "...execSync('...')"`. */
+const inCode = ([head, ...args]) => {
+  const at = args.findIndex((a) => /^(?:-\w*[cepr]|--eval|--print|eval)$/.test(a));
+  return LANGUAGES.test(program(head)) && at >= 0 ? anyCommand(args.slice(at + 1).join(" ")) : [];
+};
+
+/** Every command a line runs, as words, with what a shell inside it is told to run. */
+export function commandsOf(line) {
+  let read;
+  try {
+    read = readLine(line);
+  } catch (e) {
+    if (!(e instanceof Unclear)) throw e;
+    return anyCommand(line);
+  }
+  const all = [];
+  for (const words of read) {
+    const run = unwrap(words);
+    if (run === FED) return [...anyCommand(line), ...read.flatMap(said)];
+    if (typeof run === "string") all.push(...commandsOf(run));
+    else if (run.length > 0) all.push(run);
+  }
+  return all;
 }
 
 function currentBranch(dir) {
@@ -149,9 +351,8 @@ function checkGit(args, cwd) {
 
 /** Why a command line is denied, or "" if it is allowed. */
 export function verdict(line, cwd = process.cwd()) {
-  for (const words of simpleCommands(line)) {
-    const [head, ...args] = unwrap(words);
-    if (!head) continue;
+  const commands = commandsOf(line);
+  for (const [head, ...args] of [...commands, ...commands.flatMap(inCode)]) {
     const name = program(head);
     if (name === "gh" && args[0] === "pr") {
       if (args[1] === "merge") return "gh pr merge";
@@ -185,21 +386,6 @@ export function startsVitest(name, args) {
   if (!RUNNERS.has(name)) return false;
   return args.some((a) => a === "vitest" || a === "test");
 }
-
-/** Heredoc bodies are text, not commands. */
-const HEREDOC = /<<-?\s*(["']?)(\w+)\1([^\n]*)\n(?:[\s\S]*?\n)??[ \t]*\2(?=\n|$)/g;
-/** Quoted text, with the flag before it when a shell runs that text. */
-const QUOTED = /(\s(?:-c|-command|\/c)\s+)?("(?:\\.|[^"\\])*"|'[^']*')/gi;
-
-/**
- * The command line without the text it only carries, such as a commit message: quoted text
- * goes, except what a shell is told to run. `simpleCommands` keeps such text on purpose, for
- * the owner's steps; here a mention of a test run is not one.
- */
-export const withoutText = (line) =>
-  line
-    .replace(HEREDOC, "$3")
-    .replace(QUOTED, (_, runs, text) => (runs ? `${runs}${text.slice(1, -1)}` : " text "));
 
 /** Node options that take a separate value. */
 const NODE_VALUE_OPTS = new Set(["-r", "--require", "--import", "--loader", "-C", "--conditions"]);
@@ -242,24 +428,19 @@ export function vitestRunning() {
  * answers whether vitest is running; tests pass their own.
  */
 export function ruleVerdict(line, probe = vitestRunning) {
-  for (const words of simpleCommands(line)) {
-    const [head, ...args] = unwrap(words);
-    if (!head) continue;
+  const commands = commandsOf(line);
+  for (const [head, ...args] of commands) {
     const name = program(head);
     if (recursiveGrep(name, args)) {
-      return "a recursive grep (.claude/rules/search.md): search with the Grep tool or rg, scoped to a folder, and never over node_modules, worktrees or session transcripts";
+      return "a recursive grep: search with the Grep tool or rg, scoped to a folder, and never over node_modules, worktrees or session transcripts";
     }
-    // simpleCommands splits on braces, so the pattern is checked on the whole line.
-    if (SEARCHERS.has(name) && HUGE_REPEAT.test(line)) {
-      return "a regex with a repeat count of 100 or more (.claude/rules/search.md): keep {m,n} to two digits, or search for a plain substring";
+    if (SEARCHERS.has(name) && args.some((a) => HUGE_REPEAT.test(a))) {
+      return "a regex with a repeat count of 100 or more: keep {m,n} to two digits, or search for a plain substring";
     }
   }
-  const testRun = simpleCommands(withoutText(line)).some((words) => {
-    const [head, ...args] = unwrap(words);
-    return head !== undefined && startsVitest(program(head), args);
-  });
+  const testRun = commands.some(([head, ...args]) => startsVitest(program(head), args));
   return testRun && probe()
-    ? "a second test run while vitest is already running (.claude/rules/test-runs.md): finish other work first, then run tests once the other run ends; never kill another session's run"
+    ? "a second test run while vitest is already running: finish other work first, then run tests once the other run ends; never kill another session's run"
     : "";
 }
 
@@ -276,7 +457,7 @@ function main() {
   const rule = owner ? "" : ruleVerdict(command);
   if (!owner && !rule) return;
   const reason = owner
-    ? `guard-commands hook: ${owner} is the owner's step. Open a draft PR into develop and leave merging, marking ready and pushes to main or staging to the owner.`
+    ? `guard-commands hook: ${owner} is the owner's step. Open a draft PR and leave merging, marking ready and pushes to main or staging to the owner.`
     : `guard-commands hook: refused ${rule}.`;
   process.stdout.write(
     JSON.stringify({

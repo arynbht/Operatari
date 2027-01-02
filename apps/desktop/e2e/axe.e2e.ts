@@ -73,5 +73,13 @@ test.describe("accessibility (axe)", () => {
       /floorplan\/index\.html$/,
     );
     expect(await runAxe(page), "map").toEqual([]);
+
+    await page.getByRole("tab", { name: "Disciplines" }).click();
+    await expect(
+      page
+        .locator("#panel-disciplines")
+        .getByRole("heading", { name: "Win the work" }),
+    ).toBeVisible();
+    expect(await runAxe(page), "disciplines").toEqual([]);
   });
 });

@@ -4,7 +4,7 @@ import { describeChecks, failureTail, runChecks } from "./checks.js";
 import { fakeGit, fakeProc, ok } from "./fakes.js";
 import type { CheckCommands, ProcessSpec } from "./types.js";
 
-// rachetari.json `commands.setup` and `commands.e2e` (evaluation 2026-12-21, change 2).
+// operatari.json `commands.setup` and `commands.e2e` (evaluation 2026-12-21, change 2).
 const UP = ["docker", "compose", "up", "-d"];
 const MIGRATE = ["pnpm", "db:migrate:test"];
 const E2E = ["pnpm", "playwright", "test"];

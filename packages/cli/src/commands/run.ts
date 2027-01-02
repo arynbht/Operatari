@@ -1,5 +1,3 @@
-import { join } from "node:path";
-
 import {
   bugsPath,
   cardPackageValidator,
@@ -21,17 +19,21 @@ import {
   permissionArgs,
   resolvePermissions,
   resume,
-  type RunEvent,
   runLoop,
   runPreflight,
   type RunState,
   type RunSummary,
+  type SetupGap,
   type StateStore,
-} from "@arynbht/rachetari-runner";
+  configPath,
+  withSharedBuilds,
+} from "@arynbht/operatari-runner";
 import { repoDir } from "../repo-dir.js";
 import { type Notifier, unreachableLine } from "./notify.js";
 import { type CleanEnv, sweepMergedCards } from "./clean.js";
+import { eventLine } from "./run-events.js";
 import { missingRoles, roleFileProblems } from "./role-files.js";
+import { setupLines } from "./setup-drift.js";
 import { takeOver } from "./take-over.js";
 import {
   answerLines,
@@ -48,7 +50,7 @@ import { isBranchName, loadConfig } from "./run-config.js";
 
 export interface RunFlags {
   resume?: boolean;
-  /** The fast lane's one card (`rachetari fast`), instead of the cards in cards/. */
+  /** The fast lane's one card (`operatari fast`), instead of the cards in cards/. */
   fastCard?: LoopCard;
   /** Comma-separated card ids, run in that order. */
   cards?: string;
@@ -63,10 +65,12 @@ export interface RunFlags {
    * `--no-wait` ends the run then. Absent (the fast lane): neither.
    */
   wait?: boolean;
+  /** Go on although GitHub's checks fail on the base: for the card that repairs them. */
+  evenIfFailing?: boolean;
   /** Actually run. Without it, print the plan. */
   go?: boolean;
   /**
-   * The branch cards are built on. Default: rachetari.json `integration` (default
+   * The branch cards are built on. Default: operatari.json `integration` (default
    * `develop`). Any other existing branch (main, staging, hotfix/x) is accepted, and then
    * every card on it is delivered as a PR.
    */
@@ -74,7 +78,7 @@ export interface RunFlags {
   json?: boolean;
 }
 
-/** Every effect `rachetari run` has, so tests use fakes. `createRealRunEnv` builds the real set. */
+/** Every effect `operatari run` has, so tests use fakes. `createRealRunEnv` builds the real set. */
 export interface RunEnv {
   fs: PreflightDeps["fs"] &
     Partial<LinkFs> & {
@@ -86,6 +90,10 @@ export interface RunEnv {
   git: GitRunner;
   proc: ProcessRunner;
   prs: PrOpener;
+  /** Reads GitHub's checks on the branch a run merges into; without it, they are not looked at. */
+  readChecks?: LoopDeps["readChecks"];
+  /** What in the repo's setup no longer fits its code; without it, nothing is said. */
+  setupGaps?(repo: string): Promise<SetupGap[]>;
   store: StateStore;
   os: PreflightDeps["os"];
   env: Readonly<Record<string, string | undefined>>;
@@ -122,7 +130,7 @@ const RUN_LEVEL = new Set(["drive", "review-budget"]);
 interface Plan {
   repoPath: string;
   base: string;
-  /** rachetari.json `integration`: the only branch low cards merge into locally. */
+  /** operatari.json `integration`: the only branch low cards merge into locally. */
   integration: string;
   resume: boolean;
   cards: LoopCard[];
@@ -138,16 +146,18 @@ interface Plan {
   checks: string;
   /** Roles without their current file, and the fix; empty when all is well. */
   roleFiles: string[];
+  /** What in the setup no longer fits the code. */
+  setup: SetupGap[];
   limits: { maxCards?: number; maxMinutes?: number };
   /** The most cards at once. */
   lanes: number;
   /** What every card is told, a resumed run's own first. */
   decisions: string[];
-  /** How cards are judged and delivered (rachetari.json `review`, `deliver`). */
+  /** How cards are judged and delivered (operatari.json `review`, `deliver`). */
   mode: { review: "end" | "per-card"; deliver: "merge" | "pr" };
 }
 
-const usageLine = (msg: string): string => `rachetari run: ${msg}\n`;
+const usageLine = (msg: string): string => `operatari run: ${msg}\n`;
 
 function positive(name: string, v: string | undefined): number | undefined {
   if (v === undefined) return undefined;
@@ -177,10 +187,10 @@ function preflightLines(preflight: Plan["preflight"]): string[] {
 function renderPlan(p: Plan, go: boolean, failed: boolean): string {
   const l: string[] = [
     go
-      ? "rachetari run --go"
-      : "rachetari run: dry run, nothing will run (add --go to run)",
+      ? "operatari run --go"
+      : "operatari run: dry run, nothing will run (add --go to run)",
     `repo: ${p.repoPath}`,
-    `base: ${p.base}${p.resume ? " (resuming .rachetari/run.json)" : ""}`,
+    `base: ${p.base}${p.resume ? " (resuming .operatari/run.json)" : ""}`,
     `limits: ${p.limits.maxCards ?? "none"} card(s), ${p.limits.maxMinutes ?? "none"} minute(s)`,
     `review: ${p.mode.review === "end" ? "at the end (build and pre-check every card first)" : "each card as soon as it is built"}; low cards: ${p.mode.deliver === "pr" ? "open a PR" : "merge into the base"}${p.base !== p.integration ? ` (${p.base} is not the integration branch ${p.integration}, so every card opens a PR)` : mayRepush(p.base, p.integration) ? "" : ` (${p.base} is a release branch, so every card opens a PR)`}`,
     p.lanes === 1
@@ -205,81 +215,13 @@ function renderPlan(p: Plan, go: boolean, failed: boolean): string {
   );
   if (p.roleFiles.length)
     l.push("role files:", ...p.roleFiles.map((x) => `  ${x}`));
+  l.push(...setupLines(p.setup));
   if (failed) l.push("preflight failed: refusing to run.");
   else if (p.preflight.some((x) => !x.report.ok))
     l.push(
       "preflight: the cards marked fail are held or recovered by the run, one by one.",
     );
   return `${l.join("\n")}\n`;
-}
-
-function fullCheckLine(e: Extract<RunEvent, { type: "full-check" }>): string {
-  const cards = e.cards.join(", ");
-  switch (e.result) {
-    case "started":
-      return `full check of the merged code started (${cards})`;
-    case "passed":
-      return `full check of the merged code passed (${cards})`;
-    case "failed":
-      return `FULL CHECK FAILED on the merged code; merged since ${e.passed ? "it last passed" : "the run began"}: ${cards}. What failed is in .rachetari/run-report.md`;
-    case "not-run":
-      return `full check could not run: ${(e.detail ?? "").split("\n")[0]}`;
-  }
-}
-
-/** An event of the run itself, not of one card. */
-function runLine(e: Exclude<RunEvent, { cardId: string }>): string {
-  switch (e.type) {
-    case "waiting":
-      return `waiting for your answer: ${e.cardIds.join(", ")}. Write it after "Answer:" in .rachetari/questions.md; this run picks it up by itself`;
-    case "full-check":
-      return fullCheckLine(e);
-    case "stepped-in":
-      return `someone stepped in: ${e.how}`;
-    case "run-stopped":
-      return `run stopped: ${e.reason}`;
-  }
-}
-
-function startedLine(e: Extract<RunEvent, { type: "agent-started" }>): string {
-  const skills = e.skills?.length ? ` (skills: ${e.skills.join(", ")})` : "";
-  return `${e.cardId}: ${e.role} started on ${e.model}${skills}`;
-}
-
-export function eventLine(e: RunEvent): string {
-  switch (e.type) {
-    case "card-started":
-      return `${e.cardId}: started`;
-    case "agent-started":
-      return startedLine(e);
-    case "agent-finished":
-      return `${e.cardId}: ${e.role} ${e.kind} ($${e.costUsd.toFixed(2)})`;
-    case "check-finished":
-      return `${e.cardId}: checks ${e.ok ? "pass" : `fail (${e.failed.join(", ")})`}${e.skipped ? ` [skipped: ${e.skipped.join(", ")}]` : ""}`;
-    case "agent-doing":
-    case "said":
-      return `${e.cardId}: ${e.text}`;
-    case "noticed":
-      return `${e.cardId}: ${e.urgent ? "CRASH OR LOST DATA" : "noticed"} (${e.by}): ${e.text.split("\n")[0]}`;
-    case "verdict":
-      return `${e.cardId}: review ${e.approved ? "approved" : `blocked (${e.blocking})`}`;
-    case "merged":
-      return `${e.cardId}: merged ${e.sha}`;
-    case "pr-opened":
-      return `${e.cardId}: PR ${e.url}`;
-    case "held":
-      return `${e.cardId}: HELD ${e.reason}: ${e.detail.split("\n")[0]}`;
-    case "question":
-      return `${e.cardId}: needs you: ${e.detail.split("\n")[0]}`;
-    case "cleanup":
-      return `${e.cardId}: cleanup ${e.status}`;
-    case "note":
-      return `${e.cardId}: note: ${e.detail}`;
-    case "usage-warning":
-      return `${e.cardId}: usage limit: ${e.detail}`;
-    default:
-      return runLine(e);
-  }
 }
 
 /** The config with each role's flags; refused when it is wrong or its checks can't run. */
@@ -373,12 +315,12 @@ async function selectCards(
   let cards: LoopCard[] = [];
   if (flags.resume) {
     if (!saved)
-      throw new Refusal("--resume: no usable .rachetari/run.json to resume");
+      throw new Refusal("--resume: no usable .operatari/run.json to resume");
     cards = saved.cards.filter((c) => c.status !== "done").map((c) => c.card);
   } else {
     if (flags.go && saved?.status === "running")
       throw new Refusal(
-        ".rachetari/run.json says a run is still going or crashed: use --resume (or delete the file)",
+        ".operatari/run.json says a run is still going or crashed: use --resume (or delete the file)",
       );
     const { all } = flags.fastCard ? { all: [] } : await discover(env, repo);
     // Finished pull requests are only known to origin; offline, what is known here counts.
@@ -406,6 +348,9 @@ const decisionsOf = (flags: RunFlags, { state }: SavedRun): string[] => [
   ]),
 ];
 
+const goOnOf = ({ evenIfFailing }: RunFlags): Pick<LoopInput, "goOnFailing"> =>
+  evenIfFailing ? { goOnFailing: true } : {};
+
 const liveOf = ({ wait }: RunFlags): Pick<LoopInput, "live"> =>
   wait === undefined ? {} : { live: { stayOpen: wait } };
 
@@ -429,13 +374,14 @@ async function execute(
       fs: env.fs,
       now: env.now,
       prs: env.prs,
-      env: env.env,
+      env: withSharedBuilds(env.env, loop.input),
     },
     preflight: loop.preflightDeps,
     store: env.store,
     ...(env.procs ? { procs: env.procs } : {}),
+    ...(env.readChecks ? { readChecks: env.readChecks } : {}),
     emit: (e) => {
-      // `rachetari status` shows these; printed here, they would bury the rest.
+      // `operatari status` shows these; printed here, they would bury the rest.
       if (e.type === "agent-doing") return;
       if (!flags.json) env.err(`· ${eventLine(e)}\n`);
       env.notifier?.event(e);
@@ -452,7 +398,7 @@ async function execute(
       : await runLoop(deps, loop.input);
   } catch (e) {
     throw new Refusal(
-      `run crashed: ${(e as Error).message}; state is in .rachetari/run.json, use --resume`,
+      `run crashed: ${(e as Error).message}; state is in .operatari/run.json, use --resume`,
       2,
     );
   }
@@ -464,13 +410,38 @@ async function execute(
   return OK_STOPS.has(summary.stopReason) ? 0 : 2;
 }
 
+const gapsIn = (env: RunEnv, repo: string): Promise<SetupGap[]> =>
+  env.setupGaps?.(repo) ?? Promise.resolve([]);
+
+/** What stands in each card's way now, before anything runs. */
+async function checkEach(
+  preflight: (i: PreflightInput) => Promise<PreflightReport>,
+  cards: readonly LoopCard[],
+  repoPath: string,
+  operatariJsonPath: string,
+): Promise<Plan["preflight"]> {
+  const results: Plan["preflight"] = [];
+  for (const c of cards)
+    results.push({
+      cardId: c.cardId,
+      report: await preflight({
+        repoPath,
+        operatariJsonPath,
+        cardText: c.cardText,
+        usage: { runningAgents: 0, reviewableLines: 0, cards: 0 },
+        validator: cardPackageValidator,
+      }),
+    });
+  return results;
+}
+
 /**
  * Cards live at `cards/<id>.md` on develop (the builder reads them from its worktree).
- * `rachetari run [--resume] [--cards a,b] [--max-cards n] [--max-minutes n] [--lanes n] [--go]`.
+ * `operatari run [--resume] [--cards a,b] [--max-cards n] [--max-minutes n] [--lanes n] [--go]`.
  * Builds the loop's real dependency set (see `createRealRunEnv`), prints the plan, and
  * with `--go` runs it. Dry run unless `--go`. Refuses when preflight fails, when the base
  * is not a local branch, and when a bypass permission mode is configured. Low cards merge
- * locally only into the integration branch (rachetari.json `integration`, default
+ * locally only into the integration branch (operatari.json `integration`, default
  * `develop`); on any other base (main, staging, hotfix/x) every card opens a PR. The
  * runner has no command that merges or readies a PR.
  * Exit: 0 done or a clean stop, 1 refused or bad input, 2 stopped and needs you.
@@ -483,11 +454,11 @@ export async function runRun(
   const repo = repoDir(path);
   try {
     const { limits, lanes: asked } = checkFlags(flags);
-    const rachetariJsonPath = join(repo, "rachetari.json");
+    const operatariJsonPath = configPath(repo);
     const { config, permissions } = await usableConfig(
       env,
       repo,
-      rachetariJsonPath,
+      operatariJsonPath,
     );
     const integration = config.integration ?? "develop";
     const base = await resolveBase(env, repo, flags, integration);
@@ -506,18 +477,7 @@ export async function runRun(
       env.seams?.preflightFn ??
       ((i: PreflightInput): Promise<PreflightReport> =>
         runPreflight(preflightDeps, i));
-    const results: Plan["preflight"] = [];
-    for (const c of cards)
-      results.push({
-        cardId: c.cardId,
-        report: await preflight({
-          repoPath: repo,
-          rachetariJsonPath,
-          cardText: c.cardText,
-          usage: { runningAgents: 0, reviewableLines: 0, cards: 0 },
-          validator: cardPackageValidator,
-        }),
-      });
+    const results = await checkEach(preflight, cards, repo, operatariJsonPath);
     const failed = results.some((r) =>
       r.report.results.some((x) => x.status === "fail" && RUN_LEVEL.has(x.id)),
     );
@@ -535,6 +495,7 @@ export async function runRun(
       permissions,
       checks: describeChecks(env.platform, config.commands, base),
       roleFiles: await roleFileProblems(env.fs, repo),
+      setup: await gapsIn(env, repo),
       limits,
       lanes,
       decisions: decisionsOf(flags, saved),
@@ -558,7 +519,7 @@ export async function runRun(
       resumeState: flags.resume ? saved.state : undefined,
       input: {
         repoPath: repo,
-        rachetariJsonPath,
+        operatariJsonPath,
         cards,
         config,
         base,
@@ -567,6 +528,7 @@ export async function runRun(
         lanes,
         decisions: plan.decisions,
         ...liveOf(flags),
+        ...goOnOf(flags),
         ...(Object.keys(limits).length ? { limits } : {}),
       },
     });

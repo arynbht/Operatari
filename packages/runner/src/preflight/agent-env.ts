@@ -3,7 +3,7 @@ import { GIT_ENV } from "./git.js";
 /**
  * Environment for an agent child process (`claude -p`) and the runner's checks, built
  * from an allowlist. Nothing else is passed: no database, deploy, cloud, token or secret
- * variable, whatever its name, unless the owner names it in rachetari.json
+ * variable, whatever its name, unless the owner names it in operatari.json
  * `agentEnv.pass`. That list is for test-scoped values only (a test database URL, a
  * sandbox key); a production secret there reaches every agent. Names compare
  * case-insensitively (Windows).
@@ -41,6 +41,7 @@ export const AGENT_ENV_ALLOWLIST: readonly string[] = [
   "LC_ALL",
   "TZ",
   "NODE_OPTIONS",
+  "CARGO_TARGET_DIR",
   "FORCE_COLOR",
   "NO_COLOR",
 ];
@@ -67,7 +68,7 @@ export interface AgentEnvOptions {
   /** Pass the Anthropic API-key variables too (the per-token billing path). Default false. */
   allowApiKey?: boolean;
   /**
-   * rachetari.json `agentEnv.pass`: extra names to pass when the runner has them. A name
+   * operatari.json `agentEnv.pass`: extra names to pass when the runner has them. A name
    * that is not a plain variable name, or is an API-key variable, is never passed.
    */
   pass?: readonly string[] | undefined;
@@ -79,7 +80,7 @@ export const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const API_KEY_NAMES = new Set(AGENT_ENV_API_KEY.map((n) => n.toUpperCase()));
 
 /**
- * Why rachetari.json `agentEnv` can't be used, one line per problem; empty when it can.
+ * Why operatari.json `agentEnv` can't be used, one line per problem; empty when it can.
  * `pass` must be a list of plain variable names: no wildcard or pattern (each name is
  * passed exactly), and not an Anthropic API-key variable (billing, see above).
  */
@@ -144,6 +145,6 @@ export function agentDenyRules(): string[] {
     "Read(~/.ssh/**)",
     "Read(~/.aws/**)",
     "Read(~/.config/gcloud/**)",
-    "Read(~/.rachetari/**)",
+    "Read(~/.operatari/**)",
   ];
 }

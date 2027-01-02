@@ -6,12 +6,12 @@ import { createLive } from "./live.js";
 import type { CardState, StateStore } from "./types.js";
 
 /**
- * Local records of a run (refit 4.19), kept on this machine under `.rachetari/` and
+ * Local records of a run (refit 4.19), kept on this machine under `.operatari/` and
  * never committed: a line per committed record would put the same file in every PR
  * branch, and GitHub's merge button ignores `merge=union`, so PRs would conflict.
  * - `events.ndjson`: every runner event with its time, the audit log and the status feed.
  * - `metrics/cards.ndjson`: one line per delivered card, in `metrics/README.md`'s
- *   format v1, so `node scripts/report-week.mjs --metrics .rachetari/metrics` reads it.
+ *   format v1, so `node scripts/report-week.mjs --metrics .operatari/metrics` reads it.
  * - `bugs.md`: what agents noticed and left alone, for the owner (`bugs.ts`).
  */
 export interface RunRecords {
@@ -32,7 +32,7 @@ export function recordPaths(repoPath: string): {
   events: string;
   cards: string;
 } {
-  const dir = join(repoPath, ".rachetari");
+  const dir = join(repoPath, ".operatari");
   return {
     events: join(dir, "events.ndjson"),
     cards: join(dir, "metrics", "cards.ndjson"),

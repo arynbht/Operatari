@@ -2,6 +2,7 @@ import { dirname, join, parse } from "node:path";
 
 import picomatch from "picomatch";
 
+import { machineHome } from "../old-name.js";
 import { defaultCardValidator } from "./card.js";
 import { steersAgents } from "./steers.js";
 import type {
@@ -9,7 +10,7 @@ import type {
   CheckResult,
   MachineJson,
   PreflightDeps,
-  RachetariJson,
+  OperatariJson,
   RunUsage,
 } from "./types.js";
 
@@ -45,7 +46,7 @@ export async function checkDrive(
 export function userChanges(porcelain: string): string[] {
   return porcelain
     .split(/\r?\n/)
-    .filter((l) => l.trim() !== "" && !l.startsWith("?? .rachetari/"));
+    .filter((l) => l.trim() !== "" && !l.startsWith("?? .operatari/"));
 }
 
 /** The main checkout has no uncommitted changes (`git status --porcelain`). */
@@ -80,10 +81,7 @@ async function readJson<T>(
 }
 
 export function machineJsonPath(deps: PreflightDeps): string {
-  return join(
-    deps.env["RACHETARI_HOME"] ?? join(deps.os.homedir(), ".rachetari"),
-    "machine.json",
-  );
+  return join(machineHome(deps.env, deps.os.homedir()), "machine.json");
 }
 
 /**
@@ -157,17 +155,17 @@ export async function checkSlots(
   );
 }
 
-/** Review budget remains in rachetari.json's lines and cards per run. */
+/** Review budget remains in operatari.json's lines and cards per run. */
 export async function checkReviewBudget(
   deps: PreflightDeps,
-  rachetariJsonPath: string,
+  operatariJsonPath: string,
   usage: RunUsage,
 ): Promise<CheckResult> {
   const id = "review-budget";
-  const cfg = await readJson<RachetariJson>(deps, rachetariJsonPath);
-  if (cfg === undefined) return fail(id, `${rachetariJsonPath} is missing`);
+  const cfg = await readJson<OperatariJson>(deps, operatariJsonPath);
+  if (cfg === undefined) return fail(id, `${operatariJsonPath} is missing`);
   if (cfg === null || !cfg.reviewBudget)
-    return fail(id, `${rachetariJsonPath} has no reviewBudget`);
+    return fail(id, `${operatariJsonPath} has no reviewBudget`);
   const { linesPerRun, cardsPerRun } = cfg.reviewBudget;
   if (usage.cards >= cardsPerRun)
     return {
@@ -258,11 +256,11 @@ async function lookProblem(
 /**
  * The card is valid, approved, doesn't touch what steers the agents, and every skill it names exists
  * (trial F25: builders told to read skills that weren't there said nothing), and so does
- * the look when it names DESIGN.md. The repo is the folder that holds rachetari.json.
+ * the look when it names DESIGN.md. The repo is the folder that holds operatari.json.
  */
 export async function checkCard(
   deps: PreflightDeps,
-  rachetariJsonPath: string,
+  operatariJsonPath: string,
   cardText: string,
   validator: CardValidator = defaultCardValidator,
 ): Promise<CheckResult> {
@@ -270,9 +268,9 @@ export async function checkCard(
   const v = validator.validate(cardText);
   if (!v.valid) return fail(id, `card is not valid: ${v.problems.join("; ")}`);
   if (!v.approved) return fail(id, "card is not approved");
-  const cfg = await readJson<RachetariJson>(deps, rachetariJsonPath);
+  const cfg = await readJson<OperatariJson>(deps, operatariJsonPath);
   if (!cfg || !cfg.riskPaths)
-    return fail(id, `cannot read risk paths from ${rachetariJsonPath}`);
+    return fail(id, `cannot read risk paths from ${operatariJsonPath}`);
   for (const [group, globs] of Object.entries(cfg.riskPaths)) {
     if (globs.length === 0) continue;
     const isRisk = picomatch(globs, { dot: true });
@@ -284,7 +282,7 @@ export async function checkCard(
         `"${hit}" steers the agents (risk path group "${group}"); a run never changes it, so build this card in a session`,
       );
   }
-  const repoPath = dirname(rachetariJsonPath);
+  const repoPath = dirname(operatariJsonPath);
   const names = skillNames(v.skills ?? []);
   const missing = await missingSkills(
     deps,

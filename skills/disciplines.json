@@ -1,0 +1,1581 @@
+{
+  "stages": [
+    {
+      "name": "Win the work",
+      "disciplines": [
+        {
+          "name": "Marketing and positioning",
+          "does": "Say who you help and why they should pick you",
+          "gives": "An offer page and examples of past work",
+          "skills": [
+            {
+              "name": "copywriting",
+              "use": "The words on the page",
+              "state": "yours",
+              "library": "product/copywriting"
+            },
+            {
+              "name": "product-marketing",
+              "use": "One file about the business that other marketing skills read",
+              "state": "to-add",
+              "url": "https://github.com/coreyhaines31/marketingskills/tree/main/skills/product-marketing"
+            },
+            {
+              "name": "offers",
+              "use": "What you sell and how it’s packaged",
+              "state": "to-add",
+              "url": "https://github.com/coreyhaines31/marketingskills/tree/main/skills/offers"
+            }
+          ]
+        },
+        {
+          "name": "Sales and choosing clients",
+          "does": "Find the real problem, budget and who decides",
+          "gives": "A short brief, or a polite no",
+          "skills": [
+            {
+              "name": "client-discovery",
+              "use": "Plans the first call",
+              "state": "to-add",
+              "url": "https://github.com/mohitagw15856/pm-claude-skills/tree/main/skills/client-discovery"
+            },
+            {
+              "name": "client-red-flags",
+              "use": "Take it, protect yourself, or decline",
+              "state": "to-add",
+              "url": "https://github.com/mohitagw15856/pm-claude-skills/tree/main/skills/client-red-flags"
+            },
+            {
+              "name": "call-prep",
+              "use": "What to know before a call",
+              "state": "to-add",
+              "url": "https://github.com/anthropics/knowledge-work-plugins/tree/main/sales/skills/call-prep"
+            },
+            {
+              "name": "call-summary",
+              "use": "Recap and follow-up email after it",
+              "state": "to-add",
+              "url": "https://github.com/anthropics/knowledge-work-plugins/tree/main/sales/skills/call-summary"
+            }
+          ]
+        },
+        {
+          "name": "Estimating and pricing",
+          "does": "Work out effort, risk and price",
+          "gives": "A price with its assumptions",
+          "skills": [
+            {
+              "name": "freelance-rate",
+              "use": "Your day rate, from the income you need",
+              "state": "to-add",
+              "url": "https://github.com/mohitagw15856/pm-claude-skills/tree/main/skills/freelance-rate"
+            },
+            {
+              "name": "progressive-estimation",
+              "use": "Counts agent work as well as yours; little used so far",
+              "state": "to-add",
+              "url": "https://github.com/Enreign/progressive-estimation"
+            },
+            {
+              "name": "project-sizing-guide",
+              "use": "Best, likely and worst case",
+              "state": "to-add",
+              "url": "https://github.com/zebbern/claude-code-guide/tree/main/skills/project-sizing-guide"
+            },
+            {
+              "name": "Agent and owner time",
+              "use": "No good one exists. Ours would learn from your past runs",
+              "state": "to-write"
+            }
+          ]
+        },
+        {
+          "name": "Proposals",
+          "does": "Put the offer in writing",
+          "gives": "A proposal and a statement of work",
+          "skills": [
+            {
+              "name": "proposal-builder",
+              "use": "Priced from your past jobs, with a “not included” section",
+              "state": "to-add",
+              "url": "https://github.com/anthropics/knowledge-work-plugins/tree/main/small-business/skills/proposal-builder"
+            },
+            {
+              "name": "statement-of-work",
+              "use": "What’s in, what’s out, payment stages",
+              "state": "to-add",
+              "url": "https://github.com/mohitagw15856/pm-claude-skills/tree/main/skills/statement-of-work"
+            },
+            {
+              "name": "proposal-writer",
+              "use": "Better wording for web projects",
+              "state": "to-add",
+              "url": "https://github.com/jezweb/claude-skills/tree/main/plugins/writing/skills/proposal-writer"
+            }
+          ]
+        },
+        {
+          "name": "Contracts and ownership",
+          "does": "Agree terms, and who owns the code",
+          "gives": "A signed contract",
+          "person": "A lawyer writes your master contract once",
+          "skills": [
+            {
+              "name": "contract-review",
+              "use": "Plain-English check of a client’s contract",
+              "state": "to-add",
+              "url": "https://github.com/anthropics/knowledge-work-plugins/tree/main/small-business/skills/contract-review"
+            },
+            {
+              "name": "ip-clause-review",
+              "use": "Who owns what, including AI-written code",
+              "state": "to-add",
+              "url": "https://github.com/anthropics/claude-for-legal/tree/main/ip-legal/skills/ip-clause-review"
+            },
+            {
+              "name": "saas-msa-review",
+              "use": "Long-term service contracts",
+              "state": "to-add",
+              "url": "https://github.com/anthropics/claude-for-legal/tree/main/commercial-legal/skills/saas-msa-review"
+            },
+            {
+              "name": "first-client-contract",
+              "use": "A one or two page starting point",
+              "state": "to-add",
+              "url": "https://github.com/mohitagw15856/pm-claude-skills/tree/main/skills/first-client-contract"
+            }
+          ]
+        },
+        {
+          "name": "Starting with a client",
+          "does": "Get access, contacts and ground rules",
+          "gives": "A kickoff record",
+          "skills": [
+            {
+              "name": "client-onboarding-kit",
+              "use": "Kickoff and access list",
+              "state": "to-add",
+              "url": "https://github.com/mohitagw15856/pm-claude-skills/tree/main/skills/client-onboarding-kit"
+            },
+            {
+              "name": "client-confidentiality",
+              "use": "Keeps one client’s details out of another’s work",
+              "state": "yours",
+              "library": "security/client-confidentiality"
+            },
+            {
+              "name": "AI-use notice",
+              "use": "What goes to an AI, and who owns the result",
+              "state": "to-write"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Understand the job",
+      "disciplines": [
+        {
+          "name": "Product purpose",
+          "does": "Check that the idea is worth building",
+          "gives": "A one-page brief you accept",
+          "skills": [
+            {
+              "name": "grilling",
+              "use": "Asks you hard questions in the right order",
+              "state": "to-add",
+              "url": "https://github.com/mattpocock/skills/tree/main/skills/productivity/grilling"
+            },
+            {
+              "name": "before-you-build",
+              "use": "Is there any demand?",
+              "state": "to-add",
+              "url": "https://github.com/wshobson/agents/tree/main/plugins/before-you-build/skills/before-you-build"
+            },
+            {
+              "name": "write-spec",
+              "use": "The brief as a product document",
+              "state": "to-add",
+              "url": "https://github.com/anthropics/knowledge-work-plugins/tree/main/product-management/skills/write-spec"
+            }
+          ]
+        },
+        {
+          "name": "User and market research",
+          "does": "Learn what people really need",
+          "gives": "Findings with how sure we are",
+          "skills": [
+            {
+              "name": "customer-research",
+              "use": "Reads reviews and interviews; won’t invent people",
+              "state": "to-add",
+              "url": "https://github.com/coreyhaines31/marketingskills/tree/main/skills/customer-research"
+            },
+            {
+              "name": "interview-script",
+              "use": "Questions that don’t lead the answer",
+              "state": "to-add",
+              "url": "https://github.com/phuryn/pm-skills/tree/main/pm-product-discovery/skills/interview-script"
+            },
+            {
+              "name": "competitive-brief",
+              "use": "Rivals, tied to a decision",
+              "state": "to-add",
+              "url": "https://github.com/anthropics/knowledge-work-plugins/tree/main/product-management/skills/competitive-brief"
+            }
+          ]
+        },
+        {
+          "name": "Requirements",
+          "does": "Turn wishes into things that can be checked",
+          "gives": "A spec with targets",
+          "skills": [
+            {
+              "name": "spec-driven-development",
+              "use": "Spec before code",
+              "state": "yours",
+              "library": "workflow/spec-driven-development"
+            },
+            {
+              "name": "feature-forge",
+              "use": "Interviews you, then writes testable requirements",
+              "state": "to-add",
+              "url": "https://github.com/Jeffallan/claude-skills/tree/main/plugin/skills/feature-forge"
+            },
+            {
+              "name": "to-questionnaire",
+              "use": "A form for what only the client knows",
+              "state": "to-add",
+              "url": "https://github.com/mattpocock/skills/tree/main/skills/productivity/to-questionnaire"
+            },
+            {
+              "name": "quality-attribute-discovery",
+              "use": "Which of speed, safety or uptime matters most",
+              "state": "to-add",
+              "url": "https://github.com/jabrena/plinth/tree/main/skills/025-quality-attribute-discovery"
+            }
+          ]
+        },
+        {
+          "name": "Taking over existing software",
+          "does": "Find out what you’re inheriting",
+          "gives": "An audit and a list of risks",
+          "skills": [
+            {
+              "name": "code-modernization",
+              "use": "Maps old code, and proves the new version behaves the same. Costly on big code",
+              "state": "to-add",
+              "url": "https://github.com/anthropics/claude-plugins-official/tree/main/plugins/code-modernization"
+            },
+            {
+              "name": "tech-due-diligence",
+              "use": "A report a client can read; a good paid first step",
+              "state": "to-add",
+              "url": "https://github.com/OneWave-AI/claude-skills/tree/main/tech-due-diligence"
+            },
+            {
+              "name": "tech-debt-skill",
+              "use": "What’s wrong, and what only looks wrong",
+              "state": "to-add",
+              "url": "https://github.com/ksimback/tech-debt-skill"
+            },
+            {
+              "name": "spec-miner",
+              "use": "The light, cheap option",
+              "state": "to-add",
+              "url": "https://github.com/Jeffallan/claude-skills/tree/main/plugin/skills/spec-miner"
+            }
+          ]
+        },
+        {
+          "name": "Product planning",
+          "does": "Decide what comes first",
+          "gives": "A roadmap",
+          "skills": [
+            {
+              "name": "prioritization-frameworks",
+              "use": "Nine ways to rank work",
+              "state": "to-add",
+              "url": "https://github.com/phuryn/pm-skills/tree/main/pm-execution/skills/prioritization-frameworks"
+            },
+            {
+              "name": "outcome-roadmap",
+              "use": "A roadmap of results, not features",
+              "state": "to-add",
+              "url": "https://github.com/phuryn/pm-skills/tree/main/pm-execution/skills/outcome-roadmap"
+            },
+            {
+              "name": "roadmap-update",
+              "use": "What moves when something is added",
+              "state": "to-add",
+              "url": "https://github.com/anthropics/knowledge-work-plugins/tree/main/product-management/skills/roadmap-update"
+            }
+          ]
+        },
+        {
+          "name": "Privacy duties",
+          "does": "Find which data rules apply",
+          "gives": "A list of data held and duties",
+          "person": "A lawyer, for health, money or children’s data",
+          "skills": [
+            {
+              "name": "data-inventory-mapping",
+              "use": "What personal data exists, and where",
+              "state": "yours",
+              "library": "legal/data-inventory-mapping"
+            },
+            {
+              "name": "use-case-triage",
+              "use": "Is a full privacy assessment needed?",
+              "state": "to-add",
+              "url": "https://github.com/anthropics/claude-for-legal/tree/main/privacy-legal/skills/use-case-triage"
+            },
+            {
+              "name": "conducting-gdpr-dpia",
+              "use": "The full assessment",
+              "state": "to-add",
+              "url": "https://github.com/mukul975/Privacy-Data-Protection-Skills/tree/main/skills/privacy/conducting-gdpr-dpia"
+            },
+            {
+              "name": "hve privacy",
+              "use": "Checks the code for privacy controls",
+              "state": "to-add",
+              "url": "https://github.com/microsoft/hve-core/tree/main/plugins/trust-and-safety/skills/privacy"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Design it",
+      "disciplines": [
+        {
+          "name": "User experience",
+          "does": "Make tasks easy to finish",
+          "gives": "Flows and a clickable draft",
+          "skills": [
+            {
+              "name": "flows-and-states",
+              "use": "Empty, loading and error states",
+              "state": "yours",
+              "library": "ux/flows-and-states"
+            },
+            {
+              "name": "journey",
+              "use": "The whole path a person takes",
+              "state": "to-add",
+              "url": "https://github.com/ghaida/intent/tree/main/skills/journey"
+            },
+            {
+              "name": "evaluate",
+              "use": "Usability faults, ranked",
+              "state": "to-add",
+              "url": "https://github.com/ghaida/intent/tree/main/skills/evaluate"
+            },
+            {
+              "name": "prototype",
+              "use": "A throwaway draft that answers one question",
+              "state": "to-add",
+              "url": "https://github.com/mattpocock/skills/tree/main/skills/engineering/prototype"
+            }
+          ]
+        },
+        {
+          "name": "Interface and design system",
+          "does": "Make it clear and distinct",
+          "gives": "Screens and a style guide",
+          "skills": [
+            {
+              "name": "impeccable",
+              "use": "The best all-rounder",
+              "state": "yours",
+              "library": "ui/impeccable"
+            },
+            {
+              "name": "frontend-design",
+              "use": "First designs",
+              "state": "yours",
+              "library": "ui/frontend-design"
+            },
+            {
+              "name": "taste",
+              "use": "Keeps it from looking AI-made",
+              "state": "yours",
+              "library": "ui/taste"
+            },
+            {
+              "name": "figma-generate-library",
+              "use": "Only if the client uses Figma",
+              "state": "to-add",
+              "url": "https://github.com/figma/mcp-server-guide/tree/main/skills/figma-generate-library"
+            }
+          ]
+        },
+        {
+          "name": "Brand and motion",
+          "does": "Give it a look and a feel",
+          "gives": "A logo, colours, movement",
+          "skills": [
+            {
+              "name": "brand-identity",
+              "use": "Logo, colour, type and icons",
+              "state": "to-add",
+              "url": "https://github.com/rampstackco/claude-skills/tree/main/skills/brand-identity"
+            },
+            {
+              "name": "animate",
+              "use": "Adds movement",
+              "state": "yours",
+              "library": "motion/animate"
+            },
+            {
+              "name": "review-animations",
+              "use": "Checks it",
+              "state": "yours",
+              "library": "motion/review-animations"
+            }
+          ]
+        },
+        {
+          "name": "Words in the product",
+          "does": "Write labels, errors and help",
+          "gives": "A voice guide and the text",
+          "skills": [
+            {
+              "name": "native-writing",
+              "use": "Reads like a person wrote it",
+              "state": "yours",
+              "library": "docs/native-writing"
+            },
+            {
+              "name": "unslop",
+              "use": "Removes AI habits",
+              "state": "yours",
+              "library": "docs/unslop"
+            },
+            {
+              "name": "articulate",
+              "use": "Errors, empty screens, tone of voice",
+              "state": "to-add",
+              "url": "https://github.com/ghaida/intent/tree/main/skills/articulate"
+            }
+          ]
+        },
+        {
+          "name": "Other languages",
+          "does": "Make it work in other countries",
+          "gives": "Translated screens, dates and money",
+          "skills": [
+            {
+              "name": "polyglot",
+              "use": "The code side: plurals, dates, right-to-left",
+              "state": "to-add",
+              "url": "https://github.com/simota/agent-skills/tree/main/polyglot"
+            },
+            {
+              "name": "localize",
+              "use": "The design side",
+              "state": "to-add",
+              "url": "https://github.com/ghaida/intent/tree/main/skills/localize"
+            }
+          ]
+        },
+        {
+          "name": "Accessibility",
+          "does": "Make it usable by everyone",
+          "gives": "An audit, and a report for buyers",
+          "person": "Disabled people, to test it",
+          "skills": [
+            {
+              "name": "accessibility-engineering",
+              "use": "Building it in",
+              "state": "yours",
+              "library": "accessibility/accessibility-engineering"
+            },
+            {
+              "name": "accessibility-audit",
+              "use": "A full audit that admits what it couldn’t test",
+              "state": "to-add",
+              "url": "https://github.com/AccessLint/skills/tree/main/plugins/accesslint/skills/accessibility-audit"
+            },
+            {
+              "name": "acr-reporting",
+              "use": "The report large buyers ask for",
+              "state": "to-add",
+              "url": "https://github.com/zivtech/accessibility-skills/tree/main/.agents/skills/acr-reporting"
+            }
+          ]
+        },
+        {
+          "name": "Architecture",
+          "does": "Choose the structure and its trade-offs",
+          "gives": "Diagrams and written decisions",
+          "skills": [
+            {
+              "name": "documentation-and-adrs",
+              "use": "Records each decision",
+              "state": "yours",
+              "library": "docs/documentation-and-adrs"
+            },
+            {
+              "name": "domain-modeling",
+              "use": "Agrees what each word means",
+              "state": "to-add",
+              "url": "https://github.com/mattpocock/skills/tree/main/skills/engineering/domain-modeling"
+            },
+            {
+              "name": "hve architecture",
+              "use": "Trade-offs and diagrams; leans to Microsoft",
+              "state": "to-add",
+              "url": "https://github.com/microsoft/hve-core/tree/main/plugins/planning/skills/architecture"
+            },
+            {
+              "name": "c4designer",
+              "use": "Diagrams only, from any code",
+              "state": "to-add",
+              "url": "https://github.com/muthub-ai/c4-skills/tree/main/c4designer"
+            }
+          ]
+        },
+        {
+          "name": "Databases",
+          "does": "Model the data and keep it safe",
+          "gives": "A schema and safe changes",
+          "skills": [
+            {
+              "name": "postgres-best-practices",
+              "use": "Design and speed",
+              "state": "yours",
+              "library": "data/postgres-best-practices"
+            },
+            {
+              "name": "safe-migrations",
+              "use": "Changes without losing data",
+              "state": "yours",
+              "library": "data/safe-migrations"
+            },
+            {
+              "name": "Neon postgres",
+              "use": "Running it: restores and upgrades",
+              "state": "to-add",
+              "url": "https://github.com/neondatabase/postgres-skills/tree/main/skills/postgres-best-practices"
+            },
+            {
+              "name": "sqlite",
+              "use": "For installed apps. No licence found: read it, don’t copy it",
+              "state": "to-add",
+              "url": "https://github.com/marsolab/skills/tree/main/skills/sqlite"
+            }
+          ]
+        },
+        {
+          "name": "APIs and connections",
+          "does": "Agree how systems talk",
+          "gives": "Written contracts",
+          "skills": [
+            {
+              "name": "api-and-interface-design",
+              "use": "Errors, retries, pages of results",
+              "state": "yours",
+              "library": "development/api-and-interface-design"
+            },
+            {
+              "name": "receiving-webhooks",
+              "use": "Messages from other services, checked",
+              "state": "to-add",
+              "url": "https://github.com/svix/ai/tree/main/plugins/svix/skills/receiving-webhooks"
+            },
+            {
+              "name": "webhook-handler-patterns",
+              "use": "Repeats and wrong order; promotes its own service",
+              "state": "to-add",
+              "url": "https://github.com/hookdeck/webhook-skills/tree/main/skills/webhook-handler-patterns"
+            }
+          ]
+        },
+        {
+          "name": "Threat modelling",
+          "does": "Find attacks before building",
+          "gives": "A ranked list of ways in",
+          "skills": [
+            {
+              "name": "security-and-hardening",
+              "use": "For cards being built",
+              "state": "yours",
+              "library": "security/security-and-hardening"
+            },
+            {
+              "name": "security-threat-model",
+              "use": "Short, and ties each claim to a file",
+              "state": "to-add",
+              "url": "https://github.com/openai/skills/tree/main/skills/.curated/security-threat-model"
+            },
+            {
+              "name": "threat-model-analyst",
+              "use": "A heavier, formal report",
+              "state": "to-add",
+              "url": "https://github.com/github/awesome-copilot/tree/main/skills/threat-model-analyst"
+            }
+          ]
+        },
+        {
+          "name": "Sign-in and permissions",
+          "does": "Who gets in, and what they can do",
+          "gives": "Sign-in, roles, a record of actions",
+          "skills": [
+            {
+              "name": "Company sign-in",
+              "use": "Single sign-on, roles, audit log and keeping clients apart. No neutral one exists",
+              "state": "to-write"
+            },
+            {
+              "name": "workos",
+              "use": "Paid service. Read it; don’t run its installer",
+              "state": "to-add",
+              "url": "https://github.com/workos/skills/tree/main/plugins/workos/skills/workos"
+            },
+            {
+              "name": "auth0",
+              "use": "For clients on Auth0",
+              "state": "to-add",
+              "url": "https://github.com/auth0/agent-skills/tree/main/plugins/auth0/skills/auth0"
+            },
+            {
+              "name": "openfga",
+              "use": "Only for very detailed permissions",
+              "state": "to-add",
+              "url": "https://github.com/openfga/agent-skills/tree/main/skills/openfga"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Build it",
+      "disciplines": [
+        {
+          "name": "Project and risk control",
+          "does": "Keep scope and promises",
+          "gives": "A plan, updates and a risk list",
+          "skills": [
+            {
+              "name": "planning-and-task-breakdown",
+              "use": "Splits the work",
+              "state": "yours",
+              "library": "workflow/planning-and-task-breakdown"
+            },
+            {
+              "name": "scope-creep-response",
+              "use": "Is it in scope? Drafts the answer",
+              "state": "to-add",
+              "url": "https://github.com/mohitagw15856/pm-claude-skills/tree/main/skills/scope-creep-response"
+            },
+            {
+              "name": "risk-register",
+              "use": "Risks, scored",
+              "state": "to-add",
+              "url": "https://github.com/mohitagw15856/pm-claude-skills/tree/main/skills/risk-register"
+            },
+            {
+              "name": "stakeholder-update",
+              "use": "Progress, worded for the client",
+              "state": "to-add",
+              "url": "https://github.com/anthropics/knowledge-work-plugins/tree/main/product-management/skills/stakeholder-update"
+            }
+          ]
+        },
+        {
+          "name": "Web pages",
+          "does": "Build what people see",
+          "gives": "Working screens",
+          "skills": [
+            {
+              "name": "react-best-practices",
+              "use": "Fast React and Next.js",
+              "state": "yours",
+              "library": "performance/react-best-practices"
+            },
+            {
+              "name": "composition-patterns",
+              "use": "How parts fit together",
+              "state": "to-add",
+              "url": "https://github.com/vercel-labs/agent-skills/tree/main/skills/composition-patterns"
+            },
+            {
+              "name": "frontend-ui-engineering",
+              "use": "Where each piece of data lives",
+              "state": "to-add",
+              "url": "https://github.com/addyosmani/agent-skills/tree/main/skills/frontend-ui-engineering"
+            }
+          ]
+        },
+        {
+          "name": "Servers and background jobs",
+          "does": "Build what runs behind it",
+          "gives": "Working services",
+          "skills": [
+            {
+              "name": "error-handling",
+              "use": "Failing well",
+              "state": "yours",
+              "library": "development/error-handling"
+            },
+            {
+              "name": "node",
+              "use": "Node, from a well-known maintainer",
+              "state": "to-add",
+              "url": "https://github.com/mcollina/skills/tree/main/skills/node"
+            },
+            {
+              "name": "inngest-brownfield-audit",
+              "use": "Finds work lost in a crash; pushes its own service",
+              "state": "to-add",
+              "url": "https://github.com/inngest/inngest-skills/tree/main/skills/inngest-brownfield-audit"
+            },
+            {
+              "name": "Jobs and queues",
+              "use": "Retries, repeats and overlaps, for any service",
+              "state": "to-write"
+            }
+          ]
+        },
+        {
+          "name": "Phone apps",
+          "does": "Build for iPhone and Android",
+          "gives": "Apps in the stores",
+          "skills": [
+            {
+              "name": "expo-overview",
+              "use": "The official start; cloud builds cost money",
+              "state": "to-add",
+              "url": "https://github.com/expo/skills/tree/main/plugins/expo/skills/expo-overview"
+            },
+            {
+              "name": "react-native-best-practices",
+              "use": "Speed",
+              "state": "to-add",
+              "url": "https://github.com/callstackincubator/agent-skills/tree/main/skills/react-native-best-practices"
+            },
+            {
+              "name": "swiftui-pro",
+              "use": "iPhone only",
+              "state": "to-add",
+              "url": "https://github.com/twostraws/SwiftUI-Agent-Skill/tree/main/swiftui-pro"
+            },
+            {
+              "name": "android testing-setup",
+              "use": "Android only",
+              "state": "to-add",
+              "url": "https://github.com/android/skills/tree/main/testing/testing-setup"
+            }
+          ]
+        },
+        {
+          "name": "Installed desktop apps",
+          "does": "Build, sign and update them",
+          "gives": "Installers that update safely",
+          "skills": [
+            {
+              "name": "Desktop release",
+              "use": "Signing, updates, undo, a clean-computer test. Both your apps need this",
+              "state": "to-write"
+            },
+            {
+              "name": "winapp-package",
+              "use": "Official Windows installers",
+              "state": "to-add",
+              "url": "https://github.com/microsoft/winappCli/tree/main/plugins/winapp/skills/winapp-package"
+            },
+            {
+              "name": "winapp-signing",
+              "use": "Official Windows signing",
+              "state": "to-add",
+              "url": "https://github.com/microsoft/winappCli/tree/main/plugins/winapp/skills/winapp-signing"
+            },
+            {
+              "name": "tauri-release",
+              "use": "A short release checklist for Tauri",
+              "state": "to-add",
+              "url": "https://github.com/fxckcode/tauri-skills/tree/main/skills/tauri-release"
+            }
+          ]
+        },
+        {
+          "name": "AI features",
+          "does": "Add AI that really works",
+          "gives": "Features with measured quality",
+          "skills": [
+            {
+              "name": "claude-api",
+              "use": "Current models and costs",
+              "state": "built-in"
+            },
+            {
+              "name": "evals-start",
+              "use": "Proves the AI part works",
+              "state": "to-add",
+              "url": "https://github.com/ai-evals-course/evals-skills/tree/main/skills/evals-start"
+            },
+            {
+              "name": "mcp-builder",
+              "use": "Tools an AI can use",
+              "state": "to-add",
+              "url": "https://github.com/anthropics/skills/tree/main/skills/mcp-builder"
+            },
+            {
+              "name": "agent-security-hardening",
+              "use": "AI that reads text from strangers",
+              "state": "yours",
+              "library": "security/agent-security-hardening"
+            }
+          ]
+        },
+        {
+          "name": "Payments",
+          "does": "Take money correctly",
+          "gives": "Checkout, invoices, refunds",
+          "skills": [
+            {
+              "name": "stripe-best-practices",
+              "use": "The clear winner, kept current by Stripe",
+              "state": "to-add",
+              "url": "https://github.com/stripe/ai/tree/main/skills/stripe-best-practices"
+            },
+            {
+              "name": "webhook-handler-patterns",
+              "use": "Never charge or grant twice",
+              "state": "to-add",
+              "url": "https://github.com/hookdeck/webhook-skills/tree/main/skills/webhook-handler-patterns"
+            },
+            {
+              "name": "Paid access",
+              "use": "Who has paid for what, refunds, daily matching",
+              "state": "to-write"
+            }
+          ]
+        },
+        {
+          "name": "Data and reports",
+          "does": "Turn data into answers",
+          "gives": "Reports that add up",
+          "skills": [
+            {
+              "name": "validate-data",
+              "use": "Checks the sums before a client sees them",
+              "state": "to-add",
+              "url": "https://github.com/anthropics/knowledge-work-plugins/tree/main/data/skills/validate-data"
+            },
+            {
+              "name": "duckdb query",
+              "use": "Fast look through client files",
+              "state": "to-add",
+              "url": "https://github.com/duckdb/duckdb-skills/tree/main/skills/query"
+            },
+            {
+              "name": "dbt",
+              "use": "Only if the client uses dbt",
+              "state": "to-add",
+              "url": "https://github.com/dbt-labs/dbt-agent-skills/tree/main/skills/dbt/skills/using-dbt-for-analytics-engineering"
+            }
+          ]
+        },
+        {
+          "name": "Packages and licences",
+          "does": "Control what you didn’t write",
+          "gives": "A list of parts and their licences",
+          "skills": [
+            {
+              "name": "github-actions-hardening",
+              "use": "Safe build steps",
+              "state": "yours",
+              "library": "cicd/github-actions-hardening"
+            },
+            {
+              "name": "dependabot",
+              "use": "Grouped, delayed updates",
+              "state": "to-add",
+              "url": "https://github.com/github/awesome-copilot/tree/main/skills/dependabot"
+            },
+            {
+              "name": "check-npm",
+              "use": "Looks for harmful packages",
+              "state": "to-add",
+              "url": "https://github.com/grafana/skills/tree/main/skills/grafana-plugins/check-npm"
+            },
+            {
+              "name": "oss-review",
+              "use": "What each licence demands of you",
+              "state": "to-add",
+              "url": "https://github.com/anthropics/claude-for-legal/tree/main/ip-legal/skills/oss-review"
+            }
+          ]
+        },
+        {
+          "name": "Keeping code healthy",
+          "does": "Keep changes cheap",
+          "gives": "Simpler code",
+          "skills": [
+            {
+              "name": "code-simplification",
+              "use": "Makes it simpler",
+              "state": "yours",
+              "library": "quality/code-simplification"
+            },
+            {
+              "name": "deslop",
+              "use": "Removes AI clutter",
+              "state": "yours",
+              "library": "quality/deslop"
+            },
+            {
+              "name": "improve-codebase-architecture",
+              "use": "Ranks bigger repairs; best on inherited code",
+              "state": "to-add",
+              "url": "https://github.com/mattpocock/skills/tree/main/skills/engineering/improve-codebase-architecture"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Prove it",
+      "disciplines": [
+        {
+          "name": "Testing",
+          "does": "Show that it works",
+          "gives": "Tests and a report",
+          "skills": [
+            {
+              "name": "test-driven-development",
+              "use": "Test first",
+              "state": "yours",
+              "library": "testing/test-driven-development"
+            },
+            {
+              "name": "playwright-cli",
+              "use": "Drives a browser",
+              "state": "yours",
+              "library": "testing/playwright-cli"
+            },
+            {
+              "name": "dogfood",
+              "use": "Explores like a user; needs its own tool",
+              "state": "to-add",
+              "url": "https://github.com/vercel-labs/agent-browser/tree/main/skill-data/dogfood"
+            },
+            {
+              "name": "test-data-management",
+              "use": "Made-up data that behaves like real data",
+              "state": "to-add",
+              "url": "https://github.com/petrkindlmann/qa-skills/tree/main/skills/test-data-management"
+            }
+          ]
+        },
+        {
+          "name": "Code review",
+          "does": "A second pair of eyes",
+          "gives": "A review record",
+          "skills": [
+            {
+              "name": "code-review-and-quality",
+              "use": "Everyday reviews",
+              "state": "yours",
+              "library": "workflow/code-review-and-quality"
+            },
+            {
+              "name": "code-review",
+              "use": "Built in; several reviewers",
+              "state": "built-in"
+            },
+            {
+              "name": "differential-review",
+              "use": "Risky changes only",
+              "state": "to-add",
+              "url": "https://github.com/trailofbits/skills/tree/main/plugins/differential-review/skills/differential-review"
+            }
+          ]
+        },
+        {
+          "name": "Finding causes",
+          "does": "Fix the cause, not the symptom",
+          "gives": "A fix and a test for it",
+          "skills": [
+            {
+              "name": "debugging-and-error-recovery",
+              "use": "Everyday failures",
+              "state": "yours",
+              "library": "development/debugging-and-error-recovery"
+            },
+            {
+              "name": "diagnosing-bugs",
+              "use": "Hard bugs: won’t guess until it can repeat the fault",
+              "state": "to-add",
+              "url": "https://github.com/mattpocock/skills/tree/main/skills/engineering/diagnosing-bugs"
+            },
+            {
+              "name": "systematic-debugging",
+              "use": "Much the same as the one above; pick one",
+              "state": "to-add",
+              "url": "https://github.com/obra/superpowers/tree/main/skills/systematic-debugging"
+            }
+          ]
+        },
+        {
+          "name": "Speed and load",
+          "does": "Meet the targets",
+          "gives": "Measured results",
+          "skills": [
+            {
+              "name": "performance-optimization",
+              "use": "General speed",
+              "state": "yours",
+              "library": "performance/performance-optimization"
+            },
+            {
+              "name": "k6",
+              "use": "Many users at once",
+              "state": "to-add",
+              "url": "https://github.com/grafana/skills/tree/main/skills/grafana-k6/k6"
+            },
+            {
+              "name": "react-best-practices",
+              "use": "Page speed",
+              "state": "yours",
+              "library": "performance/react-best-practices"
+            }
+          ]
+        },
+        {
+          "name": "Security testing",
+          "does": "Try to break in",
+          "gives": "What was tried and what held",
+          "person": "An independent tester, for big clients",
+          "skills": [
+            {
+              "name": "Stranger test",
+              "use": "Attacks your running website",
+              "state": "built-in"
+            },
+            {
+              "name": "security-audit",
+              "use": "Reads the whole code. Use its light mode: the deepest takes 120 to 150 agents",
+              "state": "to-add",
+              "url": "https://github.com/cloudflare/security-audit-skill/tree/main/skills/security-audit"
+            },
+            {
+              "name": "semgrep",
+              "use": "Scans for known mistakes",
+              "state": "to-add",
+              "url": "https://github.com/trailofbits/skills/tree/main/plugins/static-analysis/skills/semgrep"
+            },
+            {
+              "name": "web-pentest",
+              "use": "A test plan with written permission; needs adapting",
+              "state": "to-add",
+              "url": "https://github.com/NousResearch/hermes-agent/tree/main/optional-skills/security/web-pentest"
+            }
+          ]
+        },
+        {
+          "name": "Compliance",
+          "does": "Show you follow the standards",
+          "gives": "Evidence and answers",
+          "person": "An outside auditor gives the certificate",
+          "skills": [
+            {
+              "name": "customer-security-questionnaire-answers",
+              "use": "Answers only with a source; the one that wins big clients",
+              "state": "to-add",
+              "url": "https://github.com/better-isms/grcskills/tree/main/skills/tristan-roth/customer-security-questionnaire-answers"
+            },
+            {
+              "name": "soc2",
+              "use": "The US security standard",
+              "state": "to-add",
+              "url": "https://github.com/sushegaad/Claude-Skills-Governance-Risk-and-Compliance/tree/main/plugins/soc2/skills/soc2"
+            },
+            {
+              "name": "eu-ai-act",
+              "use": "AI rules in Europe",
+              "state": "to-add",
+              "url": "https://github.com/sushegaad/Claude-Skills-Governance-Risk-and-Compliance/tree/main/plugins/eu-ai-act/skills/eu-ai-act"
+            },
+            {
+              "name": "first-gap-assessment",
+              "use": "What’s missing",
+              "state": "to-add",
+              "url": "https://github.com/better-isms/grcskills/tree/main/skills/tristan-roth/first-gap-assessment"
+            }
+          ]
+        },
+        {
+          "name": "Client sign-off",
+          "does": "Agree that it’s done",
+          "gives": "A signed acceptance",
+          "skills": [
+            {
+              "name": "click-path-audit",
+              "use": "Walks every path first",
+              "state": "yours",
+              "library": "testing/click-path-audit"
+            },
+            {
+              "name": "public-pages",
+              "use": "Every page a public site needs",
+              "state": "yours",
+              "library": "product/public-pages"
+            },
+            {
+              "name": "Sign-off sheet",
+              "use": "Each promise, its proof, and a signature",
+              "state": "to-write"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Release it",
+      "disciplines": [
+        {
+          "name": "Build pipeline and releases",
+          "does": "Ship the same safe way each time",
+          "gives": "A pipeline and release notes",
+          "skills": [
+            {
+              "name": "ci-cd-and-automation",
+              "use": "The pipeline",
+              "state": "yours",
+              "library": "cicd/ci-cd-and-automation"
+            },
+            {
+              "name": "shipping-and-launch",
+              "use": "Going live and going back",
+              "state": "yours",
+              "library": "workflow/shipping-and-launch"
+            },
+            {
+              "name": "release-management",
+              "use": "Versions, freezes and urgent fixes",
+              "state": "to-add",
+              "url": "https://github.com/rampstackco/claude-skills/tree/main/skills/release-management"
+            },
+            {
+              "name": "github-release",
+              "use": "Writes the notes; replaces our release command if you miss it",
+              "state": "to-add",
+              "url": "https://github.com/github/awesome-copilot/tree/main/skills/github-release"
+            }
+          ]
+        },
+        {
+          "name": "Cloud and hosting",
+          "does": "Somewhere reliable to run it",
+          "gives": "A setup that can be rebuilt",
+          "skills": [
+            {
+              "name": "hosting-changes",
+              "use": "A safety gate for changes",
+              "state": "yours",
+              "library": "cloud/hosting-changes"
+            },
+            {
+              "name": "terraform-skill",
+              "use": "Only with Terraform",
+              "state": "to-add",
+              "url": "https://github.com/antonbabenko/terraform-skill/tree/master/skills/terraform-skill"
+            },
+            {
+              "name": "cloudflare",
+              "use": "Only on Cloudflare",
+              "state": "to-add",
+              "url": "https://github.com/cloudflare/skills/tree/main/skills/cloudflare"
+            },
+            {
+              "name": "aws-well-architected-review",
+              "use": "Only on Amazon",
+              "state": "to-add",
+              "url": "https://github.com/aws/agent-toolkit-for-aws/tree/main/skills/core-skills/aws-well-architected-review"
+            }
+          ]
+        },
+        {
+          "name": "Moving old data",
+          "does": "Carry data over without loss",
+          "gives": "A rehearsed move and a way back",
+          "skills": [
+            {
+              "name": "safe-migrations",
+              "use": "Changes inside one database",
+              "state": "yours",
+              "library": "data/safe-migrations"
+            },
+            {
+              "name": "migration-architect",
+              "use": "Stages, checks and undo; generic",
+              "state": "to-add",
+              "url": "https://github.com/alirezarezvani/claude-skills/tree/main/engineering/skills/migration-architect"
+            },
+            {
+              "name": "content-migration",
+              "use": "Websites and redirects",
+              "state": "to-add",
+              "url": "https://github.com/rampstackco/claude-skills/tree/main/skills/content-migration"
+            },
+            {
+              "name": "Data move",
+              "use": "Rehearsal, checks beyond counts, client sign-off",
+              "state": "to-write"
+            }
+          ]
+        },
+        {
+          "name": "Launch and search",
+          "does": "Get it found",
+          "gives": "A launch plan and search basics",
+          "skills": [
+            {
+              "name": "seo-audit",
+              "use": "Search faults",
+              "state": "yours",
+              "library": "product/seo-audit"
+            },
+            {
+              "name": "schema",
+              "use": "Helps search engines read pages",
+              "state": "yours",
+              "library": "product/schema"
+            },
+            {
+              "name": "launch",
+              "use": "The launch plan",
+              "state": "to-add",
+              "url": "https://github.com/coreyhaines31/marketingskills/tree/main/skills/launch"
+            },
+            {
+              "name": "launch-runbook",
+              "use": "The day itself, hour by hour",
+              "state": "to-add",
+              "url": "https://github.com/rampstackco/claude-skills/tree/main/skills/launch-runbook"
+            }
+          ]
+        },
+        {
+          "name": "Guides and training",
+          "does": "Help people use and run it",
+          "gives": "User, admin and developer guides",
+          "skills": [
+            {
+              "name": "documentation-and-adrs",
+              "use": "For developers",
+              "state": "yours",
+              "library": "docs/documentation-and-adrs"
+            },
+            {
+              "name": "writing-user-docs",
+              "use": "For users; walks through every step",
+              "state": "to-add",
+              "url": "https://github.com/callstackincubator/agent-skills/tree/main/skills/writing-user-docs"
+            },
+            {
+              "name": "writing-documentation",
+              "use": "Lessons, how-tos and reference, kept apart",
+              "state": "to-add",
+              "url": "https://github.com/joshuadavidthomas/agent-skills/tree/main/skills/writing-documentation"
+            },
+            {
+              "name": "docs-sync-audit",
+              "use": "Do the guides match the code?",
+              "state": "to-add",
+              "url": "https://github.com/github/awesome-copilot/tree/main/skills/docs-sync-audit"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Run it",
+      "disciplines": [
+        {
+          "name": "Monitoring",
+          "does": "See problems before clients do",
+          "gives": "Dashboards and alerts",
+          "skills": [
+            {
+              "name": "observability-and-instrumentation",
+              "use": "What to record",
+              "state": "yours",
+              "library": "observability/observability-and-instrumentation"
+            },
+            {
+              "name": "otel-instrumentation",
+              "use": "Works with any monitoring service",
+              "state": "to-add",
+              "url": "https://github.com/dash0hq/agent-skills/tree/main/skills/otel-instrumentation"
+            },
+            {
+              "name": "slo-implementation",
+              "use": "Uptime and speed targets",
+              "state": "to-add",
+              "url": "https://github.com/wshobson/agents/tree/main/plugins/observability-monitoring/skills/slo-implementation"
+            }
+          ]
+        },
+        {
+          "name": "Outages",
+          "does": "Get it back, then learn",
+          "gives": "Client updates and a report",
+          "person": "Cover for nights and holidays",
+          "skills": [
+            {
+              "name": "incident-response",
+              "use": "During it",
+              "state": "to-add",
+              "url": "https://github.com/anthropics/knowledge-work-plugins/tree/main/engineering/skills/incident-response"
+            },
+            {
+              "name": "incident-postmortem",
+              "use": "After it; keeps facts apart from guesses",
+              "state": "to-add",
+              "url": "https://github.com/github/awesome-copilot/tree/main/skills/incident-postmortem"
+            }
+          ]
+        },
+        {
+          "name": "Backups and continuity",
+          "does": "Survive a loss",
+          "gives": "A restore that was really tested",
+          "person": "A named person who can step in",
+          "skills": [
+            {
+              "name": "backups-and-restore",
+              "use": "Making and proving them",
+              "state": "yours",
+              "library": "cloud/backups-and-restore"
+            },
+            {
+              "name": "business-impact-analysis",
+              "use": "What must come back first",
+              "state": "to-add",
+              "url": "https://github.com/better-isms/grcskills/tree/main/skills/tristan-roth/business-impact-analysis"
+            },
+            {
+              "name": "backup-and-disaster-recovery",
+              "use": "Lost accounts and ransomware",
+              "state": "to-add",
+              "url": "https://github.com/rampstackco/claude-skills/tree/main/skills/backup-and-disaster-recovery"
+            },
+            {
+              "name": "If you’re unavailable",
+              "use": "Who steps in, and how they get access",
+              "state": "to-write"
+            }
+          ]
+        },
+        {
+          "name": "Support and upkeep",
+          "does": "Answer people, keep it patched",
+          "gives": "A support promise and a monthly note",
+          "skills": [
+            {
+              "name": "ticket-triage",
+              "use": "Sorts requests and drafts a reply",
+              "state": "to-add",
+              "url": "https://github.com/anthropics/knowledge-work-plugins/tree/main/customer-support/skills/ticket-triage"
+            },
+            {
+              "name": "triage",
+              "use": "Repeats the fault, then writes it up for an agent",
+              "state": "to-add",
+              "url": "https://github.com/mattpocock/skills/tree/main/skills/engineering/triage"
+            },
+            {
+              "name": "kb-article",
+              "use": "Turns answers into help pages",
+              "state": "to-add",
+              "url": "https://github.com/anthropics/knowledge-work-plugins/tree/main/customer-support/skills/kb-article"
+            },
+            {
+              "name": "Support promise",
+              "use": "Hours and reply times one person can keep",
+              "state": "to-write"
+            }
+          ]
+        },
+        {
+          "name": "Measuring use",
+          "does": "Check that it helped",
+          "gives": "A results report",
+          "skills": [
+            {
+              "name": "analytics",
+              "use": "What to count, and honest sums",
+              "state": "to-add",
+              "url": "https://github.com/coreyhaines31/marketingskills/tree/main/skills/analytics"
+            },
+            {
+              "name": "validate-data",
+              "use": "Checks the numbers",
+              "state": "to-add",
+              "url": "https://github.com/anthropics/knowledge-work-plugins/tree/main/data/skills/validate-data"
+            }
+          ]
+        },
+        {
+          "name": "Running costs",
+          "does": "Avoid waste",
+          "gives": "A monthly cost note",
+          "skills": [
+            {
+              "name": "cloud-finops",
+              "use": "Cloud and AI bills; built for big firms",
+              "state": "to-add",
+              "url": "https://github.com/OptimNow/cloud-finops-skills/tree/main/plugins/cloud-finops/skills/cloud-finops"
+            },
+            {
+              "name": "cost-regression-check",
+              "use": "Prices a change before it ships; Amazon only",
+              "state": "to-add",
+              "url": "https://github.com/aws/agent-toolkit-for-aws/tree/main/plugins/aws-startup-advisor/skills/cost-regression-check"
+            }
+          ]
+        },
+        {
+          "name": "Accounts, domains and email",
+          "does": "Look after keys and addresses",
+          "gives": "A list of who owns what",
+          "skills": [
+            {
+              "name": "domain-strategy",
+              "use": "Domains; found, not yet read",
+              "state": "to-add",
+              "url": "https://github.com/rampstackco/claude-skills/tree/main/skills/domain-strategy"
+            },
+            {
+              "name": "email-deliverability",
+              "use": "Keeps email out of spam; found, not yet read",
+              "state": "to-add",
+              "url": "https://github.com/rampstackco/claude-skills/tree/main/skills/email-deliverability"
+            },
+            {
+              "name": "Client keys",
+              "use": "Where each client’s keys live, and changing them",
+              "state": "to-write"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Run the company, and finish well",
+      "disciplines": [
+        {
+          "name": "Legal pages and data rights",
+          "does": "Say what you collect, and honour requests",
+          "gives": "Privacy page, terms, data agreement",
+          "person": "A lawyer approves the final wording",
+          "skills": [
+            {
+              "name": "privacy-in-code",
+              "use": "Private by design",
+              "state": "yours",
+              "library": "legal/privacy-in-code"
+            },
+            {
+              "name": "dsar-processing",
+              "use": "“What do you hold on me?”",
+              "state": "yours",
+              "library": "legal/dsar-processing"
+            },
+            {
+              "name": "privacy-notice-gap-check",
+              "use": "Does the page match reality?",
+              "state": "to-add",
+              "url": "https://github.com/better-isms/grcskills/tree/main/skills/tristan-roth/privacy-notice-gap-check"
+            },
+            {
+              "name": "dpa-review",
+              "use": "Data agreements with clients",
+              "state": "to-add",
+              "url": "https://github.com/anthropics/claude-for-legal/tree/main/privacy-legal/skills/dpa-review"
+            }
+          ]
+        },
+        {
+          "name": "Money, tax and insurance",
+          "does": "Stay paid, legal and covered",
+          "gives": "Invoices and tidy books",
+          "person": "An accountant and an insurance broker",
+          "skills": [
+            {
+              "name": "invoice-chase",
+              "use": "Drafts reminders; you send them",
+              "state": "to-add",
+              "url": "https://github.com/anthropics/knowledge-work-plugins/tree/main/small-business/skills/invoice-chase"
+            },
+            {
+              "name": "month-end-prep",
+              "use": "Matches the books",
+              "state": "to-add",
+              "url": "https://github.com/anthropics/knowledge-work-plugins/tree/main/small-business/skills/month-end-prep"
+            },
+            {
+              "name": "tax-prep",
+              "use": "US only, and a helper says one of its limits is out of date",
+              "state": "to-add",
+              "url": "https://github.com/anthropics/knowledge-work-plugins/tree/main/small-business/skills/tax-prep"
+            }
+          ]
+        },
+        {
+          "name": "Handover",
+          "does": "Give it all to the client",
+          "gives": "Accounts, guides and sign-off",
+          "skills": [
+            {
+              "name": "client-offboarding",
+              "use": "Closing the project",
+              "state": "to-add",
+              "url": "https://github.com/mohitagw15856/pm-claude-skills/tree/main/skills/client-offboarding"
+            },
+            {
+              "name": "docs-sync-audit",
+              "use": "Checks the guides first",
+              "state": "to-add",
+              "url": "https://github.com/github/awesome-copilot/tree/main/skills/docs-sync-audit"
+            },
+            {
+              "name": "Client handover",
+              "use": "Moving accounts, changing keys, training",
+              "state": "to-write"
+            }
+          ]
+        },
+        {
+          "name": "Retiring software",
+          "does": "Switch it off cleanly",
+          "gives": "Data returned, proof of deletion",
+          "skills": [
+            {
+              "name": "deprecation-and-migration",
+              "use": "Proves nobody uses it, then removes it in stages",
+              "state": "to-add",
+              "url": "https://github.com/addyosmani/agent-skills/tree/main/skills/deprecation-and-migration"
+            },
+            {
+              "name": "retention-schedule",
+              "use": "What the law says to keep",
+              "state": "yours",
+              "library": "legal/retention-schedule"
+            },
+            {
+              "name": "Shutdown list",
+              "use": "Domains, keys, bills and backups",
+              "state": "to-write"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -5,7 +5,7 @@ metadata:
   version: 4.8.2
 ---
 
-> **Rachetari copy.** The launcher, scripts and hooks were left out, with the references that
+> **Operatari copy.** The launcher, scripts and hooks were left out, with the references that
 > need them (`skills/INDEX.md` lists the changes). Skip every step that runs
 > `scripts/impeccable`, opens a browser or a decision page, or starts a reviewer; no message
 > about it is needed. Read `DESIGN.md` and `PRODUCT.md` yourself instead. A link to a

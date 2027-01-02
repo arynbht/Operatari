@@ -38,9 +38,9 @@ describe("containedReadPath", () => {
   });
 
   it("containedReadPath returns null for a symlink escaping the repo", async () => {
-    const root = await mkdtemp(join(tmpdir(), "rachetari-sym-"));
+    const root = await mkdtemp(join(tmpdir(), "operatari-sym-"));
     made.push(root);
-    const outside = await mkdtemp(join(tmpdir(), "rachetari-out-"));
+    const outside = await mkdtemp(join(tmpdir(), "operatari-out-"));
     made.push(outside);
     if (!(await canSymlink(root))) return;
 
@@ -50,7 +50,7 @@ describe("containedReadPath", () => {
   });
 
   it("containedReadPath resolves a normal in-repo file", async () => {
-    const root = await mkdtemp(join(tmpdir(), "rachetari-sym-"));
+    const root = await mkdtemp(join(tmpdir(), "operatari-sym-"));
     made.push(root);
     await writeFile(join(root, "real.txt"), "hi", "utf8");
     expect(await containedReadPath(root, "real.txt")).toBe(

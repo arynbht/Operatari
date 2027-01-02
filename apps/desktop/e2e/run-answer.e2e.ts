@@ -51,7 +51,7 @@ test.afterEach(async () => {
 
 const top = () =>
   launched.page.getByRole("region", { name: "The card on show" });
-const file = () => join(fx.repo, ".rachetari", "questions.md");
+const file = () => join(fx.repo, ".operatari", "questions.md");
 const row = (column: RegExp) =>
   launched.page
     .getByRole("region", { name: column })

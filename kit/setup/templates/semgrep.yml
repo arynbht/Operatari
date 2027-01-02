@@ -1,6 +1,6 @@
 # Code scan (written by /setup). CI runs it on every PR and push:
 #   semgrep scan --error --metrics=off --config .github/semgrep.yml
-# Each rule's name is the attack it stops: kit/setup/attacks.md in Rachetari says how it is
+# Each rule's name is the attack it stops: kit/setup/attacks.md in Operatari says how it is
 # used. A finding that is safe gets `// nosemgrep: <rule>` with the reason on the line above.
 rules:
   - id: sec.inject.sql

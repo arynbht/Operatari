@@ -1,4 +1,10 @@
-import { fakeGit, fakePipelineDeps, fakeProc } from "../pipeline/fakes.js";
+import {
+  fakeGit,
+  fakePipelineDeps,
+  fakeProc,
+  type GitRule,
+  noneDone,
+} from "../pipeline/fakes.js";
 import type { CardRunResult, Outcome, RunEvent } from "../pipeline/types.js";
 import type { PreflightInput, PreflightReport } from "../preflight/types.js";
 import type {
@@ -74,16 +80,34 @@ export const mostAtOnce = (spans: Span[]): number =>
     ),
   );
 
+/** Git where a merged card cleans up fully (clean, pushed, no worktree registered). */
+export const cleanGit = () =>
+  fakeGit([
+    noneDone,
+    // No card branch is left over from an earlier run.
+    [
+      (a) => a[0] === "rev-parse" && a.includes("--quiet"),
+      { code: 1, stdout: "" },
+    ],
+    [(a) => a[0] === "rev-parse", { stdout: "tip\n" }],
+    [(a) => a[0] === "rev-list", { stdout: "0\n" }],
+    [(a) => a[0] === "diff", { stdout: "3\t1\tsrc/a.ts\n" }],
+  ]);
+
 /** A run loop on a fake clock whose cards take `minutes` each and end as `outcomes` says. */
 export function laneWorld(
   o: {
     minutes?: Record<string, number>;
     outcomes?: Record<string, Outcome>;
     preflight?: (i: PreflightInput) => PreflightReport;
+    /** Answers before the usual ones. */
+    git?: GitRule[];
   } = {},
 ) {
   const clock = fakeClock();
   const { git, calls } = fakeGit([
+    ...(o.git ?? []),
+    noneDone,
     [
       (a) => a[0] === "rev-parse" && a.includes("--quiet"),
       { code: 1, stdout: "" },
@@ -161,7 +185,7 @@ export const laneInput = (
   over: Partial<LoopInput> = {},
 ): LoopInput => ({
   repoPath: "/r/app",
-  rachetariJsonPath: "/r/app/rachetari.json",
+  operatariJsonPath: "/r/app/operatari.json",
   cards,
   config: { riskPaths: {}, review: "per-card" },
   ...over,

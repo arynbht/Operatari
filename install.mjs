@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// Installs Rachetari on this machine from this checkout, or updates it. Safe to run twice.
+// Installs Operatari on this machine from this checkout, or updates it. Safe to run twice.
 //
-//   node install.mjs            the `rachetari` command and the /setup kit
+//   node install.mjs            the `operatari` command and the /setup kit
 //   node install.mjs --shell    the same, and the desktop app
 //   node install.mjs --update   fast-forward this checkout first, then the same steps
 //
 // It runs before anything is installed, so it uses Node's own modules only.
 // A checkout where the desktop app was built once keeps it up to date without --shell.
-// The kit goes to ~/.claude, or to RACHETARI_KIT_TARGET (kit/install.mjs).
+// The kit goes to ~/.claude, or to OPERATARI_KIT_TARGET (kit/install.mjs).
 // Exit: 0 done; 1 a step failed or the update was refused; 2 bad arguments.
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, realpathSync } from "node:fs";
@@ -16,7 +16,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
 const USAGE = "usage: node install.mjs [--shell] [--update]";
-const DESKTOP = "@arynbht/rachetari-desktop";
+const DESKTOP = "@arynbht/operatari-desktop";
 
 /** The flags as booleans, or null when one is unknown. */
 export function readFlags(argv) {
@@ -87,7 +87,7 @@ export function installSteps(pnpm, shell) {
   // Without the desktop app, only the root's build tools and what the command needs.
   const only = shell
     ? []
-    : ["--filter", "rachetari", "--filter", "@arynbht/rachetari..."];
+    : ["--filter", "operatari", "--filter", "@arynbht/operatari..."];
   const desktop = [
     {
       name: "Downloading Electron",
@@ -123,7 +123,7 @@ export function installSteps(pnpm, shell) {
     },
     ...(shell ? desktop : []),
     {
-      name: "Installing the rachetari command",
+      name: "Installing the operatari command",
       command: ["npm", "install", "-g", "./packages/cli"],
       fix: "If it says EACCES, npm's global folder isn't yours to write to. Pick one that is, with: npm config set prefix ~/.npm-global",
     },
@@ -169,12 +169,12 @@ function runStep({ name, command, fix, warning, after }, warnings) {
 }
 
 function checkCommand() {
-  const { ok, output } = run(["rachetari", "--help"]);
+  const { ok, output } = run(["operatari", "--help"]);
   if (ok) return 0;
   const prefix = run(["npm", "prefix", "-g"]).output;
   const folder = process.platform === "win32" ? prefix : join(prefix, "bin");
   return fail(
-    `The rachetari command is installed but doesn't answer:\n${lastLines(output)}`,
+    `The operatari command is installed but doesn't answer:\n${lastLines(output)}`,
     `Add ${folder} to your PATH, open a new terminal and run this again.`,
   );
 }
@@ -194,7 +194,7 @@ function installAll(wantsShell) {
   }
   if (checkCommand() !== 0) return 1;
 
-  console.log("\nReady. `rachetari --help` works in any folder.");
+  console.log("\nReady. `operatari --help` works in any folder.");
   if (shell)
     console.log(
       `Open the desktop app from this folder with: ${pnpm.join(" ")} --filter ${DESKTOP} preview`,

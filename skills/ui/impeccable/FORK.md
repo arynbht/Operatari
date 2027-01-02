@@ -1,9 +1,10 @@
 # About this copy
 
 This is a trimmed copy of the Impeccable skill from
-https://github.com/pbakaus/impeccable (`.agents/skills/impeccable`), kept at
-https://github.com/arynbht/impeccable on the `rivetari` branch so a Rivetari skills
-lock can pin it. Impeccable is Copyright 2025 Paul Bakaus and licensed under the
+https://github.com/pbakaus/impeccable (`.agents/skills/impeccable`) at upstream commit
+`3842da6e`. It was first kept on the `rivetari` branch of a fork, arynbht/impeccable,
+which has been deleted; this folder is now the copy. Impeccable is Copyright 2025 Paul
+Bakaus and licensed under the
 Apache License 2.0 (`LICENSE`); `NOTICE.md` is the upstream notice, unchanged.
 
 Changes from upstream, made by arynbht:
@@ -16,4 +17,4 @@ Changes from upstream, made by arynbht:
   `auto` finding can rewrite a harness's hook manifest.
 - `LICENSE`, `NOTICE.md` and this file are copied in so an installed copy carries them.
 
-Nothing else differs from the upstream commit the branch is based on.
+Nothing else differs from the upstream commit it is based on.

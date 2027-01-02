@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import type { Theme } from "../../shared/ipc";
 import { ThemeButton } from "./ThemeButton";
 
-export type View = "now" | "tasks" | "checklist" | "history" | "map";
+export type View =
+  "now" | "tasks" | "checklist" | "history" | "map" | "disciplines";
 
 /** The screens, in the order of the tabs. A repo opens on the first. */
 export const TABS: { id: View; label: string }[] = [
@@ -14,6 +15,7 @@ export const TABS: { id: View; label: string }[] = [
   { id: "checklist", label: "Health" },
   { id: "history", label: "History" },
   { id: "map", label: "Map" },
+  { id: "disciplines", label: "Disciplines" },
 ];
 
 /** The screens as an ARIA tablist: one tab stop, and arrow keys between them. */
@@ -96,7 +98,7 @@ export function Header({
   return (
     <header className="flex h-16 shrink-0 items-center gap-4 px-9">
       <h1 className="shrink-0 text-[21px] font-bold tracking-[-0.025em]">
-        Rachetari
+        Operatari
       </h1>
       {repoName !== null && <TabBar view={view} onSelect={onSelect} />}
       <div className="ml-auto flex min-w-0 items-center gap-2">

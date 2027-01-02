@@ -7,9 +7,10 @@
    `NOW.md`. Otherwise set `held_by:` to this machine's hostname and `status:` to
    `in progress`, push, and start from the "Next step" line. (A v1 card has `Status:`
    and `Held by:` lines instead.)
-2. **Edit only the card's "Files in scope".** If the work needs another file, stop and ask,
-   naming the file and why. An older test that fails only because of what the card
-   changes is not a stop: update it, and name it with why in the commit message.
+2. **Stay with the card.** Its "Files in scope" are where the work is. An ordinary file it
+   doesn't name may be changed when the card's goal needs it, an older test its change breaks
+   included: change as little as does it, and name the file with why in the commit message.
+   Never another card's file, and rule 4's stops hold for any file the card doesn't name.
    Read the skills the card names under "Skills" from `skills/`, and no others.
    Before writing code, read `CONSTRAINTS.md` when the repo has one, and follow its
    "Structure" and "Slop" sections.
@@ -35,9 +36,9 @@
 7. **Never merge, never push to the integration branch or the default branch.** The
    integration branch is `develop` (or its like) when the repo has one, else the default
    branch. Cut the card's branch from it and open a draft PR against it. The one
-   exception is `rachetari run`: it merges low-risk cards into the integration branch and
+   exception is `operatari run`: it merges low-risk cards into the integration branch and
    pushes it. A session never does.
-8. **Tool problems are not this session's work.** If a tool (Rachetari, the shell, CI) gets
+8. **Tool problems are not this session's work.** If a tool (Operatari, the shell, CI) gets
    in the way, work around it, park it with `[tool]`, and continue.
 9. **Don't agree by default.** If a request is wrong, wasteful or bad for the project, say
    so before writing the card: what's wrong, the evidence, what it costs, and what to do
@@ -66,3 +67,12 @@ changes. It replaces the old session prompt in `docs/refit-plan.md` §1.
 - Evidence (commands and results) goes in the commit messages and the PR body.
 - No bookkeeping commits: no `metrics/refit.ndjson` line (the owner, 2026-12-21: metrics
   are written on merge instead).
+
+## Who commits are credited to (this repo only)
+
+- Commits and PRs are the owner's (asked for on 2026-12-30). Before the first commit, set in this
+  clone: `git config user.name "Aryan Bhatia"` and
+  `git config user.email "151797123+arynbht@users.noreply.github.com"`. If the machine signs
+  commits with a key that isn't the owner's (a cloud session does), also
+  `git config commit.gpgsign false`. Never use another of the owner's addresses.
+- No "Co-Authored-By", session link or "Generated with" line in a commit or PR.
